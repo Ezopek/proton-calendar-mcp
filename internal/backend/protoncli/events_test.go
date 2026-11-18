@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -276,6 +278,56 @@ func TestTimesCarryTheRequestZoneAndAllDayEventsAreDatesWithAnInclusiveEnd(t *te
 // attendee is one row of the `attendees` member as v5.5.0 prints it.
 func attendee(email, role, answer string) map[string]any {
 	return map[string]any{"email": email, "role": role, "answer": answer}
+}
+
+// events get prints one Event object, not the listing envelope.
+func TestASingleEventIsDecodedLikeAListingRow(t *testing.T) {
+	ev := edit(base(), "attendees", []map[string]any{attendee("a@example.test", "optional", "pending")}, "rrule", "FREQ=DAILY;COUNT=10",
+		"occurrence", "2026-11-09T10:00", "occurrence_number", 1)
+	b, err := jsonv2.Marshal(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := decodeEvent(b, zone(t, "Europe/Warsaw"))
+	want, werr := decodeOne(t, ev, "Europe/Warsaw")
+	if err != nil || werr != nil || !reflect.DeepEqual(got, want) || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test", Optional: true}}) {
+		t.Fatalf("%+v %v, listing row %+v %v", got, err, want, werr)
+	}
+	for name, bad := range map[string]string{
+		"not JSON":                "Error: not found",
+		"an array":                "[]",
+		"the listing envelope":    string(listing(t, false, base())),
+		"a missing status":        string(mustJSON(t, edit(base(), "status", nil))),
+		"an attendee as a string": string(mustJSON(t, edit(base(), "attendees", []string{"a@example.test"}))),
+		"a role outside two":      string(mustJSON(t, edit(base(), "attendees", []map[string]any{attendee("a@example.test", "chair", "pending")}))),
+	} {
+		if got, err := decodeEvent([]byte(bad), zone(t, "Europe/Warsaw")); err == nil {
+			t.Errorf("%s: accepted as %+v", name, got)
+		} else {
+			contractFailure(t, err)
+		}
+	}
+}
+
+// A recorded `events get` of the old backend (no attendees) still decodes.
+func TestARecordedEventGetStillDecodes(t *testing.T) {
+	out, err := os.ReadFile(recordedSet + "/calendar-events-get-3d310c52.stdout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := decodeEvent(out, zone(t, "Europe/Warsaw"))
+	if err != nil || got.Ref == "" || len(got.Attendees) != 0 || got.Status != "confirmed" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := jsonv2.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }
 
 func TestEveryAnswerWordIsAccepted(t *testing.T) {
