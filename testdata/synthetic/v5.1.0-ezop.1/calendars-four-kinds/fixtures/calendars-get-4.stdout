@@ -1,0 +1,17 @@
+{
+  "id": "3ScLw2ubIL-twIcgKKXUrEUMGW6hp35jfOsQk6zSDYVuIYUoc3tzpq5F58phpsfV1n0I32RDC4UjpdbY2dq1Eg==",
+  "name": "Synthetic Shared",
+  "color": "#AA00FF",
+  "kind": "shared",
+  "owner": "carol@example.test",
+  "access": "editor",
+  "defaults": {
+    "default_duration_minutes": 45,
+    "default_reminders": [
+      "1h30m",
+      "1d:email"
+    ],
+    "default_all_day_reminders": [],
+    "shows_as_busy": true
+  }
+}

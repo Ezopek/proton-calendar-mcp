@@ -1,0 +1,12 @@
+Calendars other people have offered you
+
+Usage:
+  proton calendar invitations <command>
+
+Commands:
+  accept   Take a calendar somebody offered you
+  decline  Turn down a calendar somebody offered you
+  list     List calendars other people have offered you
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/invitations/

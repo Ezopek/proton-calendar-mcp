@@ -1,0 +1,26 @@
+Write events out as an .ics file.
+
+With neither --after nor --before it covers the next 30 days, starting today.
+With one of them, it covers the 30 days starting or ending there.
+
+A recurring series is written once, with its rule, so another client reads
+it back as the same series.
+
+Usage:
+  proton calendar events export [flags]
+
+Examples:
+  proton calendar events export --after 2026-01-01 --before 2026-12-31 --dest year.ics
+  proton calendar events export --calendar Work --dest - > work.ics
+
+Flags:
+      --after string      First day to include (YYYY-MM-DD)
+      --before string     Last day to include (YYYY-MM-DD)
+      --calendar string   Which calendar, by name or ID (default: all of them)
+      --dest string       Write to this path, or - for stdout
+      --dest-dir string   Write into this directory, keeping each item's own name
+      --force             Overwrite a file that already exists
+  -h, --help              help for export
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/#export

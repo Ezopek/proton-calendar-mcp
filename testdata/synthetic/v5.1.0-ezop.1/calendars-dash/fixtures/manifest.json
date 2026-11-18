@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-list.stdout"
+    }
+  ],
+  "placeholders": {
+    "id": [
+      "-V840GscaC_N2HN14GHMC-mgcMzTjNIxzMO9E5EwrvQfpTxl-jSR7f7lWBoBdHtm2Stn77EHTgoMmipgkQ_81g=="
+    ],
+    "name": [
+      "Synthetic Dash"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "XDYHH92WvoreR0_FtIEw6_5PKPPhLR4OU2C7HDGPk1eD2ZsWjJ1BkJixhiOMXPj54exR0O_B9HgJxBy8qPrKBQ==",
+  "name": "Team",
+  "color": "#FF8000",
+  "kind": "personal",
+  "description": "Synthetic team calendar",
+  "defaults": {
+    "default_duration_minutes": 60,
+    "default_reminders": [
+      "10m"
+    ],
+    "default_all_day_reminders": [
+      "1d"
+    ],
+    "shows_as_busy": true
+  }
+}

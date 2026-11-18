@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-list.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "p3HFZtvH46t3R4LrIjlUmCLZIPb5AC2HOQsKg7At9ghEsKu0_KVswJ3Rd5oXgTPrkkBA6rxMnsbjl3ZA-prvAQ==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-1.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "XDYHH92WvoreR0_FtIEw6_5PKPPhLR4OU2C7HDGPk1eD2ZsWjJ1BkJixhiOMXPj54exR0O_B9HgJxBy8qPrKBQ==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-2.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "uVNiD7zkUXgdLXzzr8w77qjBMlC_87zZnq2u6KN51LyrKCnoGXZ6x8FvLp_eSz_7xPh5VYJXAOEUBFvlBT4Ziw==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-3.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "3ScLw2ubIL-twIcgKKXUrEUMGW6hp35jfOsQk6zSDYVuIYUoc3tzpq5F58phpsfV1n0I32RDC4UjpdbY2dq1Eg==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-4.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "UaeQaUOtqNQin8bgeTUIxGuAVNOePKnUCCm7rGCg9AAToQY4A-M4pfEkOLCTz80IIU_b01iqTmL0kQGdJHx68A==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-5.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "xgBwQszTuVsrXMNtSVIz5aJfHFrNQC3vcBuq2gd_e5pX03ukKqVWdXtQxZVKq7fABNXf1m4kDsmo-WJxC7PRwQ==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-6.stdout"
+    }
+  ],
+  "placeholders": {
+    "email": [
+      "carol@example.test"
+    ],
+    "id": [
+      "3ScLw2ubIL-twIcgKKXUrEUMGW6hp35jfOsQk6zSDYVuIYUoc3tzpq5F58phpsfV1n0I32RDC4UjpdbY2dq1Eg==",
+      "UaeQaUOtqNQin8bgeTUIxGuAVNOePKnUCCm7rGCg9AAToQY4A-M4pfEkOLCTz80IIU_b01iqTmL0kQGdJHx68A==",
+      "XDYHH92WvoreR0_FtIEw6_5PKPPhLR4OU2C7HDGPk1eD2ZsWjJ1BkJixhiOMXPj54exR0O_B9HgJxBy8qPrKBQ==",
+      "p3HFZtvH46t3R4LrIjlUmCLZIPb5AC2HOQsKg7At9ghEsKu0_KVswJ3Rd5oXgTPrkkBA6rxMnsbjl3ZA-prvAQ==",
+      "uVNiD7zkUXgdLXzzr8w77qjBMlC_87zZnq2u6KN51LyrKCnoGXZ6x8FvLp_eSz_7xPh5VYJXAOEUBFvlBT4Ziw==",
+      "xgBwQszTuVsrXMNtSVIz5aJfHFrNQC3vcBuq2gd_e5pX03ukKqVWdXtQxZVKq7fABNXf1m4kDsmo-WJxC7PRwQ=="
+    ],
+    "name": [
+      "Synthetic Feed",
+      "Synthetic Holidays",
+      "Synthetic Home",
+      "Synthetic Shared",
+      "Synthetic subscription",
+      "Synthetic team calendar",
+      "Team"
+    ]
+  }
+}

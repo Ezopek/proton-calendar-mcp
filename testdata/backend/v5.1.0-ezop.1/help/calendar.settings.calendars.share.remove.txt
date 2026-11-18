@@ -1,0 +1,13 @@
+Take somebody's access to a calendar away.
+
+Works whether they accepted or not. An unanswered invitation is withdrawn;
+an accepted membership is ended.
+
+Usage:
+  proton calendar settings calendars share remove REF EMAIL [flags]
+
+Examples:
+  proton calendar settings calendars share remove Work jane@proton.me
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-share-remove

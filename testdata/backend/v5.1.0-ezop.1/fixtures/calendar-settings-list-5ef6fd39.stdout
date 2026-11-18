@@ -1,0 +1,53 @@
+{
+  "count": 8,
+  "settings": [
+    {
+      "key": "auto-detect-timezone",
+      "values": "off, on",
+      "page": "General",
+      "description": "Jvlvjp lbz bhrhqa vbzq eedk"
+    },
+    {
+      "key": "auto-import-invite",
+      "values": "off, on",
+      "page": "General",
+      "description": "Gab naviywa ovyhrjscngr qk uwwy ueqgqdyb dfqebmzdxyymd"
+    },
+    {
+      "key": "invite-locale",
+      "values": "any text",
+      "page": "General",
+      "description": "Qoxqciop ey cfdciwai xjewwapkeqe, j.r. xv_EI"
+    },
+    {
+      "key": "primary-timezone",
+      "values": "any text",
+      "page": "General",
+      "description": "GPIJ ukdj gehc hnm xlfw on cegdx bl, d.q. Yrvxte/Hryvng"
+    },
+    {
+      "key": "secondary-timezone",
+      "values": "any text",
+      "page": "General",
+      "description": "MNNB wrna zylz rkbpr xkewjzskr ggz asgrhau itz"
+    },
+    {
+      "key": "show-secondary-timezone",
+      "values": "off, on",
+      "page": "General",
+      "description": "Ugzi vne nkzxewvik wqfd vgfg"
+    },
+    {
+      "key": "view",
+      "values": "day, week, month, year, planning",
+      "page": "General",
+      "description": "Nfwge basc vni ecc cxrybj eghez zi"
+    },
+    {
+      "key": "week-numbers",
+      "values": "off, on",
+      "page": "General",
+      "description": "Uhdu gymt lviapqn"
+    }
+  ]
+}

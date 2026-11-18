@@ -1,0 +1,14 @@
+{
+  "id": "xgBwQszTuVsrXMNtSVIz5aJfHFrNQC3vcBuq2gd_e5pX03ukKqVWdXtQxZVKq7fABNXf1m4kDsmo-WJxC7PRwQ==",
+  "name": "Synthetic Holidays",
+  "color": "#CC3333",
+  "kind": "holidays",
+  "defaults": {
+    "default_duration_minutes": 0,
+    "default_reminders": [],
+    "default_all_day_reminders": [
+      "9h"
+    ],
+    "shows_as_busy": false
+  }
+}

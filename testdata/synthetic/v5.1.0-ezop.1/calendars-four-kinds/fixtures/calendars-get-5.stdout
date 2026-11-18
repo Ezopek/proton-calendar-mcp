@@ -1,0 +1,13 @@
+{
+  "id": "UaeQaUOtqNQin8bgeTUIxGuAVNOePKnUCCm7rGCg9AAToQY4A-M4pfEkOLCTz80IIU_b01iqTmL0kQGdJHx68A==",
+  "name": "Synthetic Feed",
+  "color": "#0088FF",
+  "kind": "subscribed",
+  "description": "Synthetic subscription",
+  "defaults": {
+    "default_duration_minutes": 30,
+    "default_reminders": [],
+    "default_all_day_reminders": [],
+    "shows_as_busy": false
+  }
+}

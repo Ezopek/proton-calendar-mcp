@@ -1,0 +1,16 @@
+{
+  "id": "1PioUzD59gwTFOeO0ucIOxFzWyjWdfzWvrykH72evbam6tpxVNbpljacX_9u7q0ielnR6dA1SNJ6iXeBa-J2nQ==",
+  "name": "Synthetic Alpha",
+  "color": "#102030",
+  "kind": "personal",
+  "defaults": {
+    "default_duration_minutes": 30,
+    "default_reminders": [
+      "15m"
+    ],
+    "default_all_day_reminders": [
+      "15h"
+    ],
+    "shows_as_busy": true
+  }
+}

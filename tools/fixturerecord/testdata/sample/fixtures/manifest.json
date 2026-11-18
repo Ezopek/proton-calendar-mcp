@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "missing",
+        "--output=json"
+      ],
+      "exit": 1,
+      "stderr": "calendar-events-get-missing-bb530117.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "r5szwJckUHDkixAkeGGnNGVoIi63tOl1iIQ_Ej42",
+        "--output=json"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-19ddbabb.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-f6d3ef1b.stdout"
+    }
+  ],
+  "placeholders": {
+    "email": [
+      "adqzs.vygkewsay@example.test"
+    ],
+    "id": [
+      "c5mhfKdyJ5EtVQ0nGXVocQAaNNTdNN5fStQmKCT_Dm07",
+      "r5szwJckUHDkixAkeGGnNGVoIi63tOl1iIQ_Ej42"
+    ],
+    "name": [
+      "Alvitidhd Finr Ronn"
+    ],
+    "token": [
+      "gllsn-sfdqns-xstga-5872"
+    ],
+    "uid": [
+      "djqhm-cmz-3150@sia.bhgrfhvke.feij"
+    ],
+    "url": [
+      "https://example.test/oeq/jjgYSA675568/ljhjr?AdboaSal=vbxqf1206&Vreo=ac"
+    ]
+  }
+}

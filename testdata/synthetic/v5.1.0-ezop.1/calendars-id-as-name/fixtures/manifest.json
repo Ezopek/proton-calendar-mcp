@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-list.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "1PioUzD59gwTFOeO0ucIOxFzWyjWdfzWvrykH72evbam6tpxVNbpljacX_9u7q0ielnR6dA1SNJ6iXeBa-J2nQ==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-1.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "get",
+        "kG-BpOWwu8CHcGtttCsBhx_31J9lMCZ2wIXxOhR4P0L4oAJs16Z777SEn9Ofb-l0jdTFRIG_z0OHOa5s-zjkRQ==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-get-2.stdout"
+    }
+  ],
+  "placeholders": {
+    "id": [
+      "1PioUzD59gwTFOeO0ucIOxFzWyjWdfzWvrykH72evbam6tpxVNbpljacX_9u7q0ielnR6dA1SNJ6iXeBa-J2nQ==",
+      "kG-BpOWwu8CHcGtttCsBhx_31J9lMCZ2wIXxOhR4P0L4oAJs16Z777SEn9Ofb-l0jdTFRIG_z0OHOa5s-zjkRQ=="
+    ],
+    "name": [
+      "Synthetic Alpha"
+    ]
+  }
+}
