@@ -330,6 +330,20 @@ func mustJSON(t *testing.T, v any) []byte {
 	return b
 }
 
+// `events get` of an exception that was moved gives stored_id and occurrence_number together.
+func TestAMovedExceptionReadWithEventsGetKeepsTheKeyOfItsOriginalStart(t *testing.T) {
+	ev := edit(base(), "stored_id", "stored-9", "rrule", "FREQ=DAILY;COUNT=10", "occurrence", "2026-11-12T10:00", "occurrence_number", 4,
+		"start", "2026-11-12T11:00:00+01:00", "end", "2026-11-12T12:00:00+01:00")
+	got, err := decodeEvent(mustJSON(t, ev), zone(t, "Europe/Warsaw"))
+	if err != nil || got.Ref != ref("evt-1", "20261112T090000Z") || got.OccurrenceNumber == nil || *got.OccurrenceNumber != 4 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	// without a stored_id the same row is a generated Occurrence and must start where it says
+	if got, err := decodeEvent(mustJSON(t, edit(ev, "stored_id", nil)), zone(t, "Europe/Warsaw")); err == nil {
+		t.Errorf("a moved generated Occurrence was accepted as %+v", got)
+	}
+}
+
 func TestEveryAnswerWordIsAccepted(t *testing.T) {
 	for _, answer := range []string{"accepted", "tentative", "declined", "pending"} {
 		got, err := decodeOne(t, edit(base(), "attendees", []map[string]any{attendee("a@example.test", "required", answer)}), "Europe/Warsaw")
