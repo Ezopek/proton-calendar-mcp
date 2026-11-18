@@ -1,6 +1,6 @@
 # Configuration
 
-The Server reads one TOML file, once, at startup. This page describes what `internal/config` accepts. `serve` loads it at startup; `version` and `doctor --gate-only` read no configuration.
+The Server reads one TOML file, once, at startup. This page describes what `internal/config` accepts. `serve`, `login` and `logout` load it; `version` and `doctor --gate-only` read no configuration.
 
 ## Where the file is
 
@@ -32,7 +32,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 | `allow_unlocked_backend_until` | date `YYYY-MM-DD` | unset | relaxes only the checksum, never the version check; whether the date has passed is decided by the gate |
 | `allow_env_overrides` | list of keys | empty | see below |
 
-**Mode.** `read-only` is the default. In it no Tool that changes anything is registered or listed, and the Backend runner refuses every Backend command that is not a read, before it starts the Backend. `read-write` serves the Tools that change Calendar data as well. There is no preview, confirmation or approval step in either mode: a Tool call does what it says, and `health` reports the mode.
+**Mode.** `read-only` is the default. In it no Tool that changes anything is registered or listed, and the Backend runner refuses every Backend command that is not a read, before it starts the Backend. `read-write` is where the Tools that change Calendar data will be served as well; stage 1 has none, so both modes serve the same read Tools today. There is no preview, confirmation or approval step in either mode: a Tool call does what it says, and `health` reports the mode.
 
 **Default Calendar.** `default_calendar` is the Calendar a Tool uses when the call names none. A Calendar is named in a call by its `calendar` argument (an ID, or else an exact name), and that argument always overrides the default. The key is only text: it is not checked at startup, because the Calendars are not known then, but on each call that needs it, against the account's Calendars, by the same rule as `calendar`: an ID that matches wins, otherwise an exact name.
 

@@ -1,7 +1,7 @@
 // Command proton-calendar-manager is the entrypoint of the Proton Calendar MCP
 // server. It answers "version", "doctor --gate-only", "serve" (the MCP server over
-// stdio; it serves health only, until the Tools add the rest) and the
-// Operator's own "login" and "logout".
+// stdio, serving the read Tools: health, calendars_list, calendar_get, events_list
+// and event_get) and the Operator's own "login" and "logout".
 package main
 
 import (

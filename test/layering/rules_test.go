@@ -63,10 +63,9 @@ func TestUnknownInternalPackageIsAViolation(t *testing.T) {
 	}
 }
 
-// The spine diagram gives cmd exactly five destinations:
-// CMD --> MCP & APP & CFG & PCLI & GATE. "The arrows are the only allowed
-// import directions", so nothing else is allowed, including the packages a
-// composition root might seem to need.
+// cmd has exactly five destinations: MCP, APP, CFG, PCLI and GATE. The listed
+// edges are the only allowed import directions, so nothing else is allowed,
+// including the packages a composition root might seem to need.
 var cmdDestinations = []string{
 	"internal/mcp", "internal/app", "internal/config",
 	"internal/backend/protoncli", "internal/backendlock",

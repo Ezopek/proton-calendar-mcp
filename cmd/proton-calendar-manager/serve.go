@@ -85,7 +85,7 @@ func runServeMain(args []string, in io.ReadCloser, out io.WriteCloser, stderr io
 }
 
 // runServe implements `serve`: it reads the configuration, runs the startup
-// gate, registers health, the Calendar Tools and events_list behind the serving gate and
+// gate, registers health, the Calendar Tools and the Event Tools behind the serving gate and
 // serves MCP over in and out until the input ends or a termination signal
 // arrives. Diagnostics go to stderr through the one redactor; stdout carries
 // only the protocol.

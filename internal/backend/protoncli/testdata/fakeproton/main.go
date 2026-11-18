@@ -18,13 +18,13 @@
 //	                the recorded stdout, stderr and exit status for that argv (the
 //	                volatile flags --profile and --config do not count), or exit 67
 //	                when nothing was recorded for it. This is the fake Backend of the
-//	                server tier (AD-26).
+//	                server tier.
 //
-// The wordings of expired, unsigned, hv and hv-refused are the pinned build's
-// (v5.1.0-ezop.1: internal/proton/errors.go, internal/app/app.go,
-// internal/cli/root.go), each with exit status 2 as there.
+// The wordings of expired, unsigned, hv and hv-refused are those of the build the
+// recorded fixtures came from (v5.1.0-ezop.1: internal/proton/errors.go,
+// internal/app/app.go, internal/cli/root.go), each with exit status 2 as there.
 //
-// pinned-interrupt models what the pinned build does at a password prompt when
+// pinned-interrupt models what that same build does at a password prompt when
 // interrupted (internal/cli/root.go, Execute; internal/ui/prompt.go, Secret): the
 // prompt reads with the terminal's echo off and does not look at the context, the
 // first interrupt only cancels that context (nothing visible happens), and the
