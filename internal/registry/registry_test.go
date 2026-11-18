@@ -14,8 +14,7 @@ type okInput struct {
 	Query    string `json:"query,omitempty"`
 	Path     string `json:"path,omitempty"`
 	Cursor   string `json:"cursor,omitempty"`
-	Preview  bool   `json:"preview,omitempty"`
-	Token    string `json:"preview_token,omitempty"`
+	Strict   bool   `json:"strict,omitempty"`
 }
 
 type okResult struct {
@@ -252,9 +251,9 @@ func TestLintFindsWhatTheContractForbids(t *testing.T) {
 		{"secret", struct {
 			ClientSecret string `json:"client_secret"`
 		}{}, RuleCredential, "client_secret"},
-		{"preview token with another name", struct {
-			PreviewToken string `json:"previewToken"`
-		}{}, RuleCredential, "previewToken"},
+		{"a token with a camelCase name", struct {
+			AccessToken string `json:"accessToken"`
+		}{}, RuleCredential, "accessToken"},
 		{"a credential in a nested struct", struct {
 			Auth struct {
 				Password string `json:"password"`
@@ -333,11 +332,6 @@ func TestLintAcceptsLegitimateContainers(t *testing.T) {
 				Query    string `json:"query"`
 			} `json:"items"`
 		}{},
-		"a preview token inside an array": struct {
-			Items [1]struct {
-				Token string `json:"preview_token"`
-			} `json:"items"`
-		}{},
 		"tags and cursors": struct {
 			Tags   [2]string `json:"tags"`
 			Cursor string    `json:"cursor"`
@@ -358,16 +352,12 @@ func TestLintAcceptsOrdinaryTypedInputs(t *testing.T) {
 	if found := Lint(good()); len(found) != 0 {
 		t.Fatalf("a good descriptor has findings: %+v", found)
 	}
-	// preview_token is the one credential-like name that is allowed, also nested
+	// no credential-like name is exempt
 	d := good()
 	d.Input = struct {
-		Items []struct {
-			Token string `json:"preview_token"`
-		} `json:"items"`
-		Cursor string `json:"cursor"`
-		Query  string `json:"query"`
+		Token string `json:"preview_token"`
 	}{}
-	if found := Lint(d); len(found) != 0 {
+	if found := Lint(d); len(found) != 1 || found[0].Rule != RuleCredential {
 		t.Fatalf("findings: %+v", found)
 	}
 }

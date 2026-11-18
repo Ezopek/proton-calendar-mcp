@@ -146,7 +146,7 @@ const (
 	RuleBackendArguments Rule = "backend_arguments"
 	// RuleRawRequest: a field that carries a raw request.
 	RuleRawRequest Rule = "raw_request"
-	// RuleCredential: a credential-like field other than preview_token.
+	// RuleCredential: a credential-like field.
 	RuleCredential Rule = "credential"
 )
 
@@ -176,8 +176,7 @@ var _ error = (*LintError)(nil)
 
 // Name tokens. A field name is split into lower-case words (snake_case,
 // kebab-case and camelCase alike) and the words, and each pair of adjacent
-// words joined, are looked up here. The only credential-like wire name that
-// passes is exactly preview_token.
+// words joined, are looked up here.
 var (
 	argumentWords = words("args", "arg", "argv", "arguments", "argument", "command", "commands", "cmd", "flags",
 		"flag", "options", "option", "opts", "shell", "script", "exec", "cli")
@@ -246,7 +245,7 @@ func fieldRule(name string, t reflect.Type) Rule {
 		return RuleFreeFormType
 	}
 	ws := nameWords(name)
-	if name != "preview_token" && matches(ws, credentialWords) {
+	if matches(ws, credentialWords) {
 		return RuleCredential
 	}
 	if isStringy(t) {

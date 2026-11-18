@@ -19,16 +19,15 @@ import (
 // 5.x output only arrives with the recorded fixtures, when this list
 // must be checked against it.
 const (
-	uid       = "d3b07384d113edec49eaa6238ad5ff00"
-	access    = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
-	refresh   = "0f9e8d7c6b5a49382716f5e4d3c2b1a0"
-	jwt       = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4eHh4eHh4eHgifQ.c2lnbmF0dXJlc2lnbmF0dXJl"
-	opaque    = "Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MGFiY2RlZmdoaWpr"
-	previewTk = "pvt_AbCdEf0123456789xYz"
-	skKey     = "sk-0123456789abcdefABCDEF"
-	linkURL   = "https://calendar.proton.me/api/calendar/v1/url/Xq3AbC_dEf9/calendar.ics?CacheKey=aGVsbG93b3JsZA%3D%3D&PassphraseKey=c2VjcmV0cGFzc3BocmFzZQ%3D%3D"
-	bookURL   = "https://calendar.proton.me/bookings#pk=abc123def456&sk=ghi789"
-	shareURL  = "https://calendar.proton.me/share-url/AbC123#PaSsWoRd99"
+	uid      = "d3b07384d113edec49eaa6238ad5ff00"
+	access   = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+	refresh  = "0f9e8d7c6b5a49382716f5e4d3c2b1a0"
+	jwt      = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4eHh4eHh4eHgifQ.c2lnbmF0dXJlc2lnbmF0dXJl"
+	opaque   = "Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MGFiY2RlZmdoaWpr"
+	skKey    = "sk-0123456789abcdefABCDEF"
+	linkURL  = "https://calendar.proton.me/api/calendar/v1/url/Xq3AbC_dEf9/calendar.ics?CacheKey=aGVsbG93b3JsZA%3D%3D&PassphraseKey=c2VjcmV0cGFzc3BocmFzZQ%3D%3D"
+	bookURL  = "https://calendar.proton.me/bookings#pk=abc123def456&sk=ghi789"
+	shareURL = "https://calendar.proton.me/share-url/AbC123#PaSsWoRd99"
 )
 
 // leaks lists, for each sample, the substrings that must not survive.
@@ -52,7 +51,6 @@ var samples = map[string]struct {
 	"bearer JWT":                 {"Authorization: Bearer " + jwt, []string{jwt, "eyJhbGci"}},
 	"a bare JWT":                 {"token " + jwt + " rejected", []string{"eyJhbGci", "c2lnbmF0dXJl"}},
 	"an opaque long token":       {"invalid token " + opaque + " for session", []string{opaque}},
-	"a preview token":            {"confirmation_mismatch for " + previewTk, []string{previewTk}},
 	"an API-key-shaped string":   {"fake failure with a secret-looking token " + skKey, []string{skKey}},
 	"key=value forms":            {"password=hunter2hunter2 token=abcdef123456 api_key=zzz999yyy888", []string{"hunter2hunter2", "abcdef123456", "zzz999yyy888"}},
 	"session id forms":           {`session id: 5b9a2f4c1d3e7a80 and session_id=abcd1234efgh "SessionID":"s3ss10n1d99"`, []string{"5b9a2f4c1d3e7a80", "abcd1234efgh", "s3ss10n1d99"}},
