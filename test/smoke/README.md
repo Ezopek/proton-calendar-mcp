@@ -5,9 +5,10 @@ an `isError` result whose body is the `ok: false` envelope, which protocol versi
 they negotiate, and how long they wait for a tool. It is not shipped and is not the
 product. It uses no Proton account, no credential and no network.
 
-`smoke` serves the Tools of the registry (`health`, and the Calendar Tools
-`calendars_list` and `calendar_get` and the Event listing `events_list`, which read
-the fake and are not what the tests exercise), plus two Tools of its own (`smoke_probe`, which does
+`smoke` serves the Tools of the registry (`health`, the Calendar Tools
+`calendars_list` and `calendar_get`, and the Event Tools `events_list` and
+`event_get`, which read the fake and are not what the tests exercise), plus two
+Tools of its own (`smoke_probe`, which does
 nothing, and `smoke_sleep`, which waits), through the same packages the product
 uses: the serving gate, the redacting transport, the real version gate on a **lock
 built for the fake**. The product's embedded lock and its binary are not touched.

@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// seed is the Go packages of the spine's Structural Seed.
+// seed is the Go packages the repository is expected to hold.
 var seed = []string{
 	"cmd/proton-calendar-manager",
 	"internal/mcp", "internal/registry", "internal/app", "internal/domain",

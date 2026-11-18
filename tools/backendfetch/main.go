@@ -1,5 +1,5 @@
 // Command backendfetch fetches the locked Backend. For the locked
-// platform it downloads the fork's public release archive named by
+// platform it downloads the official proton-cli release archive named by
 // backend.lock.json, verifies the archive and the one executable the lock
 // names, and installs that executable as <target>/backend/proton[.exe]. It
 // never runs the file, never reads PATH and installs nothing it did not verify.

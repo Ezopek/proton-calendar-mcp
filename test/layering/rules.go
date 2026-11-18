@@ -1,6 +1,6 @@
-// Package layering enforces the architecture's import graph. The allowed
-// import directions are the arrows of the spine's Design Paradigm diagram; the
-// table below is the single place to change them.
+// Package layering enforces the architecture's import graph (see
+// ARCHITECTURE.md). The tables below are the single place to change the allowed
+// import directions.
 package layering
 
 import (
@@ -46,19 +46,18 @@ const (
 	domain         = "internal/domain"
 )
 
-// cmdAllowed is what a cmd package may import: exactly the five destinations
-// the spine diagram draws from CMD (MCP, APP, CFG, PCLI, GATE). The spine says
-// "the arrows are the only allowed import directions", so a command that needs
-// anything else is an architecture question, not something this table widens.
+// cmdAllowed is what a cmd package may import: exactly five destinations (MCP,
+// APP, CFG, PCLI, GATE). The listed edges are the only allowed import
+// directions, so a command that needs anything else is an architecture
+// question, not something this table widens.
 var cmdAllowed = []string{
 	"internal/mcp", "internal/app", "internal/config",
 	"internal/backend/protoncli", "internal/backendlock",
 }
 
 // allowed lists, for every internal package, the internal packages it may
-// import, as drawn in the spine diagram. The dotted "implements" edge,
-// protoncli -> backend, is allowed. The diagram draws no outgoing arrow for
-// internal/backend; that is kept as drawn.
+// import. The "implements" edge, protoncli -> backend, is allowed.
+// internal/backend imports no internal package.
 var allowed = map[string][]string{
 	"internal/mcp":               {"internal/registry", domain, "internal/redact"},
 	"internal/registry":          {"internal/app", domain},
