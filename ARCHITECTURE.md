@@ -8,7 +8,7 @@ One Go MCP server, `proton-calendar-manager`, speaking MCP over stdio. A later, 
 
 ## Backend
 
-The Server does not speak Proton's protocols. It runs the official `proton-cli` (`roman-16/proton-cli`, version 5.2 or later) as a child process and reads its JSON output. `backend.lock.json` pins one release and its checksums; the Server checks the installed Backend against the lock at every start and refuses to use any other build. A fork of `proton-cli` is acceptable only for a patch that is shown to be missing upstream; there is none today. Moving the pin is a reviewed change ([docs/backend.md](docs/backend.md)).
+The Server does not speak Proton's protocols. It runs the official `proton-cli` (`roman-16/proton-cli`, version 5.2 or later) as a child process and reads its JSON output. `backend.lock.json` pins one release and its checksums; the Server checks the installed Backend against the lock at every start and refuses another version, and another checksum unless a dated, explicit override is set. A fork of `proton-cli` is acceptable only for a patch that is shown to be missing upstream; there is none today. Moving the pin is a reviewed change ([docs/backend.md](docs/backend.md)).
 
 Layers, from the outside in, each importing only inward (enforced by `test/layering`): `cmd` (commands, configuration, state directory) and `internal/mcp` (the MCP wrapper and its redacting transport) over `internal/registry` (the one declaration of each Tool) and `internal/app` (the use cases), over `internal/domain` (Calendars, Events, references, errors) and the `internal/backend` port, whose one implementation is `internal/backend/protoncli`, which starts the Backend through `internal/runner`.
 
