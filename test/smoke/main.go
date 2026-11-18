@@ -174,7 +174,7 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 	probe := registry.Descriptor{
 		Name:        "smoke_probe",
 		Description: "Smoke test only. Does nothing and returns a fixed number; while the Backend gate has not passed it is closed like every Tool except health.",
-		Input:       probeIn{}, Output: probeOut{},
+		Effect:      registry.EffectRead, Input: probeIn{}, Output: probeOut{},
 	}
 	if err := reg.Register(probe, func(context.Context, any) mcp.Outcome { return mcp.OK(probeOut{N: 7}) }); err != nil {
 		return nil, nil, errors.New("smoke_probe could not be registered")
@@ -182,7 +182,7 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 	sleeper := registry.Descriptor{
 		Name:        "smoke_sleep",
 		Description: "Smoke test only. Waits the given number of seconds (0 to 120) and returns how long it waited; closed like every Tool except health while the Backend gate has not passed.",
-		Input:       sleepIn{}, Output: sleepOut{},
+		Effect:      registry.EffectRead, Input: sleepIn{}, Output: sleepOut{},
 	}
 	if err := reg.Register(sleeper, func(ctx context.Context, in any) mcp.Outcome {
 		n := clampSeconds(in.(sleepIn).Seconds)

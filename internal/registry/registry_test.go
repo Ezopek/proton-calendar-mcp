@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
@@ -22,7 +23,7 @@ type okResult struct {
 }
 
 func good() Descriptor {
-	return Descriptor{Name: "events_list", Description: "List events.", Input: okInput{}, Output: okResult{}}
+	return Descriptor{Name: "events_list", Description: "List events.", Effect: EffectRead, Input: okInput{}, Output: okResult{}}
 }
 
 func TestDescriptorSchemas(t *testing.T) {
@@ -341,7 +342,7 @@ func TestLintAcceptsLegitimateContainers(t *testing.T) {
 			if found := Lint(Descriptor{Name: "t", Description: "d", Input: input}); len(found) != 0 {
 				t.Fatalf("findings: %+v", found)
 			}
-			if err := (Descriptor{Name: "t", Description: "d", Input: input}).Check(); err != nil {
+			if err := (Descriptor{Name: "t", Description: "d", Effect: EffectRead, Input: input}).Check(); err != nil {
 				t.Fatalf("Check: %v", err)
 			}
 		})
@@ -488,5 +489,29 @@ func TestAuthDetailsAreClosedInTheOutputSchema(t *testing.T) {
 	// the other codes are unchanged: an open object
 	if bad := val.Validate(envelope("backend_error", map[string]any{"anything": "goes"})); bad != nil {
 		t.Errorf("backend_error details refused: %+v", *bad)
+	}
+}
+
+func TestEveryToolDeclaresWhetherItMutates(t *testing.T) {
+	for _, d := range All() {
+		if d.Effect != EffectRead && d.Effect != EffectMutating {
+			t.Errorf("%s declares no effect", d.Name)
+		}
+	}
+	// the Stage 1 Tools are reads
+	for _, d := range All() {
+		if d.Effect != EffectRead {
+			t.Errorf("%s is declared as mutating, but this stage has no write Tool", d.Name)
+		}
+	}
+	// a Descriptor that says nothing is refused, never served as a read
+	d := good()
+	d.Effect = 0
+	if err := d.Check(); err == nil || !strings.Contains(err.Error(), "mutates") {
+		t.Fatalf("Check accepted a Descriptor without an effect: %v", err)
+	}
+	d.Effect = EffectMutating
+	if err := d.Check(); err != nil {
+		t.Fatalf("a mutating Descriptor is valid: %v", err)
 	}
 }

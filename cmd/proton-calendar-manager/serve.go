@@ -208,6 +208,7 @@ func newServing(args []string, stderr io.Writer, d serveDeps) (*serving, int) {
 	}
 	server, reg := mcp.NewServing(serverName, version, p.state.Refusal)
 	reg.SetRecoveryCommand(p.backend.LoginCommand)
+	reg.SetAllowWrites(p.cfg.Mode == config.ReadWrite)
 	calendars := &app.Calendars{Deadline: deadline, Backend: adapter}
 	now := d.now
 	if now == nil {

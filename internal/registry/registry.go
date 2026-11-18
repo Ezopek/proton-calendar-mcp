@@ -12,14 +12,28 @@ import (
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
 )
 
+// Effect says whether a Tool changes anything. Every Tool declares it; the zero
+// value is deliberately not a valid declaration, so a Tool that forgets it is
+// refused by Check instead of being served as a read.
+type Effect int
+
+const (
+	// EffectRead: the Tool only reads.
+	EffectRead Effect = iota + 1
+	// EffectMutating: the Tool may change Calendar data. In read-only mode it is
+	// neither registered nor listed.
+	EffectMutating
+)
+
 // Descriptor is the one declaration of a Tool. The served name, the
-// description and both schemas come from it and from nowhere else. For now it
-// holds the part the registration wrapper needs; the rest of the
-// declaration (classes, write target, budgets, the Release phase) arrives with
-// the Tools that use it.
+// description, the annotations and both schemas come from it and from nowhere
+// else. For now it holds the part the registration wrapper needs; the rest of
+// the declaration (budgets, the Release phase) arrives with the Tools that use it.
 type Descriptor struct {
 	Name        string
 	Description string
+	// Effect declares whether the Tool mutates.
+	Effect Effect
 	// Input is a zero value of the Tool's input struct; its Go type is the
 	// contract. Output is a zero value of the type inside result, or nil for a
 	// Tool that returns only ok.
@@ -116,6 +130,9 @@ func (d Descriptor) Check() error {
 	}
 	if strings.TrimSpace(d.Description) == "" {
 		return fmt.Errorf("tool %s has no description", d.Name)
+	}
+	if d.Effect != EffectRead && d.Effect != EffectMutating {
+		return fmt.Errorf("tool %s does not declare whether it mutates", d.Name)
 	}
 	if _, err := d.InputSchema(); err != nil {
 		return fmt.Errorf("input of %s: %w", d.Name, err)
