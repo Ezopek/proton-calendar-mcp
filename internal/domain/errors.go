@@ -11,11 +11,7 @@ const (
 	CodeValidation              ErrorCode = "validation"
 	CodeNotFound                ErrorCode = "not_found"
 	CodeAmbiguous               ErrorCode = "ambiguous"
-	CodeConfirmationRequired    ErrorCode = "confirmation_required"
-	CodeConfirmationMismatch    ErrorCode = "confirmation_mismatch"
-	CodePreviewExpired          ErrorCode = "preview_expired"
-	CodePolicyDenied            ErrorCode = "policy_denied"
-	CodeWriteNotAllowed         ErrorCode = "write_not_allowed"
+	CodeWriteNotAllowed         ErrorCode = "write_not_allowed" // read-only mode refused a write
 	CodeAuthRequired            ErrorCode = "auth_required"
 	CodeHumanVerificationNeeded ErrorCode = "human_verification_required"
 	CodePlanRequired            ErrorCode = "plan_required"
@@ -29,8 +25,7 @@ const (
 )
 
 var codes = []ErrorCode{
-	CodeValidation, CodeNotFound, CodeAmbiguous, CodeConfirmationRequired, CodeConfirmationMismatch,
-	CodePreviewExpired, CodePolicyDenied, CodeWriteNotAllowed, CodeAuthRequired, CodeHumanVerificationNeeded,
+	CodeValidation, CodeNotFound, CodeAmbiguous, CodeWriteNotAllowed, CodeAuthRequired, CodeHumanVerificationNeeded,
 	CodePlanRequired, CodeRateLimited, CodeTimeout, CodeOutcomeUnknown, CodeBackendVersionMismatch,
 	CodeBackendContract, CodeBackendError, CodeUnsupported,
 }

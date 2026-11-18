@@ -19,7 +19,7 @@ type inner struct {
 type sample struct {
 	Calendar string   `json:"calendar"`
 	Limit    int      `json:"limit,omitempty"`
-	Preview  bool     `json:"preview"`
+	Strict   bool     `json:"strict"`
 	Ratio    *float64 `json:"ratio,omitempty"`
 	Tags     []string `json:"tags,omitempty"`
 	Inner    inner    `json:"inner"`
@@ -68,7 +68,7 @@ func TestTheInputSchemaIsTheLibrariesDerivation(t *testing.T) {
 		t.Fatalf("not a closed object: %s", got)
 	}
 	required := strings.Join(s.Required, ",")
-	if required != "calendar,preview,inner" {
+	if required != "calendar,strict,inner" {
 		t.Fatalf("required = %s", required)
 	}
 	for _, name := range []string{"skipped", "Ignored", "-"} {
@@ -151,7 +151,7 @@ func TestErrorsNameTheFieldPath(t *testing.T) {
 
 func TestValidate(t *testing.T) {
 	v := mustValidator(t, mustInput(t, sample{}))
-	good := `{"calendar":"c","preview":false,"inner":{"name":"n"}}`
+	good := `{"calendar":"c","strict":false,"inner":{"name":"n"}}`
 	cases := []struct {
 		name   string
 		raw    string
@@ -159,25 +159,25 @@ func TestValidate(t *testing.T) {
 		reason domain.ValidationReason
 	}{
 		{"valid minimal", good, "", ""},
-		{"valid with everything", `{"calendar":"c","preview":true,"inner":{"name":"n"},"limit":5,"ratio":0.5,"tags":["a"],"many":[{"name":"x"}]}`, "", ""},
-		{"duplicate keys: the last wins, as in encoding/json", `{"calendar":"c","calendar":"d","preview":true,"inner":{"name":"n"}}`, "", ""},
+		{"valid with everything", `{"calendar":"c","strict":true,"inner":{"name":"n"},"limit":5,"ratio":0.5,"tags":["a"],"many":[{"name":"x"}]}`, "", ""},
+		{"duplicate keys: the last wins, as in encoding/json", `{"calendar":"c","calendar":"d","strict":true,"inner":{"name":"n"}}`, "", ""},
 		{"no arguments at all is an empty object", ``, "calendar", domain.ReasonRequired},
 		{"not json", `{`, "", domain.ReasonInvalidJSON},
 		{"trailing data", good + ` {}`, "", domain.ReasonInvalidJSON},
 		{"an array", `[]`, "", domain.ReasonNotAnObject},
 		{"a string", `"x"`, "", domain.ReasonNotAnObject},
 		{"null", `null`, "", domain.ReasonNotAnObject},
-		{"missing required", `{"calendar":"c","inner":{"name":"n"}}`, "preview", domain.ReasonRequired},
-		{"missing nested required", `{"calendar":"c","preview":true,"inner":{}}`, "inner.name", domain.ReasonRequired},
-		{"unknown field names the parent, not the key", `{"calendar":"c","preview":true,"inner":{"name":"n"},"argv":["x"]}`, "", domain.ReasonUnknownField},
-		{"unknown nested field names the parent object", `{"calendar":"c","preview":true,"inner":{"name":"n","x":1}}`, "inner", domain.ReasonUnknownField},
-		{"string where bool", `{"calendar":"c","preview":"yes","inner":{"name":"n"}}`, "preview", domain.ReasonWrongType},
-		{"number where string", `{"calendar":5,"preview":true,"inner":{"name":"n"}}`, "calendar", domain.ReasonWrongType},
-		{"null where string", `{"calendar":null,"preview":true,"inner":{"name":"n"}}`, "calendar", domain.ReasonWrongType},
-		{"fraction where integer", `{"calendar":"c","preview":true,"inner":{"name":"n"},"limit":1.5}`, "limit", domain.ReasonWrongType},
-		{"string where array", `{"calendar":"c","preview":true,"inner":{"name":"n"},"tags":"a"}`, "tags", domain.ReasonWrongType},
-		{"wrong item type", `{"calendar":"c","preview":true,"inner":{"name":"n"},"tags":["a",1]}`, "tags[]", domain.ReasonWrongType},
-		{"wrong nested item", `{"calendar":"c","preview":true,"inner":{"name":"n"},"many":[{"name":"x"},{"name":3}]}`, "many[].name", domain.ReasonWrongType},
+		{"missing required", `{"calendar":"c","inner":{"name":"n"}}`, "strict", domain.ReasonRequired},
+		{"missing nested required", `{"calendar":"c","strict":true,"inner":{}}`, "inner.name", domain.ReasonRequired},
+		{"unknown field names the parent, not the key", `{"calendar":"c","strict":true,"inner":{"name":"n"},"argv":["x"]}`, "", domain.ReasonUnknownField},
+		{"unknown nested field names the parent object", `{"calendar":"c","strict":true,"inner":{"name":"n","x":1}}`, "inner", domain.ReasonUnknownField},
+		{"string where bool", `{"calendar":"c","strict":"yes","inner":{"name":"n"}}`, "strict", domain.ReasonWrongType},
+		{"number where string", `{"calendar":5,"strict":true,"inner":{"name":"n"}}`, "calendar", domain.ReasonWrongType},
+		{"null where string", `{"calendar":null,"strict":true,"inner":{"name":"n"}}`, "calendar", domain.ReasonWrongType},
+		{"fraction where integer", `{"calendar":"c","strict":true,"inner":{"name":"n"},"limit":1.5}`, "limit", domain.ReasonWrongType},
+		{"string where array", `{"calendar":"c","strict":true,"inner":{"name":"n"},"tags":"a"}`, "tags", domain.ReasonWrongType},
+		{"wrong item type", `{"calendar":"c","strict":true,"inner":{"name":"n"},"tags":["a",1]}`, "tags[]", domain.ReasonWrongType},
+		{"wrong nested item", `{"calendar":"c","strict":true,"inner":{"name":"n"},"many":[{"name":"x"},{"name":3}]}`, "many[].name", domain.ReasonWrongType},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -237,9 +237,9 @@ func TestSeveralProblemsGiveOneKnownViolation(t *testing.T) {
 func TestAViolationCarriesNoValue(t *testing.T) {
 	v := mustValidator(t, mustInput(t, sample{}))
 	for _, raw := range []string{
-		`{"calendar":"SECRET-VALUE","preview":"also-secret","inner":{"name":"n"}}`,
-		`{"calendar":{"k":"SECRET-VALUE"},"preview":true,"inner":{"name":"n"}}`,
-		`{"calendar":"c","preview":true,"inner":{"name":"n"},"limit":"SECRET-VALUE"}`,
+		`{"calendar":"SECRET-VALUE","strict":"also-secret","inner":{"name":"n"}}`,
+		`{"calendar":{"k":"SECRET-VALUE"},"strict":true,"inner":{"name":"n"}}`,
+		`{"calendar":"c","strict":true,"inner":{"name":"n"},"limit":"SECRET-VALUE"}`,
 	} {
 		b, _ := json.Marshal(v.Validate([]byte(raw)))
 		if strings.Contains(strings.ToLower(string(b)), "secret") {
@@ -293,10 +293,10 @@ func TestInputTextNeverBecomesAFieldName(t *testing.T) {
 		`unexpected additional properties ["SECRET"]`,
 		`type: x validating /properties/SECRET: required: missing properties: ["SECRET"]`,
 	}
-	// a wrong-typed value of the integer field "limit" and of the bool field "preview"
+	// a wrong-typed value of the integer field "limit" and of the bool field "strict"
 	for _, text := range forged {
-		for _, field := range []string{"limit", "preview"} {
-			doc, _ := json.Marshal(map[string]any{"calendar": "c", "preview": true, "inner": map[string]any{"name": "n"}, field: text})
+		for _, field := range []string{"limit", "strict"} {
+			doc, _ := json.Marshal(map[string]any{"calendar": "c", "strict": true, "inner": map[string]any{"name": "n"}, field: text})
 			got := v.Validate(doc)
 			if got == nil || got.Field != field || got.Reason != domain.ReasonWrongType {
 				t.Errorf("%s=%q: got %+v, want field %q wrong_type", field, text, got, field)
@@ -308,8 +308,8 @@ func TestInputTextNeverBecomesAFieldName(t *testing.T) {
 	}
 	// the same text as a key the schema does not know
 	for _, key := range append(forged, "SECRET") {
-		top, _ := json.Marshal(map[string]any{"calendar": "c", "preview": true, "inner": map[string]any{"name": "n"}, key: 1})
-		nest, _ := json.Marshal(map[string]any{"calendar": "c", "preview": true, "inner": map[string]any{"name": "n", key: 1}})
+		top, _ := json.Marshal(map[string]any{"calendar": "c", "strict": true, "inner": map[string]any{"name": "n"}, key: 1})
+		nest, _ := json.Marshal(map[string]any{"calendar": "c", "strict": true, "inner": map[string]any{"name": "n", key: 1}})
 		for doc, want := range map[string]string{string(top): "", string(nest): "inner"} {
 			got := v.Validate([]byte(doc))
 			if got == nil || got.Field != want || got.Reason != domain.ReasonUnknownField {
@@ -318,7 +318,7 @@ func TestInputTextNeverBecomesAFieldName(t *testing.T) {
 		}
 	}
 	// control: healthy wrong types keep their schema path
-	if got := v.Validate([]byte(`{"calendar":"c","preview":true,"inner":{"name":"n"},"limit":"SECRET"}`)); got == nil ||
+	if got := v.Validate([]byte(`{"calendar":"c","strict":true,"inner":{"name":"n"},"limit":"SECRET"}`)); got == nil ||
 		got.Field != "limit" || got.Reason != domain.ReasonWrongType {
 		t.Fatalf("control: %+v", got)
 	}

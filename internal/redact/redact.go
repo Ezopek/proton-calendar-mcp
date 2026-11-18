@@ -128,7 +128,7 @@ var (
 	pairRe       = regexp.MustCompile(`(?i)\b((?:password|passwd|passphrase|secret|(?:access|refresh|api|auth)[_-]?token|token|api[_-]?key)\s*=\s*)("[^"]*"|[^\s&;,]+)`)
 	bearerRe     = regexp.MustCompile(`(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}`)
 	jwtRe        = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*`)
-	prefixedRe   = regexp.MustCompile(`\b(?:(?:sk|pk|rk)-[A-Za-z0-9_-]{12,}|pvt_[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{10,}|xox[abprs]-[A-Za-z0-9-]{10,})`)
+	prefixedRe   = regexp.MustCompile(`\b(?:(?:sk|pk|rk)-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{10,}|xox[abprs]-[A-Za-z0-9-]{10,})`)
 	joinedRunRe  = regexp.MustCompile(`[A-Za-z0-9_-]{40,}`)
 	alnumRunRe   = regexp.MustCompile(`[A-Za-z0-9]{32,}`)
 	quotedRe     = regexp.MustCompile(`"(?:[^"\\\n]|\\.)*"`)

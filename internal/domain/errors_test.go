@@ -9,8 +9,7 @@ import (
 // The error-code table, in table order. The test owns this list on purpose: a
 // code added to or dropped from the package must show up as a failure here.
 var fr51 = []string{
-	"validation", "not_found", "ambiguous", "confirmation_required", "confirmation_mismatch",
-	"preview_expired", "policy_denied", "write_not_allowed", "auth_required",
+	"validation", "not_found", "ambiguous", "write_not_allowed", "auth_required",
 	"human_verification_required", "plan_required", "rate_limited", "timeout", "outcome_unknown",
 	"backend_version_mismatch", "backend_contract", "backend_error", "unsupported",
 }
