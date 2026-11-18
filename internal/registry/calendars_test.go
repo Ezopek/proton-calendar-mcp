@@ -13,7 +13,7 @@ func TestTheCalendarToolsAreRegisteredWithTheirDeclaredNamesAndContracts(t *test
 	for _, d := range All() {
 		names = append(names, d.Name)
 	}
-	if strings.Join(names, " ") != "health calendars_list calendar_get events_list" {
+	if strings.Join(names, " ") != "health calendars_list calendar_get events_list event_get" {
 		t.Fatalf("registered: %v", names)
 	}
 	if CalendarsList.Name != app.CalendarsListTool || CalendarGet.Name != app.CalendarGetTool {
@@ -35,8 +35,8 @@ func TestTheCalendarToolsAreRegisteredWithTheirDeclaredNamesAndContracts(t *test
 	}
 	in, _ = CalendarGet.InputSchema()
 	b, _ := json.Marshal(in)
-	if !strings.Contains(string(b), `"required":["calendar"]`) || strings.Count(string(b), `"type":"string"`) != 1 {
-		t.Errorf("calendar_get takes exactly the Calendar reference: %s", b)
+	if strings.Contains(string(b), `"required"`) || strings.Count(string(b), `"type":"string"`) != 1 || !strings.Contains(string(b), `"calendar"`) {
+		t.Errorf("calendar_get takes exactly an optional Calendar reference (the default_calendar stands in): %s", b)
 	}
 	if v := Lint(CalendarGet); len(v) != 0 {
 		t.Errorf("%v", v)

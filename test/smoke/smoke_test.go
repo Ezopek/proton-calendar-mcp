@@ -163,8 +163,8 @@ func TestAMatchingBackendServesHealthAndTheProbe(t *testing.T) {
 	for _, tl := range tools.Tools {
 		names[tl.Name] = true
 	}
-	// health, the Calendar Tools and events_list of the registry, and the smoke Tools
-	if len(names) != 6 || !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["smoke_probe"] || !names["smoke_sleep"] {
+	// health, the Calendar and Event Tools of the registry, and the smoke Tools
+	if len(names) != 7 || !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["smoke_probe"] || !names["smoke_sleep"] {
 		t.Fatalf("tools: %v", names)
 	}
 	if o := r.call("health", nil); o.isErr || o.env["ok"] != true {

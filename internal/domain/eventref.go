@@ -37,6 +37,19 @@ func TimedKey(start time.Time) string { return start.UTC().Format(timedKeyLayout
 // AllDayKey is the key of an all-day Occurrence: its date.
 func AllDayKey(day Date) string { return day.t.Format(dayKeyLayout) }
 
+// ParseKey reads an Occurrence key back: the original start as an instant for a
+// timed key, and the date (00:00 UTC of it) with allDay true for an all-day one.
+func ParseKey(key string) (t time.Time, allDay, ok bool) {
+	if !validKey(key) {
+		return time.Time{}, false, false
+	}
+	if t, err := time.Parse(timedKeyLayout, key); err == nil {
+		return t, false, true
+	}
+	t, _ = time.Parse(dayKeyLayout, key)
+	return t, true, true
+}
+
 var errEventRef = errors.New("not an Event reference")
 
 // idChar is the character set of a Backend event ID: Proton's IDs are base64url

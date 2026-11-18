@@ -7,17 +7,24 @@ import "time"
 // Backend's own page of Limit rows. The Backend decrypts the whole window on
 // every invocation and cuts the page afterwards, so its order inside a page of
 // tied rows is not stable between invocations.
+//
+// With a Keyword the Backend searches instead of listing, and then keeps no
+// order by start and counts no pages: Limit 0 (every row, one invocation) is the
+// only form of it, and the caller orders the rows.
 type EventsQuery struct {
 	Zone          string // an IANA zone name: the frame the Backend reads and prints in
 	After, Before string // YYYY-MM-DD
 	CalendarID    string // empty for every Calendar
-	Limit, Page   int    // Limit >= 1; Page counts from zero
+	// Keyword is the Backend's own search text; empty lists every Event. The
+	// Backend decides what it matches and how.
+	Keyword     string
+	Limit, Page int // Limit >= 1; Page counts from zero
 }
 
 // EventsPage is one answer of the listing, in the Backend's order (start, title).
 type EventsPage struct {
 	Events  []Event
-	HasMore bool // the Backend holds rows beyond this page
+	HasMore bool // the Backend holds rows beyond this page; never with Limit 0
 }
 
 // Event is one row of the listing as the adapter normalized it: the
@@ -51,4 +58,13 @@ type Event struct {
 type Attendee struct {
 	Email    string
 	Optional bool
+}
+
+// EventQuery is one read of a single Event: the Calendar that holds it, the
+// Backend's ID of the Event (the Series' ID for an Occurrence), the Occurrence's
+// key when it names one, and the frame the Backend prints the times in. Key is
+// the Server's own form (see domain.EventRef): YYYYMMDDTHHMMSSZ or YYYYMMDD.
+type EventQuery struct {
+	CalendarID, ID, Key string
+	Zone                string // an IANA zone name
 }

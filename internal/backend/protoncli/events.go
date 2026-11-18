@@ -3,12 +3,14 @@ package protoncli
 import (
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"slices"
 	"strconv"
 	"time"
 
 	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-manager/internal/runner"
 )
 
 // The Event listing. One read invocation per page.
@@ -16,7 +18,10 @@ import (
 // and orders the rows by (start, title); only then does it cut the page asked for
 // with --limit and --page, so the order of tied rows may differ between two
 // invocations and the Server never relies on it.
-var eventsListCommand = []string{"calendar", "events", "list"}
+var (
+	eventsListCommand = []string{"calendar", "events", "list"}
+	eventGetCommand   = []string{"calendar", "events", "get"}
+)
 
 // attendeeAnswers are the words the Backend uses for an invitation's answer.
 var attendeeAnswers = []string{"accepted", "tentative", "declined", "pending"}
@@ -89,9 +94,15 @@ func (s *session) Events(ctx context.Context, q port.EventsQuery) (port.EventsPa
 	if q.Zone == "" || err != nil {
 		return port.EventsPage{}, &port.Failure{Code: string(domain.CodeBackendError), Message: "the request zone could not be loaded"}
 	}
+	if q.Keyword != "" && q.Limit != 0 || q.Limit < 0 {
+		return port.EventsPage{}, &port.Failure{Code: string(domain.CodeBackendError), Message: "the Event query is not one the Backend answers in order"}
+	}
 	tail := []string{"--after=" + q.After, "--before=" + q.Before, "--limit=" + strconv.Itoa(q.Limit), "--page=" + strconv.Itoa(q.Page)}
 	if q.CalendarID != "" {
 		tail = append(tail, "--calendar="+q.CalendarID)
+	}
+	if q.Keyword != "" {
+		tail = append(tail, "--keyword="+q.Keyword)
 	}
 	res, err := s.read(ctx, eventsListCommand, "", q.Zone, tail...)
 	if err != nil {
@@ -100,16 +111,82 @@ func (s *session) Events(ctx context.Context, q port.EventsQuery) (port.EventsPa
 	return decodeEvents(res.Stdout, q, zone)
 }
 
+// exitNotFound is the Backend's exit status for a thing that matched no resource.
+const exitNotFound = 3
+
+// Event reads one Event with `calendar events get`, which takes the Calendar's
+// ID and the Event's ID as one argument, `<calendar>/<event>`, and an Occurrence
+// after an `@`, written as the listing prints it: the wall time in the call's
+// zone, or the date for an all-day Series. A bare Event ID is never sent: the
+// Backend would then search titles. The Backend's exit status 3 (no such Event or
+// Occurrence) is not_found. What comes back must be the Event asked for: the same
+// Calendar and the reference the query names, or the answer is refused.
+func (s *session) Event(ctx context.Context, q port.EventQuery) (port.Event, error) {
+	zone, err := time.LoadLocation(q.Zone)
+	if q.Zone == "" || err != nil {
+		return port.Event{}, &port.Failure{Code: string(domain.CodeBackendError), Message: "the request zone could not be loaded"}
+	}
+	want, err := refFor(q.ID, q.Key)
+	if err != nil {
+		return port.Event{}, err
+	}
+	target := q.CalendarID + "/" + q.ID
+	if q.Key != "" {
+		occurrence, ok := occurrenceArg(q.Key, zone)
+		if !ok {
+			return port.Event{}, contractError(eventShape)
+		}
+		target += "@" + occurrence
+	}
+	res, err := s.invoke(ctx, eventGetCommand, target, q.Zone)
+	var f *runner.Failure
+	if errors.As(err, &f) && f.Kind == runner.FailExit && f.ExitCode == exitNotFound {
+		return port.Event{}, &port.Failure{Code: string(domain.CodeNotFound), Message: "the Calendar holds no such Event"}
+	}
+	if err := s.readFailure(res, err); err != nil {
+		return port.Event{}, err
+	}
+	e, err := decodeEvent(res.Stdout, zone)
+	if err != nil {
+		return port.Event{}, err
+	}
+	if e.CalendarID != q.CalendarID || e.Ref != want {
+		return port.Event{}, contractError(eventShape)
+	}
+	return e, nil
+}
+
+// occurrenceArg is an Occurrence key as the Backend reads it: the original start
+// as wall time in the call's zone, to the minute, or the date.
+func occurrenceArg(key string, zone *time.Location) (string, bool) {
+	t, allDay, ok := domain.ParseKey(key)
+	switch {
+	case !ok:
+		return "", false
+	case allDay:
+		return t.Format(dayLayout), true
+	}
+	return t.In(zone).Format(wallLayout), true
+}
+
 // decodeEvents reads the envelope and normalizes every row. The envelope must be
 // the page that was asked for and must not say it left rows out: a short listing
-// would pass for a whole one.
+// would pass for a whole one. A query with Limit 0 asks for every row, and the
+// Backend then prints neither the page nor has_more (internal/ui/table.go omits
+// them when there is no page size): such an envelope must carry the rows, their
+// count and a total that agrees with it.
 func decodeEvents(out []byte, q port.EventsQuery, zone *time.Location, opts ...json.Options) (port.EventsPage, error) {
 	var w wireEvents
-	if err := json.Unmarshal(out, &w, opts...); err != nil || w.Events == nil || w.HasMore == nil ||
-		w.Count == nil || w.Total == nil || w.Page == nil || w.PageSize == nil {
+	whole := q.Limit == 0
+	if err := json.Unmarshal(out, &w, opts...); err != nil || w.Events == nil || w.Count == nil || w.Total == nil ||
+		!whole && (w.HasMore == nil || w.Page == nil || w.PageSize == nil) {
 		return port.EventsPage{}, contractError(eventsShape)
 	}
-	if *w.Count != len(*w.Events) || *w.Page != q.Page || *w.PageSize != q.Limit || w.Skipped > 0 {
+	if *w.Count != len(*w.Events) || w.Skipped > 0 {
+		return port.EventsPage{}, contractError(eventsShape)
+	}
+	if whole && (*w.Total != len(*w.Events) || w.HasMore != nil && *w.HasMore) ||
+		!whole && (*w.Page != q.Page || *w.PageSize != q.Limit) {
 		return port.EventsPage{}, contractError(eventsShape)
 	}
 	events := make([]port.Event, 0, len(*w.Events))
@@ -120,7 +197,7 @@ func decodeEvents(out []byte, q port.EventsQuery, zone *time.Location, opts ...j
 		}
 		events = append(events, e)
 	}
-	return port.EventsPage{Events: events, HasMore: *w.HasMore}, nil
+	return port.EventsPage{Events: events, HasMore: !whole && *w.HasMore}, nil
 }
 
 // decodeEvent reads the single Event `calendar events get` prints: the row of the

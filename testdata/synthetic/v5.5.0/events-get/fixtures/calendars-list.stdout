@@ -1,0 +1,21 @@
+{
+  "calendars": [
+    {
+      "id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+      "name": "Synthetic Home",
+      "color": "#8080FF",
+      "kind": "personal"
+    },
+    {
+      "id": "bN8Cv6UAFkL392MHw4FbisKQ54nUSeDVSNfK_EhGpJDFhw2768ItYNQ9ZxJCzMrgKARMnsFcjfn_g3wxGsR_zw==",
+      "name": "Synthetic Work",
+      "color": "#FF8000",
+      "kind": "shared",
+      "description": "Synthetic team calendar",
+      "owner": "carol@example.test",
+      "access": "editor"
+    }
+  ],
+  "count": 2,
+  "total": 2
+}

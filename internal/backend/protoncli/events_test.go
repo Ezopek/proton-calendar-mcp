@@ -5,7 +5,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
+	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -592,5 +594,237 @@ func TestAnEventsReadCountsAgainstTheBudgetAndRefusesAZoneItCannotLoad(t *testin
 	}
 	if argv, _ := r.starts(t); len(argv) != 2 {
 		t.Fatalf("a zone that cannot load started the Backend: %v", argv)
+	}
+}
+
+// withRawManifest is withManifest without the scrubber. The scrubber learns the
+// values under id keys from the output and rewrites them in the argv too, which
+// is right for a recording and wrong for a test that must see the very IDs it
+// sends come back (or not). The argv is given as the Adapter writes it and is
+// stored without the volatile flags, as a fixture set has it.
+func withRawManifest(t *testing.T, r *rig, runs ...fixtureRun) {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "fixtures")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	type entry struct {
+		Argv   []string `json:"argv"`
+		Exit   int      `json:"exit"`
+		Stdout string   `json:"stdout,omitempty"`
+		Stderr string   `json:"stderr,omitempty"`
+	}
+	var entries []entry
+	for i, run := range runs {
+		var argv []string
+		for _, a := range strings.Fields(run.argv) {
+			if !strings.HasPrefix(a, "--profile=") && !strings.HasPrefix(a, "--config=") {
+				argv = append(argv, a)
+			}
+		}
+		e := entry{Argv: argv, Exit: run.exit}
+		write := func(file, body string) string {
+			if body == "" {
+				return ""
+			}
+			if err := os.WriteFile(filepath.Join(dir, file), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			return file
+		}
+		e.Stdout, e.Stderr = write(fmt.Sprintf("run-%d.stdout", i), run.stdout), write(fmt.Sprintf("run-%d.stderr", i), run.stderr)
+		entries = append(entries, e)
+	}
+	b, err := json.Marshal(map[string]any{"schema": 1, "entries": entries, "placeholders": map[string][]string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(r.exe+".fixtures", []byte(dir), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func eventGetArgv(r *rig, target string) string {
+	return "calendar events get " + target + " --profile=main --config=" + r.cfg.ConfigPath +
+		" --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --confirm=mutations=deny"
+}
+
+func TestTheAdapterBuildsExactlyTheRecordedArgvOfEventGet(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	r.useSet(t, recordedSet) // answers only the argv that was recorded: anything else is exit 67
+	s := r.begin(t, 2)
+	one, err := s.Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: recOneOff, Zone: "Europe/Warsaw"})
+	if err != nil || one.Ref != ref(recOneOff) || one.CalendarID != recCal || one.Title == "" {
+		t.Fatalf("%+v %v", one, err)
+	}
+	// the key is the original start in UTC; the Backend is told it as the wall time of the call's zone
+	occ, err := s.Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: recSeries, Key: "20261109T090000Z", Zone: "Europe/Warsaw"})
+	if err != nil || occ.Ref != ref(recSeries, "20261109T090000Z") || occ.OccurrenceNumber == nil || *occ.OccurrenceNumber != 1 {
+		t.Fatalf("%+v %v", occ, err)
+	}
+	argv, _ := r.starts(t)
+	want := []string{eventGetArgv(r, recCal+"/"+recOneOff), eventGetArgv(r, recCal+"/"+recSeries+"@2026-11-09T10:00")}
+	if len(argv) != 1+len(want) {
+		t.Fatalf("starts: %v", argv)
+	}
+	for i, w := range want {
+		if got := strings.Join(argv[1+i], " "); got != w {
+			t.Errorf("argv %d\n got %s\nwant %s", i, got, w)
+		}
+	}
+}
+
+func TestEventGetSendsAnAllDayOccurrenceAsItsDate(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	all := edit(base(), "id", "evt-1", "calendar_id", "cal-1", "all_day", true, "start", "2026-11-12T00:00:00+01:00", "end", "2026-11-13T00:00:00+01:00",
+		"rrule", "FREQ=WEEKLY", "occurrence", "2026-11-12", "occurrence_number", 2, "zone", nil)
+	withRawManifest(t, r, fixtureRun{eventGetArgv(r, "cal-1/evt-1@2026-11-12"), string(mustJSON(t, all)), "", 0})
+	got, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: "20261112", Zone: "Europe/Warsaw"})
+	if err != nil || got.Ref != ref("evt-1", "20261112") || !got.AllDay || got.Start != "2026-11-12" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestEventGetMapsTheBackendsNoMatchToNotFoundAndOtherFailuresAsEverywhere(t *testing.T) {
+	q := port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Zone: "Europe/Warsaw"}
+	argv := func(r *rig) string { return eventGetArgv(r, "cal-1/evt-1") }
+	for name, c := range map[string]struct {
+		stdout, stderr string
+		exit           int
+		code           domain.ErrorCode
+	}{
+		"no such Event":    {"", "Error: No event matching \"evt-1\" (a title)\n", 3, domain.CodeNotFound},
+		"expired":          {"", "Error: unauthorized: session expired\n", 2, domain.CodeAuthRequired},
+		"another failure":  {"", "Error: boom (sk-0123456789abcdef)\n", 1, domain.CodeBackendError},
+		"not JSON":         {"nothing here\n", "", 0, domain.CodeBackendContract},
+		"a missing member": {string(mustJSON(t, edit(base(), "id", "evt-1", "calendar_id", "cal-1", "status", nil))), "", 0, domain.CodeBackendContract},
+	} {
+		r := newRig(t, "")
+		r.withZone(t, "Europe/Warsaw")
+		withRawManifest(t, r, fixtureRun{argv(r), c.stdout, c.stderr, c.exit})
+		_, err := r.begin(t, 1).Event(context.Background(), q)
+		f := failure(t, err)
+		if f.Code != string(c.code) {
+			t.Errorf("%s: %+v", name, f)
+		}
+		for _, leak := range []string{"sk-", "boom", "nothing here", "evt-1", "a title"} {
+			if strings.Contains(f.Message, leak) {
+				t.Errorf("%s: the Backend's words reached the message: %q", name, f.Message)
+			}
+		}
+	}
+}
+
+func TestEventGetRefusesAnAnswerThatIsNotTheEventAskedFor(t *testing.T) {
+	q := port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Zone: "Europe/Warsaw"}
+	for name, answer := range map[string]map[string]any{
+		"another Event":    edit(base(), "id", "evt-2", "calendar_id", "cal-1"),
+		"another Calendar": edit(base(), "id", "evt-1", "calendar_id", "cal-2"),
+		"the Series, not the Occurrence asked for": edit(base(), "id", "evt-1", "calendar_id", "cal-1", "rrule", "FREQ=DAILY",
+			"occurrence", "2026-11-10T10:00", "occurrence_number", 2, "start", "2026-11-10T10:00:00+01:00", "end", "2026-11-10T11:00:00+01:00"),
+	} {
+		r := newRig(t, "")
+		r.withZone(t, "Europe/Warsaw")
+		withRawManifest(t, r, fixtureRun{eventGetArgv(r, "cal-1/evt-1"), string(mustJSON(t, answer)), "", 0})
+		if _, err := r.begin(t, 1).Event(context.Background(), q); failure(t, err).Code != string(domain.CodeBackendContract) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestEventGetRefusesWhatItCannotSendWithoutStartingTheBackend(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	r.useSet(t, recordedSet)
+	s := r.begin(t, 5)
+	for name, q := range map[string]port.EventQuery{
+		"a zone that cannot load": {CalendarID: recCal, ID: recOneOff, Zone: "Mars/Olympus"},
+		"no zone":                 {CalendarID: recCal, ID: recOneOff},
+		"an ID that is no ID":     {CalendarID: recCal, ID: "a/b", Zone: "Europe/Warsaw"},
+		"a key that is no key":    {CalendarID: recCal, ID: recSeries, Key: "tomorrow", Zone: "Europe/Warsaw"},
+	} {
+		if _, err := s.Event(context.Background(), q); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+	if argv, _ := r.starts(t); len(argv) != 1 { // the gate's `version` only
+		t.Fatalf("started the Backend: %v", argv)
+	}
+}
+
+// whole is the envelope of a listing asked for with --limit=0, as the Backend
+// prints it: no page, no page size and no has_more (internal/ui/table.go omits
+// them without a page size), and the rows in no order by start.
+func whole(t *testing.T, events ...map[string]any) []byte {
+	t.Helper()
+	b, err := json.Marshal(map[string]any{"count": len(events), "events": events, "total": len(events)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestAKeywordSearchIsOneReadOfEveryRowWithTheKeywordAsOneArgumentAfterTheCalendar(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	zoned := " --profile=main --config=" + r.cfg.ConfigPath + " --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw"
+	later, earlier := edit(base(), "id", "evt-2", "start", "2026-11-12T10:00:00+01:00", "end", "2026-11-12T11:00:00+01:00"), base()
+	// a keyword that looks like an option stays one argument, glued to its flag; the rows come back unordered
+	withRawManifest(t, r, fixtureRun{"calendar events list" + zoned + " --after=2026-11-09 --before=2026-11-15 --limit=0 --page=0 --calendar=" + recCal +
+		" --keyword=--confirm=x --confirm=mutations=deny", string(whole(t, later, earlier)), "", 0})
+	q := port.EventsQuery{Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", CalendarID: recCal, Keyword: "--confirm=x"}
+	p, err := r.begin(t, 1).Events(context.Background(), q)
+	if err != nil || len(p.Events) != 2 || p.HasMore || p.Events[0].Ref != ref("evt-2") {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestAWholeAnswerThatIsShortOrSaysThereIsMoreIsRefused(t *testing.T) {
+	q := port.EventsQuery{Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", Keyword: "x"}
+	row := base()
+	for name, body := range map[string]string{
+		"a total that disagrees": `{"count":1,"events":[` + string(mustJSON(t, row)) + `],"total":2}`,
+		"a count that disagrees": `{"count":2,"events":[` + string(mustJSON(t, row)) + `],"total":1}`,
+		"a missing total":        `{"count":1,"events":[` + string(mustJSON(t, row)) + `]}`,
+		"has_more":               `{"count":1,"events":[` + string(mustJSON(t, row)) + `],"has_more":true,"total":1}`,
+		"skipped rows":           `{"count":1,"events":[` + string(mustJSON(t, row)) + `],"skipped":1,"total":1}`,
+		"no events":              `{"count":0,"total":0}`,
+	} {
+		if _, err := decodeEvents([]byte(body), q, zone(t, "Europe/Warsaw")); failure(t, err).Code != string(domain.CodeBackendContract) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// an empty answer is a valid one
+	if p, err := decodeEvents([]byte(`{"count":0,"events":[],"total":0}`), q, zone(t, "Europe/Warsaw")); err != nil || len(p.Events) != 0 || p.HasMore {
+		t.Fatalf("%+v %v", p, err)
+	}
+	// and a paged query still needs its page members
+	paged := q
+	paged.Keyword, paged.Limit = "", 50
+	if _, err := decodeEvents(whole(t, row), paged, zone(t, "Europe/Warsaw")); failure(t, err).Code != string(domain.CodeBackendContract) {
+		t.Fatalf("a paged query accepted a whole answer: %v", err)
+	}
+}
+
+func TestAQueryTheBackendCannotAnswerInOrderIsNotSent(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	r.useSet(t, recordedSet)
+	s := r.begin(t, 2)
+	for name, q := range map[string]port.EventsQuery{
+		"a keyword with pages": {Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", Keyword: "x", Limit: 50},
+		"a negative limit":     {Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", Limit: -1},
+	} {
+		if _, err := s.Events(context.Background(), q); failure(t, err).Code != string(domain.CodeBackendError) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if argv, _ := r.starts(t); len(argv) != 1 { // the gate's `version` only
+		t.Fatalf("started the Backend: %v", argv)
 	}
 }

@@ -44,6 +44,9 @@ func (s *fakeSession) Calendar(context.Context, string) (backend.Calendar, error
 func (s *fakeSession) Events(context.Context, backend.EventsQuery) (backend.EventsPage, error) {
 	return backend.EventsPage{}, nil
 }
+func (s *fakeSession) Event(context.Context, backend.EventQuery) (backend.Event, error) {
+	return backend.Event{}, nil
+}
 func (s *fakeSession) Close() { s.p.closed++ }
 
 func goodGate() GateState {
