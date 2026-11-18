@@ -661,19 +661,70 @@ func TestTheAdapterBuildsExactlyTheRecordedArgvOfEventGet(t *testing.T) {
 	if err != nil || one.Ref != ref(recOneOff) || one.CalendarID != recCal || one.Title == "" {
 		t.Fatalf("%+v %v", one, err)
 	}
-	// the key is the original start in UTC; the Backend is told it as the wall time of the call's zone
-	occ, err := s.Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: recSeries, Key: "20261109T090000Z", Zone: "Europe/Warsaw"})
+	argv, _ := r.starts(t)
+	if want := eventGetArgv(r, recCal+"/"+recOneOff); len(argv) != 2 || strings.Join(argv[1], " ") != want {
+		t.Fatalf("starts: %v, want %s", argv, want)
+	}
+}
+
+// The Occurrence is named to the Backend by its original start as a UTC instant, which
+// is the same instant whatever the zone and is never one of two readings of a wall clock.
+// The recorded answer is the one the Backend gave for the same Occurrence.
+func TestEventGetNamesAnOccurrenceByItsUTCInstant(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	body, err := os.ReadFile(recordedSet + "/calendar-events-get-b306ef10.stdout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	withRawManifest(t, r, fixtureRun{eventGetArgv(r, recCal+"/"+recSeries+"@2026-11-09T09:00:00Z"), string(body), "", 0})
+	occ, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: recSeries, Key: "20261109T090000Z", Zone: "Europe/Warsaw"})
 	if err != nil || occ.Ref != ref(recSeries, "20261109T090000Z") || occ.OccurrenceNumber == nil || *occ.OccurrenceNumber != 1 {
 		t.Fatalf("%+v %v", occ, err)
 	}
-	argv, _ := r.starts(t)
-	want := []string{eventGetArgv(r, recCal+"/"+recOneOff), eventGetArgv(r, recCal+"/"+recSeries+"@2026-11-09T10:00")}
-	if len(argv) != 1+len(want) {
-		t.Fatalf("starts: %v", argv)
+}
+
+// 01:30 happens twice in New York on 2026-11-01 (05:30 UTC and 06:30 UTC): each
+// instant is asked for as itself, and the answer is the Occurrence of that instant.
+func TestEventGetTellsTheTwoOccurrencesOfARepeatedHourApart(t *testing.T) {
+	for _, tc := range []struct{ key, arg, start string }{
+		{"20261101T053000Z", "2026-11-01T05:30:00Z", "2026-11-01T01:30:00-04:00"},
+		{"20261101T063000Z", "2026-11-01T06:30:00Z", "2026-11-01T01:30:00-05:00"},
+	} {
+		r := newRig(t, "")
+		r.withZone(t, "America/New_York")
+		answer := edit(base(), "id", "evt-1", "calendar_id", "cal-1", "zone", "America/New_York", "rrule", "FREQ=HOURLY", "occurrence", "2026-11-01T01:30",
+			"occurrence_number", 3, "start", tc.start, "end", strings.Replace(tc.start, "01:30", "02:30", 1))
+		withRawManifest(t, r, fixtureRun{strings.Replace(eventGetArgv(r, "cal-1/evt-1@"+tc.arg), "Europe/Warsaw", "America/New_York", 1), string(mustJSON(t, answer)), "", 0})
+		got, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: tc.key, Zone: "America/New_York"})
+		if err != nil || got.Ref != ref("evt-1", tc.key) {
+			t.Fatalf("%s: %+v %v", tc.key, got, err)
+		}
 	}
-	for i, w := range want {
-		if got := strings.Join(argv[1+i], " "); got != w {
-			t.Errorf("argv %d\n got %s\nwant %s", i, got, w)
+}
+
+func TestEventGetOfAnOccurrenceOfAnEventThatStoppedRepeatingIsNotFound(t *testing.T) {
+	key := "20261109T090000Z"
+	for name, c := range map[string]struct {
+		q      port.EventQuery
+		stderr string
+		exit   int
+		code   domain.ErrorCode
+	}{
+		"an Occurrence of a one-off":          {port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: key, Zone: "Europe/Warsaw"}, "Error: evt-1 is not a recurring event, so it has no occurrences.\n", 1, domain.CodeNotFound},
+		"another mistake":                     {port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: key, Zone: "Europe/Warsaw"}, "Error: unknown flag\n", 1, domain.CodeBackendError},
+		"the same words, no Occurrence asked": {port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Zone: "Europe/Warsaw"}, "Error: is not a recurring event\n", 1, domain.CodeBackendError},
+	} {
+		r := newRig(t, "")
+		r.withZone(t, "Europe/Warsaw")
+		target := "cal-1/evt-1"
+		if c.q.Key != "" {
+			target += "@2026-11-09T09:00:00Z"
+		}
+		withRawManifest(t, r, fixtureRun{eventGetArgv(r, target), "", c.stderr, c.exit})
+		_, err := r.begin(t, 1).Event(context.Background(), c.q)
+		if f := failure(t, err); f.Code != string(c.code) || strings.Contains(f.Message, "evt-1") {
+			t.Errorf("%s: %+v", name, f)
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package protoncli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -111,15 +112,26 @@ func (s *session) Events(ctx context.Context, q port.EventsQuery) (port.EventsPa
 	return decodeEvents(res.Stdout, q, zone)
 }
 
-// exitNotFound is the Backend's exit status for a thing that matched no resource.
-const exitNotFound = 3
+// The Backend's exit statuses for a thing that matched no resource (3) and for a
+// mistake of the caller (1). An Occurrence asked of an Event that is not a
+// repeating one (it stopped repeating since the reference was issued) is the
+// second, worded as notRecurring (internal/service/calendar/occurrences.go,
+// resolveOccurrence); the Server built the Occurrence itself, so that answer
+// means the Occurrence the reference names is gone.
+const (
+	exitNotFound  = 3
+	exitUserError = 1
+	notRecurring  = "is not a recurring event"
+)
 
 // Event reads one Event with `calendar events get`, which takes the Calendar's
 // ID and the Event's ID as one argument, `<calendar>/<event>`, and an Occurrence
-// after an `@`, written as the listing prints it: the wall time in the call's
-// zone, or the date for an all-day Series. A bare Event ID is never sent: the
+// after an `@`: its original start as an instant in UTC (RFC 3339, which the Backend
+// reads as the instant it names, so an hour that a zone shows twice is never
+// ambiguous) or, for an all-day Series, its date. A bare Event ID is never sent: the
 // Backend would then search titles. The Backend's exit status 3 (no such Event or
-// Occurrence) is not_found. What comes back must be the Event asked for: the same
+// Occurrence) is not_found, and so is the answer that an Event is no longer a
+// repeating one. What comes back must be the Event asked for: the same
 // Calendar and the reference the query names, or the answer is refused.
 func (s *session) Event(ctx context.Context, q port.EventQuery) (port.Event, error) {
 	zone, err := time.LoadLocation(q.Zone)
@@ -132,7 +144,7 @@ func (s *session) Event(ctx context.Context, q port.EventQuery) (port.Event, err
 	}
 	target := q.CalendarID + "/" + q.ID
 	if q.Key != "" {
-		occurrence, ok := occurrenceArg(q.Key, zone)
+		occurrence, ok := occurrenceArg(q.Key)
 		if !ok {
 			return port.Event{}, contractError(eventShape)
 		}
@@ -140,7 +152,8 @@ func (s *session) Event(ctx context.Context, q port.EventQuery) (port.Event, err
 	}
 	res, err := s.invoke(ctx, eventGetCommand, target, q.Zone)
 	var f *runner.Failure
-	if errors.As(err, &f) && f.Kind == runner.FailExit && f.ExitCode == exitNotFound {
+	if errors.As(err, &f) && f.Kind == runner.FailExit &&
+		(f.ExitCode == exitNotFound || q.Key != "" && f.ExitCode == exitUserError && bytes.Contains(res.Stderr, []byte(notRecurring))) {
 		return port.Event{}, &port.Failure{Code: string(domain.CodeNotFound), Message: "the Calendar holds no such Event"}
 	}
 	if err := s.readFailure(res, err); err != nil {
@@ -156,9 +169,9 @@ func (s *session) Event(ctx context.Context, q port.EventQuery) (port.Event, err
 	return e, nil
 }
 
-// occurrenceArg is an Occurrence key as the Backend reads it: the original start
-// as wall time in the call's zone, to the minute, or the date.
-func occurrenceArg(key string, zone *time.Location) (string, bool) {
+// occurrenceArg is an Occurrence key as the Backend reads it: the original start as
+// an instant in UTC, or the date.
+func occurrenceArg(key string) (string, bool) {
 	t, allDay, ok := domain.ParseKey(key)
 	switch {
 	case !ok:
@@ -166,7 +179,7 @@ func occurrenceArg(key string, zone *time.Location) (string, bool) {
 	case allDay:
 		return t.Format(dayLayout), true
 	}
-	return t.In(zone).Format(wallLayout), true
+	return t.UTC().Format(time.RFC3339), true
 }
 
 // decodeEvents reads the envelope and normalizes every row. The envelope must be
