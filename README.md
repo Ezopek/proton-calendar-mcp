@@ -1,2 +1,120 @@
 # proton-calendar-manager
-Unofficial Proton Calendar management through a standalone MCP server, with Hermes integration.
+
+An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that gives an AI client access to a Proton Calendar. It is not affiliated with Proton. It does not talk to Proton itself: it drives the official [`proton-cli`](https://github.com/roman-16/proton-cli) command line as its *Backend*, pinned to one release and checked at every start.
+
+## Status
+
+Stage 1 is read-only. The Server offers five Tools, all read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. No Tool that changes a Calendar exists yet; writes are stage 2 (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures. The checklist below is how you perform that acceptance yourself.
+
+| Platform | State |
+|---|---|
+| Linux (amd64) | Build, unit tests and the install below. Live use is what the checklist tests. |
+| Windows (amd64) | Builds and passes the unit tests in CI. Live use is not yet qualified; there is no install guide for it. |
+
+## Install on Linux
+
+You need `git`, Go 1.27.3 or newer (the version in `go.mod`), and a Claude Code that can run stdio MCP servers.
+
+The Server and the Backend must sit side by side: the Server looks for the Backend at `backend/proton` next to its own executable. Pick the two locations once; the examples below use them.
+
+```sh
+export PCM_DIR="$HOME/.local/opt/proton-calendar-manager"
+export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-manager/config.toml"
+```
+
+**1. Fresh clone and build**
+
+```sh
+git clone ssh://git@github.com/Ezopek/proton-calendar-manager.git
+cd proton-calendar-manager
+mkdir -p "$PCM_DIR"
+go build -mod=readonly -o "$PCM_DIR/proton-calendar-manager" ./cmd/proton-calendar-manager
+"$PCM_DIR/proton-calendar-manager" version
+```
+
+`version` prints `proton-calendar-manager 0.0.0-dev` unless you build with `-ldflags "-X main.version=<version>"`.
+
+**2. Fetch the Backend**
+
+`backend.lock.json` pins one official `proton-cli` release (v5.5.0) and the SHA-256 of its archive and executable. `tools/backendfetch` downloads exactly that release, verifies it against the lock and installs the executable as `$PCM_DIR/backend/proton`. It never runs the file.
+
+```sh
+go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"
+"$PCM_DIR/proton-calendar-manager" doctor --gate-only
+```
+
+`doctor --gate-only` reads no configuration and no network: it checks the installed Backend against the lock and exits 0 only if it matches. The Server runs the same check at every start and refuses to use a Backend that is not the pinned one. See [docs/backend.md](docs/backend.md) for what was verified about the pinned release and how to move the pin.
+
+**3. Configure**
+
+Create the file at `$PCM_CONFIG`:
+
+```toml
+# One Server instance serves one Backend profile.
+profile = "main"
+default_zone = "Europe/Warsaw"
+
+# "read-only" is the default and the only mode with Tools in stage 1.
+mode = "read-only"
+
+# The Calendar a Tool uses when a call names none: a Calendar ID or its exact name.
+default_calendar = "Personal"
+```
+
+Use the zone you want times shown in, and the name or ID of a Calendar of the account you will sign in with. `profile` and `default_zone` are required; every key is described in [docs/configuration.md](docs/configuration.md). An unknown key stops the Server from starting and says which one.
+
+**4. Sign in the Backend profile**
+
+Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program, and there is no option to pass a password or code on the command line.
+
+```sh
+"$PCM_DIR/proton-calendar-manager" login
+```
+
+The session is kept in the Server's own state directory (`~/.local/state/proton-calendar-manager` by default), separate from any `proton` login you may already have. To end it:
+
+```sh
+"$PCM_DIR/proton-calendar-manager" logout
+```
+
+With the pinned Backend, `logout` ends the session at Proton and removes it from this machine. If Proton cannot be reached the session stays, and you run `logout` again. Both commands accept `--config <path>` like `serve`.
+
+For first trials use a development Proton account, not your personal one.
+
+**5. Add the Server to Claude Code**
+
+```sh
+cd /path/to/the/project/that/should/see/it
+claude mcp add --transport stdio --scope project proton-calendar -- "$PCM_DIR/proton-calendar-manager" serve
+```
+
+This writes a `.mcp.json` with the command `serve` (add `--config <path>` after it if the file is not at the default location). Claude Code asks you to approve a project-scoped server the first time you start `claude` there. `--scope user` and `--scope local` register it in your own Claude Code settings instead; the command is otherwise the same. Use the absolute path to the executable.
+
+If you raise `tool_deadline_s`, raise Claude Code's own MCP tool timeout with it.
+
+## Read-only acceptance checklist
+
+Start `claude` in the project from step 5, approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
+
+1. **The server is connected.** In the Claude Code session, `/mcp` shows `proton-calendar` as connected. It advertises exactly five Tools, `calendar_get`, `calendars_list`, `event_get`, `events_list` and `health`, each annotated read-only (`readOnlyHint`).
+2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.5.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
+3. **`health`, after `login`.** Same, with `session.usable` `true`.
+4. **`calendars_list`.** Every Calendar of the account with its ID, kind, name and colour. The Calendar you set as `default_calendar` is among them.
+5. **`calendar_get` with no arguments.** The `default_calendar`. Then once with `calendar` set to another Calendar's ID: that one. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.
+6. **`events_list` with no arguments.** The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
+7. **`event_get`** with the `ref` of a row from step 6 and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
+8. **Nothing changes.** No Tool in the list creates, changes or deletes anything. Asking Claude to change an Event can only fail because no such Tool exists.
+
+Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
+
+## Development
+
+```sh
+go build -mod=readonly ./... && go vet -mod=readonly ./... && gofmt -l .
+```
+
+`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux and Windows. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
+
+The repository is MIT licensed; see [LICENSE](LICENSE).
