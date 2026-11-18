@@ -30,8 +30,8 @@
         "15m"
       ],
       "attendees": [
-        "carol@example.test",
-        "dave@example.test:optional"
+        {"answer": "accepted", "email": "carol@example.test", "role": "required"},
+        {"answer": "pending", "email": "dave@example.test", "role": "optional"}
       ],
       "status": "tentative",
       "organizer": "carol@example.test",
