@@ -23,6 +23,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 | `default_zone` | string | required | an IANA name such as `Europe/Warsaw`; not empty and not `Local` (the host zone is never the default) |
 | `state_dir` | string | Linux `$XDG_STATE_HOME` or `~/.local/state`; Windows `%LOCALAPPDATA%`; plus `/proton-calendar-manager` | absolute path, no `..` |
 | `mode` | `read-only`, `read-write` | `read-only` | see below; any other value refuses start |
+| `default_calendar` | string | unset | a Calendar ID or exact name (case-sensitive), not empty, at most 256 bytes, no control characters; see below |
 | `ics_dir` | string | unset | absolute path |
 | `debug` | bool | `false` | affects diagnostics only: quoted object names are kept; secrets are still masked |
 | `log_file` | string | none (stderr only) | absolute, and under `<state_dir>/log` |
@@ -32,6 +33,17 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 | `allow_env_overrides` | list of keys | empty | see below |
 
 **Mode.** `read-only` is the default. In it no Tool that changes anything is registered or listed, and the Backend runner refuses every Backend command that is not a read, before it starts the Backend. `read-write` serves the Tools that change Calendar data as well. There is no preview, confirmation or approval step in either mode: a Tool call does what it says, and `health` reports the mode.
+
+**Default Calendar.** `default_calendar` is the Calendar a Tool uses when the call names none. A Calendar is named in a call by its `calendar` argument (an ID, or else an exact name), and that argument always overrides the default. The key is only text: it is not checked at startup, because the Calendars are not known then, but on each call that needs it, against the account's Calendars, by the same rule as `calendar`: an ID that matches wins, otherwise an exact name.
+
+| Tool | Without `calendar` | With `calendar` |
+|---|---|---|
+| `calendar_get` | the default Calendar | that Calendar |
+| `event_get` | looks for the Event in the default Calendar (the Event reference does not say which Calendar holds the Event: pass the `calendar_id` of the row you got the reference from) | looks in that Calendar |
+| `events_list` | every Calendar; `default_calendar` does not narrow it | that Calendar only |
+| `calendars_list`, `health` | take no Calendar | take no Calendar |
+
+When a call names no Calendar and `default_calendar` is not set, a Tool that needs one answers `validation` on `calendar` (reason `required`); it never picks a Calendar. A `default_calendar` that matches no Calendar answers `not_found`, and one that is the name of several Calendars answers `ambiguous` with the candidates; both name the key `default_calendar` and never its value, and both are fixed by correcting the key (an ID is never ambiguous) or by passing `calendar`. An explicit `calendar` that does not resolve is an error of its own and is never replaced by the default.
 
 **Removed keys.** The earlier design of mutation policies is gone, and so are its keys: `policies` (and `policies.simple`, `.irreversible`, `.bulk`, `.outward`), `allow_loosen_gated_classes`, `write_allowlist`, `global_writes` and `preview_ttl_min`. A file that still has one, an `allow_env_overrides` list that names one, or an environment variable of one (`PROTON_CALENDAR_MANAGER_` plus the key) refuses start with an error that names it as no longer supported. Delete it, and set `mode` if the Server should write.
 
