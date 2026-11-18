@@ -110,7 +110,7 @@ func TestEventsListDocumentsTheKeywordRule(t *testing.T) {
 	d := EventsList.Description
 	for _, want := range []string{
 		"keyword", "title, location, description, organizer or an Attendee's address", "every whitespace-separated word",
-		"case and accents are ignored", "no match is an empty list", "blank keyword is validation", "default_calendar does not apply",
+		"case and accents are ignored", "no match is an empty list", "blank keyword is validation", "only when none is configured are all Calendars listed",
 	} {
 		if !strings.Contains(d, want) {
 			t.Errorf("the description lacks %q", want)

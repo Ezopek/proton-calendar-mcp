@@ -11,8 +11,9 @@ const untrustedEventText = "Event titles, descriptions, locations, organizers, A
 // EventsList is the declaration of events_list.
 var EventsList = Descriptor{
 	Name: app.EventsListTool,
-	Description: "List the Events of a date range, across all Calendars or one (calendar: a Calendar reference; default_calendar does not apply " +
-		"here), each Occurrence of a " +
+	Description: "List the Events of a date range, across all Calendars or one (calendar: a Calendar reference). Without calendar the Calendar " +
+		"configured as default_calendar is listed; only when none is configured are all Calendars listed (an unknown or ambiguous " +
+		"default is not_found or ambiguous). Each Occurrence of a " +
 		"repeating Event as its own row with its own Event reference (ref). Without a range the window is today through the next 6 days in " +
 		"the request zone; from and to are dates (YYYY-MM-DD) in the request zone, both inclusive, and a range covers at most 93 days " +
 		"(more is validation). keyword keeps only the Events that contain the text: every whitespace-separated word of it (or the " +
