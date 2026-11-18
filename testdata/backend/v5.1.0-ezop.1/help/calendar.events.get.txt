@@ -1,0 +1,11 @@
+Show one event, decrypted
+
+Usage:
+  proton calendar events get REF [flags]
+
+Examples:
+  proton calendar events get Dentist
+  proton calendar events get 4f2a1b9c@2026-04-22T09:00
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/#get

@@ -1,0 +1,15 @@
+Answer an invitation, telling the organizer
+
+Usage:
+  proton calendar events respond REF [flags]
+
+Examples:
+  proton calendar events respond 'Team sync' --answer accept
+  proton calendar events respond 'Team sync' --answer decline
+
+Flags:
+      --answer string   Your reply to the invitation: accept, tentative, decline
+  -h, --help            help for respond
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/#respond

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendars-list.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2026-11-09",
+        "--before=2026-11-15",
+        "--limit=50",
+        "--page=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "events-list.stdout"
+    }
+  ],
+  "placeholders": {
+    "id": [
+      "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+      "YeKpAvPCehD3N1k_xEKarg3d03TNZxZLDRyKCazn1Kq6m955Qu6vwQUb7UI1RzbE_Aw4oDUWbs4wg5ZA1otpnA==",
+      "t-PWg2PJXzeF1Qk-q0_XnMWrh0tY_m0TQQVIy2oypmkvHSNRFyO1GhNYeT83XBDyDuXq3p8jdmBXntqFwk8wPg=="
+    ],
+    "uid": [
+      "4h8BHImXnxzLoHqB0xTQgqn20iAU@example.test",
+      "JcCdyic3PfEPk2j3BmV-SFfHxf8k@example.test"
+    ],
+    "name": [
+      "Synthetic Broken",
+      "Synthetic Fine",
+      "Synthetic Home"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+Calendars and events
+
+Usage:
+  proton calendar <command>
+
+Commands:
+  booking-pages  Pages where people book a time with you
+  busy-times     When other people are busy
+  events         Events in your calendars
+  invitations    Calendars other people have offered you
+  reminders      The notifications your events will raise
+  settings       How Calendar behaves
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/

@@ -1,0 +1,18 @@
+{
+  "calendars": [
+    {
+      "id": "1PioUzD59gwTFOeO0ucIOxFzWyjWdfzWvrykH72evbam6tpxVNbpljacX_9u7q0ielnR6dA1SNJ6iXeBa-J2nQ==",
+      "name": "Synthetic Alpha",
+      "color": "#102030",
+      "kind": "personal"
+    },
+    {
+      "id": "kG-BpOWwu8CHcGtttCsBhx_31J9lMCZ2wIXxOhR4P0L4oAJs16Z777SEn9Ofb-l0jdTFRIG_z0OHOa5s-zjkRQ==",
+      "name": "1PioUzD59gwTFOeO0ucIOxFzWyjWdfzWvrykH72evbam6tpxVNbpljacX_9u7q0ielnR6dA1SNJ6iXeBa-J2nQ==",
+      "color": "#405060",
+      "kind": "personal"
+    }
+  ],
+  "count": 2,
+  "total": 2
+}

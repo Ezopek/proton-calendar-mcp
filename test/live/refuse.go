@@ -1,0 +1,183 @@
+package live
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+)
+
+// The names the live tier is built around.
+const (
+	// DevProfile is the only Profile that account-wide commands are recorded on.
+	DevProfile = "calendar-dev"
+	// TestCalendarName is the one Calendar a live run may touch.
+	TestCalendarName = "MCP Test"
+	// MainCalendarName is the Operator's real Calendar: read-only, never recorded.
+	MainCalendarName = "Main"
+)
+
+// Settings is the part of the Server's configuration the harness looks at.
+type Settings struct {
+	GOOS           string
+	Profile        string
+	DefaultZone    string
+	StateDir       string
+	BackendPath    string
+	WriteAllowlist []string // nil: unset
+	Debug          bool
+}
+
+// SettingsFrom takes the harness's settings from a loaded configuration.
+func SettingsFrom(c *config.Config, goos string) Settings {
+	return Settings{
+		GOOS: goos, Profile: c.Profile, DefaultZone: c.DefaultZone, StateDir: c.StateDir,
+		BackendPath: c.BackendPath, WriteAllowlist: c.WriteAllowlist, Debug: c.Debug,
+	}
+}
+
+// allowlisted is the one Calendar ID the Write allowlist holds, if it holds
+// exactly one.
+func (s Settings) allowlisted() (string, bool) {
+	if len(s.WriteAllowlist) != 1 || strings.TrimSpace(s.WriteAllowlist[0]) == "" {
+		return "", false
+	}
+	return s.WriteAllowlist[0], true
+}
+
+// Refuse says why the harness must not start, before it has run anything: the
+// reasons are these (debug on, an allowlist that is not exactly the MCP Test
+// Calendar's ID, a Profile other than the dev Profile, fixtures recorded
+// anywhere but Linux) and the one thing the run cannot do without (the locked
+// Backend's path). Every reason is listed; none repeats a value.
+func Refuse(s Settings) error {
+	var why []error
+	add := func(format string, a ...any) { why = append(why, fmt.Errorf(format, a...)) }
+	if s.GOOS != "linux" {
+		add("fixtures are recorded on Linux only")
+	}
+	if s.Debug {
+		add("debug is on: a live run must not keep object names in its diagnostics")
+	}
+	if _, ok := s.allowlisted(); !ok {
+		add("write_allowlist must hold exactly one entry, the ID of the %s Calendar", TestCalendarName)
+	}
+	if s.Profile != DevProfile {
+		add("the Profile is %q, but the recording runs only on the dev Profile %q", s.Profile, DevProfile)
+	}
+	if s.BackendPath == "" {
+		add("backend_path must name the locked Backend: the recording runs from a test binary, so there is no executable to look next to")
+	}
+	return errors.Join(why...)
+}
+
+// Scope says what a step may reach.
+type Scope int
+
+const (
+	// AccountWide steps can see every Calendar of the account, so they run only
+	// on the dev Profile.
+	AccountWide Scope = iota + 1
+	// CalendarScoped steps name the allowlisted Calendar, by flag or in their
+	// reference.
+	CalendarScoped
+)
+
+// Step is one Backend invocation the harness may make: a closed kind, a
+// command path, and the caller's own arguments.
+type Step struct {
+	Kind    runner.Kind
+	Scope   Scope
+	Command []string
+	Args    []string
+}
+
+// reads are the commands the Server will use that read; probes is the one
+// command whose --dry-run is recorded. Nothing else is ever run (the live tier bans
+// Calendar create, subscribe and holiday add in every live tier, all of which
+// are `calendar settings calendars create`).
+var (
+	reads = map[string]bool{
+		"calendar settings calendars list": true,
+		"calendar settings calendars get":  true,
+		"calendar events list":             true,
+		"calendar events get":              true,
+		"calendar reminders list":          true,
+		"calendar settings list":           true,
+		"calendar settings get":            true,
+	}
+	probes = map[string]bool{"calendar events create": true}
+)
+
+// Allowed is the set of command paths the harness's Host may run.
+func Allowed() map[string]bool {
+	out := map[string]bool{}
+	for c := range reads {
+		out[c] = true
+	}
+	for c := range probes {
+		out[c] = true
+	}
+	return out
+}
+
+// CheckStep is the last look before a step is run: the kind and the command
+// must belong together and be on the short list, an account-wide step needs the
+// dev Profile, and a Calendar-scoped step must name the allowlisted Calendar and
+// no other. It runs before every Backend invocation.
+func CheckStep(s Settings, st Step) error {
+	cmd := strings.Join(st.Command, " ")
+	switch {
+	case st.Kind == runner.KindRead && reads[cmd]:
+	case st.Kind == runner.KindPreviewDryRun && probes[cmd]:
+	default:
+		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and the dry-run probe, are ever run", cmd)
+	}
+	id, ok := s.allowlisted()
+	if !ok {
+		return errors.New("refusing to run: the write_allowlist is not exactly one Calendar ID")
+	}
+	var named []string
+	for _, a := range st.Args {
+		if v, ok := strings.CutPrefix(a, "--calendar="); ok {
+			named = append(named, v)
+		}
+	}
+	for _, n := range named {
+		if n != id {
+			return fmt.Errorf("refusing to run %q: it names a Calendar other than the allowlisted one", cmd)
+		}
+	}
+	switch st.Scope {
+	case AccountWide:
+		if s.Profile != DevProfile {
+			return fmt.Errorf("refusing to run %q: an account-wide command runs only on the dev Profile %q", cmd, DevProfile)
+		}
+	case CalendarScoped:
+		if len(named) != 1 && !positionalIn(st.Args, id) {
+			return fmt.Errorf("refusing to run %q: it does not name the allowlisted Calendar with --calendar=<ID>", cmd)
+		}
+		if st.Kind == runner.KindPreviewDryRun && len(named) != 1 {
+			return fmt.Errorf("refusing to run %q: a dry run must carry --calendar=<allowlisted ID>", cmd)
+		}
+	default:
+		return fmt.Errorf("refusing to run %q: the step has no scope", cmd)
+	}
+	return nil
+}
+
+// positionalIn reports whether a positional argument is the Calendar's ID or a
+// reference that starts with it (`<calendar>/<event>`).
+func positionalIn(args []string, id string) bool {
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			continue
+		}
+		if a == id || strings.HasPrefix(a, id+"/") {
+			return true
+		}
+	}
+	return false
+}

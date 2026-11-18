@@ -1,0 +1,68 @@
+// Package backend is the outbound port to the Backend: a call is
+// begun with a deadline and an invocation budget, the work happens inside the
+// returned Session, and a failure is a *Failure. The port imports nothing from
+// the module (the layering rules draw no arrow out of it), so a failure names
+// its error code as a string; the application maps it onto the domain error.
+//
+// The typed commands so far: the authenticated read behind `health`, the
+// Calendar reads and the Event listing. Later work that
+// reads and writes more Events adds theirs here.
+package backend
+
+import (
+	"context"
+	"time"
+)
+
+// CallSpec describes one Tool call: its name, the number of Backend
+// invocations it may make and the deadline from which every wait is drawn.
+type CallSpec struct {
+	Tool     string
+	Budget   int
+	Deadline time.Duration
+}
+
+// Port begins calls. Begin takes the Profile lock or fails with a *Failure
+// whose code is timeout (details.reason lock_wait).
+type Port interface {
+	Begin(ctx context.Context, spec CallSpec) (Session, error)
+}
+
+// Session is the scope of one call's Backend work. Close ends the call; it
+// never waits for a Backend process that outlived its answer.
+type Session interface {
+	// CheckSession is one authenticated read. A session that is missing or
+	// expired is an answer (Usable false, with a Reason), not an error.
+	CheckSession(ctx context.Context) (SessionState, error)
+	// Calendars lists every Calendar of the account, without their defaults. An
+	// empty account is an empty list. It is one Backend invocation.
+	Calendars(ctx context.Context) ([]Calendar, error)
+	// Calendar reads one Calendar, with its defaults, by its ID. The ID must be
+	// one a listing returned: the Backend would also take a name. It is one
+	// Backend invocation.
+	Calendar(ctx context.Context, id string) (Calendar, error)
+	// Events reads one page of the Event listing. It is one Backend invocation.
+	Events(ctx context.Context, q EventsQuery) (EventsPage, error)
+	Close()
+}
+
+// SessionState is the Backend session of the Profile.
+type SessionState struct {
+	Usable bool
+	Reason string // why it is not usable: auth_required or human_verification_required
+	// Failure is, when the session is not usable, the error a Tool that needs a
+	// session answers with: it names the Profile and the exact terminal command.
+	Failure *Failure
+}
+
+// Failure is a failed Port operation. Code is an error code; Message is
+// safe to show (the adapter never puts Backend output in it); Details is the
+// code's details value, or nil.
+type Failure struct {
+	Code      string
+	Message   string
+	Retryable bool
+	Details   any
+}
+
+func (f *Failure) Error() string { return f.Message }

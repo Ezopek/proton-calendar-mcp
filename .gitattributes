@@ -1,0 +1,2 @@
+# Go sources are LF on every platform so that gofmt -l is the same everywhere.
+*.go text eol=lf

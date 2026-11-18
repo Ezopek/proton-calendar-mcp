@@ -1,0 +1,18 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "name": "XOH Cngq",
+  "color": "#8080FF",
+  "kind": "personal",
+  "defaults": {
+    "default_duration_minutes": 30,
+    "default_reminders": [
+      "15m",
+      "15m:email"
+    ],
+    "default_all_day_reminders": [
+      "15h",
+      "15h:email"
+    ],
+    "shows_as_busy": true
+  }
+}

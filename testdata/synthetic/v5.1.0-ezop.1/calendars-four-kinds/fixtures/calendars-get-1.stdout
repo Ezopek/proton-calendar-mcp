@@ -1,0 +1,18 @@
+{
+  "id": "p3HFZtvH46t3R4LrIjlUmCLZIPb5AC2HOQsKg7At9ghEsKu0_KVswJ3Rd5oXgTPrkkBA6rxMnsbjl3ZA-prvAQ==",
+  "name": "Synthetic Home",
+  "color": "#8080FF",
+  "kind": "personal",
+  "defaults": {
+    "default_duration_minutes": 30,
+    "default_reminders": [
+      "15m",
+      "15m:email"
+    ],
+    "default_all_day_reminders": [
+      "15h",
+      "15h:email"
+    ],
+    "shows_as_busy": true
+  }
+}

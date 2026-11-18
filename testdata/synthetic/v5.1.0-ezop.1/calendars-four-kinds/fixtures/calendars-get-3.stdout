@@ -1,0 +1,16 @@
+{
+  "id": "uVNiD7zkUXgdLXzzr8w77qjBMlC_87zZnq2u6KN51LyrKCnoGXZ6x8FvLp_eSz_7xPh5VYJXAOEUBFvlBT4Ziw==",
+  "name": "Team",
+  "color": "#00AA55",
+  "kind": "shared",
+  "owner": "carol@example.test",
+  "access": "viewer",
+  "defaults": {
+    "default_duration_minutes": 30,
+    "default_reminders": [],
+    "default_all_day_reminders": [
+      "15h"
+    ],
+    "shows_as_busy": false
+  }
+}

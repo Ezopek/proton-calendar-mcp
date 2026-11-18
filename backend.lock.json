@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "fork": "Ezopek/proton-cli",
+  "tag": "v5.1.0-ezop.1",
+  "version": "5.1.0-ezop.1",
+  "platforms": {
+    "linux/amd64": {
+      "asset": "proton-cli_5.1.0-ezop.1_linux_amd64.tar.gz",
+      "archive_sha256": "59a6b2fb6b71165aea8b4b0d0197312c2d71f8c720d036591bf5e81001420a14",
+      "member": "proton",
+      "binary_sha256": "f60158b209cec25bff2c7b25c19306ceb4bf01f54a5b9fc4e6a2c2282ffd33a4"
+    },
+    "windows/amd64": {
+      "asset": "proton-cli_5.1.0-ezop.1_windows_amd64.zip",
+      "archive_sha256": "6c6e2b2437912e6f4125409b764f4ffa62b181ca74095d2f748d99ca6bc15628",
+      "member": "proton.exe",
+      "binary_sha256": "c282bbccde435e1d3a5463da7925d62b44b5eb6ad3e5f871ccf6854c4bc3810f"
+    }
+  }
+}

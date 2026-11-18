@@ -1,0 +1,511 @@
+package protoncli
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+	_ "time/tzdata" // the zone cases must not depend on the host's zone data
+
+	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
+	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+)
+
+// The Event listing. Recorded output is read-only
+// here; the synthetic inputs are in the Backend's recorded shape.
+
+const (
+	recSeries  = "NLa7mBFA8B5x7KaREfQowTkyeWAE9qGhh5eqFDJD7CrJ_TLqs0Pr1-0ABQS70ur0rnBf2KORG4k0tA8SDFh2gq=="
+	recOneOff  = "9avPCCTJev3aX6GFOOYDVIx14OWdoomwMeammdiU-v6AjRXR8iIRABClWDEZz5ryyfpetaa5aRKmRJmea44e5V=="
+	recAllDay  = "2-KL_FwB-of95NZHJFDQnFRJU18zQlRKfEmIJ9CCvHPduFulOu55bPVkkqThf09nXnL-KPgWBhjpf1GIKG6VNF=="
+	recCal     = "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l=="
+	recDefault = "calendar events list --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-09 --before=2026-11-15 --limit=50 --page=0"
+)
+
+func ref(parts ...string) string {
+	return "ev1." + base64.RawURLEncoding.EncodeToString([]byte(strings.Join(parts, "|")))
+}
+
+func zone(t *testing.T, name string) *time.Location {
+	t.Helper()
+	z, err := time.LoadLocation(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return z
+}
+
+// base is a timed one-off Event in the shape of the recorded set; edit returns a
+// copy with changes (a nil value removes the member).
+func base() map[string]any {
+	return map[string]any{
+		"id": "evt-1", "calendar_id": "cal-1", "title": "Standup",
+		"start": "2026-11-09T10:00:00+01:00", "end": "2026-11-09T11:00:00+01:00", "all_day": false, "zone": "Europe/Warsaw",
+		"uid": "uid-1@example.test", "reminders": []string{}, "attendees": []string{}, "status": "confirmed", "signature": "verified",
+	}
+}
+
+func edit(m map[string]any, kv ...any) map[string]any {
+	out := map[string]any{}
+	for k, v := range m {
+		out[k] = v
+	}
+	for i := 0; i < len(kv); i += 2 {
+		if kv[i+1] == nil {
+			delete(out, kv[i].(string))
+		} else {
+			out[kv[i].(string)] = kv[i+1]
+		}
+	}
+	return out
+}
+
+// listing wraps events in the collection envelope.
+func listing(t *testing.T, hasMore bool, events ...map[string]any) []byte {
+	t.Helper()
+	b, err := json.Marshal(map[string]any{"count": len(events), "events": events, "has_more": hasMore, "page": 0, "page_size": 50, "total": len(events)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+var q50 = port.EventsQuery{Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", Limit: 50, Page: 0}
+
+func decodeOne(t *testing.T, ev map[string]any, z string) (port.Event, error) {
+	t.Helper()
+	q := q50
+	q.Zone = z
+	page, err := decodeEvents(listing(t, false, ev), q, zone(t, z))
+	if err != nil {
+		return port.Event{}, err
+	}
+	if len(page.Events) != 1 {
+		t.Fatalf("%d events", len(page.Events))
+	}
+	return page.Events[0], nil
+}
+
+func TestTheReferenceOfAOneOffASeriesOccurrenceAnExceptionAndAnAllDayRow(t *testing.T) {
+	cases := []struct {
+		name string
+		ev   map[string]any
+		want string
+	}{
+		{"a one-off timed Event is its bare ID", base(), ref("evt-1")},
+		{"a one-off all-day Event is its bare ID too: it has no key", edit(base(), "all_day", true, "zone", nil,
+			"start", "2026-11-11T00:00:00+01:00", "end", "2026-11-12T00:00:00+01:00"), ref("evt-1")},
+		{"an Occurrence of a Series: the Series ID and the start in UTC", edit(base(), "rrule", "FREQ=DAILY;COUNT=10",
+			"occurrence", "2026-11-09T10:00", "occurrence_number", 1), ref("evt-1", "20261109T090000Z")},
+		{"an exception: the Series ID and the key of the ORIGINAL start, not of the new one", edit(base(), "stored_id", "stored-9",
+			"rrule", "FREQ=DAILY;COUNT=10", "occurrence", "2026-11-12T10:00",
+			"start", "2026-11-12T11:00:00+01:00", "end", "2026-11-12T12:00:00+01:00"), ref("evt-1", "20261112T090000Z")},
+		{"an all-day Occurrence of a Series: the date", edit(base(), "all_day", true, "zone", nil, "rrule", "FREQ=DAILY",
+			"start", "2026-11-11T00:00:00+01:00", "end", "2026-11-12T00:00:00+01:00", "occurrence", "2026-11-11", "occurrence_number", 3),
+			ref("evt-1", "20261111")},
+		{"a Series addressed whole (a rule this build could not read): the bare ID", edit(base(), "rrule", "FREQ=SOMETIMES"), ref("evt-1")},
+	}
+	for _, c := range cases {
+		got, err := decodeOne(t, c.ev, "Europe/Warsaw")
+		if err != nil || got.Ref != c.want {
+			t.Errorf("%s: %q %v, want %q", c.name, got.Ref, err, c.want)
+		}
+		// the one producer: occurrenceRef gives the same reference for the same raw row
+		if r, err := occurrenceRef(rawOf(t, c.ev), zone(t, "Europe/Warsaw")); err != nil || r != c.want {
+			t.Errorf("%s: occurrenceRef %q %v", c.name, r, err)
+		}
+	}
+}
+
+func rawOf(t *testing.T, ev map[string]any) wireEvent {
+	t.Helper()
+	b, _ := json.Marshal(ev)
+	var w wireEvent
+	if err := jsonv2.Unmarshal(b, &w); err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
+
+// THE OPEN POINT, settled from the fork source: the listing's `occurrence` is
+// written in the CALL's zone (--zone), not in the series' own frame
+// (internal/ical/time.go DateTime.String() formats d.Time.Local(), and
+// internal/app/zone.go adoptZone() sets time.Local to --zone). The recorded runs
+// had Event zone = --zone and cannot tell; this synthetic Series can.
+func TestASeriesInAnotherZoneThanTheRequestKeepsTheKeyInUTC(t *testing.T) {
+	// 09:00 in New York on 2026-11-09 is 14:00 UTC, which Warsaw prints as 15:00.
+	ev := edit(base(), "zone", "America/New_York", "rrule", "FREQ=DAILY", "occurrence_number", 1,
+		"start", "2026-11-09T15:00:00+01:00", "end", "2026-11-09T16:00:00+01:00", "occurrence", "2026-11-09T15:00")
+	got, err := decodeOne(t, ev, "Europe/Warsaw")
+	if err != nil || got.Ref != ref("evt-1", "20261109T140000Z") {
+		t.Fatalf("%q %v", got.Ref, err)
+	}
+	if got.EventZone == nil || *got.EventZone != "America/New_York" || got.Start != "2026-11-09T15:00:00+01:00" {
+		t.Errorf("the Event's own zone is kept apart from the rendering zone: %+v", got)
+	}
+	// the same Occurrence asked for in UTC prints 14:00 and gets the same reference
+	utc := edit(ev, "start", "2026-11-09T14:00:00Z", "end", "2026-11-09T15:00:00Z", "occurrence", "2026-11-09T14:00")
+	again, err := decodeOne(t, utc, "UTC")
+	if err != nil || again.Ref != got.Ref {
+		t.Fatalf("a reference must not depend on the request zone: %q %v", again.Ref, err)
+	}
+	// were the string in the series' frame, a generated Occurrence would not start when it says it does:
+	// this is refused, not guessed
+	if _, err := decodeOne(t, edit(ev, "occurrence", "2026-11-09T09:00"), "Europe/Warsaw"); err == nil {
+		t.Error("an occurrence that is not the start of a generated Occurrence was accepted")
+	} else {
+		contractFailure(t, err)
+	}
+}
+
+func TestTheLocalOccurrenceOfARepeatedHourIsToldApartByTheStart(t *testing.T) {
+	// 2026-10-25: the clocks in Warsaw go back at 03:00 CEST; 02:30 happens twice.
+	first := edit(base(), "rrule", "FREQ=HOURLY", "occurrence_number", 1, "occurrence", "2026-10-25T02:30",
+		"start", "2026-10-25T02:30:00+02:00", "end", "2026-10-25T03:30:00+02:00")
+	second := edit(first, "start", "2026-10-25T02:30:00+01:00", "end", "2026-10-25T03:30:00+01:00")
+	a, err1 := decodeOne(t, first, "Europe/Warsaw")
+	b, err2 := decodeOne(t, second, "Europe/Warsaw")
+	if err1 != nil || err2 != nil || a.Ref != ref("evt-1", "20261025T003000Z") || b.Ref != ref("evt-1", "20261025T013000Z") {
+		t.Fatalf("%q %v / %q %v", a.Ref, err1, b.Ref, err2)
+	}
+	// an exception moved away from the repeated hour cannot be told which of the two it was: refused, not guessed
+	moved := edit(first, "stored_id", "s", "start", "2026-10-25T09:00:00+01:00", "end", "2026-10-25T10:00:00+01:00", "occurrence_number", nil)
+	if _, err := decodeOne(t, moved, "Europe/Warsaw"); err == nil {
+		t.Error("an ambiguous original start was guessed")
+	} else {
+		contractFailure(t, err)
+	}
+}
+
+func TestTheOccurrenceGrammarMustFitTheKindOfEvent(t *testing.T) {
+	series := edit(base(), "rrule", "FREQ=DAILY", "occurrence_number", 1)
+	for name, ev := range map[string]map[string]any{
+		"a timed Occurrence with a date only":   edit(series, "occurrence", "2026-11-09"),
+		"an all-day Occurrence with a time":     edit(series, "all_day", true, "zone", nil, "occurrence", "2026-11-09T10:00", "start", "2026-11-09T00:00:00+01:00", "end", "2026-11-10T00:00:00+01:00"),
+		"an occurrence with seconds":            edit(series, "occurrence", "2026-11-09T10:00:00"),
+		"an occurrence with an offset":          edit(series, "occurrence", "2026-11-09T10:00+01:00"),
+		"an occurrence that is not a time":      edit(series, "occurrence", "later"),
+		"an occurrence on a date that is none":  edit(series, "occurrence", "2026-02-30T10:00"),
+		"an occurrence in the skipped DST hour": edit(series, "occurrence", "2026-03-29T02:30"),
+		"an ID outside the character set":       edit(series, "id", "a b", "occurrence", "2026-11-09T10:00"),
+		"an ID with the separator":              edit(series, "id", "a|b", "occurrence", "2026-11-09T10:00"),
+	} {
+		if got, err := decodeOne(t, ev, "Europe/Warsaw"); err == nil {
+			t.Errorf("%s: accepted as %+v", name, got)
+		} else {
+			contractFailure(t, err)
+		}
+	}
+}
+
+func TestAMissingAlwaysPresentMemberIsABackendContractFailure(t *testing.T) {
+	// the always-present members are exactly the ones the fork writes without omitempty (events.go, type Event)
+	for _, k := range []string{"id", "calendar_id", "title", "start", "end", "all_day", "reminders", "attendees", "status"} {
+		if _, err := decodeOne(t, edit(base(), k, nil), "Europe/Warsaw"); err == nil {
+			t.Errorf("an Event without %s was accepted", k)
+		} else {
+			contractFailure(t, err)
+		}
+	}
+	// and the members the fork omits when empty are legitimately absent: null in the Server's schema
+	got, err := decodeOne(t, edit(base(), "uid", nil, "signature", nil, "zone", nil), "Europe/Warsaw")
+	if err != nil || got.UID != nil || got.Signature != nil || got.EventZone != nil || got.Description != nil || got.Location != nil ||
+		got.RRule != nil || got.OccurrenceNumber != nil || got.OccurrenceCount != nil || got.Organizer != nil || got.Colour != nil {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for name, ev := range map[string]map[string]any{
+		"null reminders":            edit(base(), "reminders", json.RawMessage("null")),
+		"null attendees":            edit(base(), "attendees", json.RawMessage("null")),
+		"a status outside three":    edit(base(), "status", "busy"),
+		"an empty status":           edit(base(), "status", ""),
+		"a signature outside 4":     edit(base(), "signature", "ok"),
+		"a start without offset":    edit(base(), "start", "2026-11-09T10:00:00"),
+		"a start that is no time":   edit(base(), "start", "soon"),
+		"an empty id":               edit(base(), "id", ""),
+		"an empty calendar id":      edit(base(), "calendar_id", ""),
+		"an all-day with no length": edit(base(), "all_day", true, "start", "2026-11-11T00:00:00+01:00", "end", "2026-11-11T00:00:00+01:00"),
+		"a reminder in no form":     edit(base(), "reminders", []string{"soon"}),
+		"an attendee that is empty": edit(base(), "attendees", []string{""}),
+	} {
+		if got, err := decodeOne(t, ev, "Europe/Warsaw"); err == nil {
+			t.Errorf("%s: accepted as %+v", name, got)
+		} else {
+			contractFailure(t, err)
+		}
+	}
+	// the title may be empty, a description too when it is there at all
+	if got, err := decodeOne(t, edit(base(), "title", ""), "Europe/Warsaw"); err != nil || got.Title != "" {
+		t.Errorf("an empty title: %+v %v", got, err)
+	}
+}
+
+func TestTimesCarryTheRequestZoneAndAllDayEventsAreDatesWithAnInclusiveEnd(t *testing.T) {
+	timed, err := decodeOne(t, edit(base(), "start", "2026-11-09T09:00:00Z", "end", "2026-11-09T10:00:00Z"), "Europe/Warsaw")
+	if err != nil || timed.Start != "2026-11-09T10:00:00+01:00" || timed.End != "2026-11-09T11:00:00+01:00" || timed.AllDay {
+		t.Fatalf("a timed value is written in the request zone: %+v %v", timed, err)
+	}
+	if !timed.At.Equal(time.Date(2026, 11, 9, 9, 0, 0, 0, time.UTC)) {
+		t.Errorf("sort instant %v", timed.At)
+	}
+	// an all-day Event: local 00:00 start, EXCLUSIVE end; no zone member, and none is invented
+	allDay, err := decodeOne(t, edit(base(), "all_day", true, "zone", nil, "start", "2026-11-11T00:00:00+01:00", "end", "2026-11-13T00:00:00+01:00"), "Europe/Warsaw")
+	if err != nil || allDay.Start != "2026-11-11" || allDay.End != "2026-11-12" || !allDay.AllDay || allDay.EventZone != nil {
+		t.Fatalf("%+v %v", allDay, err)
+	}
+	// it sorts at 00:00 of its date in the request zone, compared in UTC
+	if !allDay.At.Equal(time.Date(2026, 11, 10, 23, 0, 0, 0, time.UTC)) {
+		t.Errorf("an all-day row sorts at its local midnight: %v", allDay.At)
+	}
+	// the same row asked for in New York is a different instant, the same date
+	ny, err := decodeOne(t, edit(base(), "all_day", true, "zone", nil, "start", "2026-11-11T00:00:00-05:00", "end", "2026-11-12T00:00:00-05:00"), "America/New_York")
+	if err != nil || ny.Start != "2026-11-11" || ny.End != "2026-11-11" || !ny.At.Equal(time.Date(2026, 11, 11, 5, 0, 0, 0, time.UTC)) {
+		t.Fatalf("%+v %v", ny, err)
+	}
+}
+
+func TestRemindersAttendeesAndTheOptionalMembers(t *testing.T) {
+	ev := edit(base(), "reminders", []string{"1h:email", "30m"}, "attendees", []string{"a@example.test", "b@example.test:optional"},
+		"organizer", "o@example.test", "color", "#FF0000", "location", "Room 1", "description", "Agenda", "signature", "unverified",
+		"rrule", "FREQ=WEEKLY", "occurrence_count", 12)
+	got, err := decodeOne(t, ev, "Europe/Warsaw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got.Reminders, []port.Reminder{{Channel: "email", Before: "PT1H"}, {Channel: "push", Before: "PT30M"}}) {
+		t.Errorf("reminders: %+v", got.Reminders)
+	}
+	if !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test"}, {Email: "b@example.test", Optional: true}}) {
+		t.Errorf("attendees: %+v", got.Attendees)
+	}
+	if *got.Organizer != "o@example.test" || *got.Colour != "#FF0000" || *got.Location != "Room 1" || *got.Description != "Agenda" ||
+		*got.Signature != "unverified" || *got.RRule != "FREQ=WEEKLY" || *got.OccurrenceCount != 12 || got.OccurrenceNumber != nil {
+		t.Errorf("%+v", got)
+	}
+	// explicit empty reminders stay an empty list, not nil: the schema is "no Reminder listed"
+	empty, _ := decodeOne(t, base(), "Europe/Warsaw")
+	if empty.Reminders == nil || empty.Attendees == nil || len(empty.Reminders)+len(empty.Attendees) != 0 {
+		t.Errorf("%#v %#v", empty.Reminders, empty.Attendees)
+	}
+}
+
+func TestTheListingEnvelopeIsCheckedAgainstTheQuery(t *testing.T) {
+	good := func(m map[string]any) []byte {
+		env := map[string]any{"count": 1, "events": []map[string]any{base()}, "has_more": true, "page": 0, "page_size": 50, "total": 120}
+		for k, v := range m {
+			if v == nil {
+				delete(env, k)
+			} else {
+				env[k] = v
+			}
+		}
+		b, _ := json.Marshal(env)
+		return b
+	}
+	page, err := decodeEvents(good(nil), q50, zone(t, "Europe/Warsaw"))
+	if err != nil || !page.HasMore || len(page.Events) != 1 {
+		t.Fatalf("%+v %v", page, err)
+	}
+	if page, err = decodeEvents(good(map[string]any{"has_more": false, "total": 1}), q50, zone(t, "Europe/Warsaw")); err != nil || page.HasMore {
+		t.Fatalf("%+v %v", page, err)
+	}
+	for name, body := range map[string][]byte{
+		"not JSON":              []byte("events"),
+		"an array":              []byte("[]"),
+		"no events":             good(map[string]any{"events": nil}),
+		"null events":           good(map[string]any{"events": json.RawMessage("null")}),
+		"no has_more":           good(map[string]any{"has_more": nil}),
+		"no count":              good(map[string]any{"count": nil}),
+		"no total":              good(map[string]any{"total": nil}),
+		"no page":               good(map[string]any{"page": nil}),
+		"no page_size":          good(map[string]any{"page_size": nil}),
+		"a count that is wrong": good(map[string]any{"count": 2}),
+		"another page":          good(map[string]any{"page": 1}),
+		"another page size":     good(map[string]any{"page_size": 10}),
+		"skipped rows":          good(map[string]any{"skipped": 1}),
+	} {
+		if _, err := decodeEvents(body, q50, zone(t, "Europe/Warsaw")); err == nil {
+			t.Errorf("%s: accepted", name)
+		} else {
+			contractFailure(t, err)
+		}
+	}
+}
+
+func TestTheRecordedListingDecodesStrictlyWithTheReferencesOfTheHandedFacts(t *testing.T) {
+	set, err := fixturerecord.Load(recordedSet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, ok := set.Lookup(strings.Fields(recDefault + " --confirm=mutations=deny"))
+	if !ok || res.Exit != 0 {
+		t.Fatalf("the recorded default listing: %+v", res)
+	}
+	page, err := decodeEvents(res.Stdout, q50, zone(t, "Europe/Warsaw"), jsonv2.RejectUnknownMembers(true))
+	if err != nil || len(page.Events) != 10 || page.HasMore {
+		t.Fatalf("%d events, more %v: %v", len(page.Events), page.HasMore, err)
+	}
+	var daily, exceptions, allDay, oneOff int
+	refs := map[string]bool{}
+	for _, e := range page.Events {
+		if refs[e.Ref] {
+			t.Errorf("two rows share the reference %s", e.Ref)
+		}
+		refs[e.Ref] = true
+		if !e.At.Before(time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)) || e.CalendarID != recCal || e.Status != "confirmed" || e.Signature == nil || *e.Signature != "verified" {
+			t.Errorf("%+v", e)
+		}
+		switch {
+		case e.AllDay:
+			allDay++
+			if e.EventZone != nil || e.Start != "2026-11-11" || e.End != "2026-11-11" || e.Ref != ref(recAllDay) {
+				t.Errorf("the all-day Event: %+v", e)
+			}
+		case e.RRule != nil && e.OccurrenceNumber != nil:
+			daily++
+			if r := ref(recSeries, e.At.UTC().Format("20060102T150405Z")); e.Ref != r {
+				t.Errorf("Occurrence %d: %s, want %s", *e.OccurrenceNumber, e.Ref, r)
+			}
+		case e.RRule != nil:
+			exceptions++ // the Series' ID with its ORIGINAL start (10:00 local), though it was moved to 11:00
+			if e.Ref != ref(recSeries, "20261112T090000Z") || e.Start != "2026-11-12T11:00:00+01:00" || !e.At.Equal(time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)) {
+				t.Errorf("the exception: %+v", e)
+			}
+		default:
+			oneOff++
+		}
+	}
+	if daily != 6 || exceptions != 1 || allDay != 1 || oneOff != 2 {
+		t.Errorf("daily %d exceptions %d all-day %d one-off %d", daily, exceptions, allDay, oneOff)
+	}
+	for _, e := range page.Events {
+		if e.Ref == ref(recOneOff) && (e.Title == "" || e.UID == nil) {
+			t.Errorf("%+v", e)
+		}
+	}
+	// the Backend's order is by start and the listing keeps it: the Server sorts on its own
+	if !slices.IsSortedFunc(page.Events, func(a, b port.Event) int { return a.At.Compare(b.At) }) {
+		t.Error("the recorded listing is not in start order")
+	}
+}
+
+func TestTheAdapterBuildsExactlyTheRecordedArgvOfTheListing(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	r.useSet(t, recordedSet) // answers only the argv that was recorded: anything else is exit 67
+	s := r.begin(t, 8)
+	common := " --profile=main --config=" + r.cfg.ConfigPath
+	run := func(q port.EventsQuery) port.EventsPage {
+		t.Helper()
+		p, err := s.Events(context.Background(), q)
+		if err != nil {
+			t.Fatalf("%+v: %v", q, err)
+		}
+		return p
+	}
+	all := run(q50)
+	if len(all.Events) != 10 || all.HasMore {
+		t.Fatalf("%d events, more %v", len(all.Events), all.HasMore)
+	}
+	one := q50
+	one.CalendarID = recCal
+	if p := run(one); len(p.Events) != 10 {
+		t.Fatalf("one Calendar: %d events", len(p.Events))
+	}
+	// the paging shape: limit 1, page 0 and page 1, has_more true
+	for page := 0; page < 2; page++ {
+		q := q50
+		q.Limit, q.Page = 1, page
+		p := run(q)
+		if len(p.Events) != 1 || !p.HasMore {
+			t.Fatalf("page %d: %d events, more %v", page, len(p.Events), p.HasMore)
+		}
+	}
+	argv, _ := r.starts(t)
+	want := []string{
+		recDefault,
+		recDefault + " --calendar=" + recCal,
+		strings.Replace(recDefault, "--limit=50", "--limit=1", 1),
+		strings.Replace(strings.Replace(recDefault, "--limit=50", "--limit=1", 1), "--page=0", "--page=1", 1),
+	}
+	if len(argv) != 1+len(want) {
+		t.Fatalf("starts: %v", argv)
+	}
+	for i, w := range want {
+		// the recorded argv carries the volatile flags nowhere; here they follow the command, as the adapter writes them
+		head, tail, _ := strings.Cut(w, " --output=json")
+		got := strings.Join(argv[1+i], " ")
+		exp := head + common + " --output=json" + tail + " --confirm=mutations=deny"
+		if got != exp {
+			t.Errorf("argv %d\n got %s\nwant %s", i, got, exp)
+		}
+	}
+}
+
+func TestAnEventsReadUsesTheRequestZoneAndNotTheProfilesDefault(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	body := string(listing(t, false, edit(base(), "start", "2026-11-09T04:00:00-05:00", "end", "2026-11-09T05:00:00-05:00")))
+	zoned := " --profile=main --config=" + r.cfg.ConfigPath + " --output=json --quiet=true --no-input=true --no-log=true --zone=America/New_York"
+	withManifest(t, r, fixtureRun{"calendar events list" + zoned + " --after=2026-11-09 --before=2026-11-09 --limit=50 --page=0 --confirm=mutations=deny", body, "", 0})
+	q := port.EventsQuery{Zone: "America/New_York", After: "2026-11-09", Before: "2026-11-09", Limit: 50}
+	p, err := r.begin(t, 1).Events(context.Background(), q)
+	if err != nil || len(p.Events) != 1 || p.Events[0].Start != "2026-11-09T04:00:00-05:00" {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestAnEventListingThatFailsIsMappedAndNeverEchoesTheBackend(t *testing.T) {
+	zoned := " --profile=main --config=/x --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw"
+	argv := "calendar events list" + zoned + " --after=2026-11-09 --before=2026-11-15 --limit=50 --page=0 --confirm=mutations=deny"
+	for name, c := range map[string]struct {
+		run  fixtureRun
+		code domain.ErrorCode
+	}{
+		"expired":         {fixtureRun{argv, "", "Error: unauthorized: session expired\n", 2}, domain.CodeAuthRequired},
+		"a failed list":   {fixtureRun{argv, "", "error: boom (sk-0123456789abcdef)\n", 1}, domain.CodeBackendError},
+		"not JSON":        {fixtureRun{argv, "nothing here\n", "", 0}, domain.CodeBackendContract},
+		"a missing field": {fixtureRun{argv, string(listing(t, false, edit(base(), "status", nil))), "", 0}, domain.CodeBackendContract},
+	} {
+		r := newRig(t, "")
+		r.withZone(t, "Europe/Warsaw")
+		withManifest(t, r, c.run)
+		_, err := r.begin(t, 1).Events(context.Background(), q50)
+		f := failure(t, err)
+		if f.Code != string(c.code) {
+			t.Errorf("%s: %+v", name, f)
+		}
+		for _, leak := range []string{"sk-", "boom", "nothing here", "Standup", "uid-1"} {
+			if strings.Contains(f.Message, leak) {
+				t.Errorf("%s: the Backend's words reached the message: %q", name, f.Message)
+			}
+		}
+	}
+}
+
+func TestAnEventsReadCountsAgainstTheBudgetAndRefusesAZoneItCannotLoad(t *testing.T) {
+	r := newRig(t, "")
+	r.withZone(t, "Europe/Warsaw")
+	r.useSet(t, recordedSet)
+	s := r.begin(t, 1)
+	if _, err := s.Events(context.Background(), q50); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Events(context.Background(), q50); failure(t, err).Code != string(domain.CodeValidation) {
+		t.Fatal("a read beyond the budget")
+	}
+	s.Close() // one call holds the Profile at a time
+	bad := q50
+	bad.Zone = "Mars/Olympus"
+	f := failure(t, func() error { _, err := r.begin(t, 2).Events(context.Background(), bad); return err }())
+	if f.Code != string(domain.CodeBackendError) || strings.Contains(f.Message, "Olympus") {
+		t.Fatalf("%+v", f)
+	}
+	if argv, _ := r.starts(t); len(argv) != 2 {
+		t.Fatalf("a zone that cannot load started the Backend: %v", argv)
+	}
+}

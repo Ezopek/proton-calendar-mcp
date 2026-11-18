@@ -1,0 +1,36 @@
+{
+  "count": 2,
+  "events": [
+    {
+      "id": "t-PWg2PJXzeF1Qk-q0_XnMWrh0tY_m0TQQVIy2oypmkvHSNRFyO1GhNYeT83XBDyDuXq3p8jdmBXntqFwk8wPg==",
+      "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+      "title": "Synthetic Fine",
+      "start": "2026-11-09T10:00:00+01:00",
+      "end": "2026-11-09T11:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "4h8BHImXnxzLoHqB0xTQgqn20iAU@example.test",
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    },
+    {
+      "id": "YeKpAvPCehD3N1k_xEKarg3d03TNZxZLDRyKCazn1Kq6m955Qu6vwQUb7UI1RzbE_Aw4oDUWbs4wg5ZA1otpnA==",
+      "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+      "title": "Synthetic Broken",
+      "start": "2026-11-09T12:00:00+01:00",
+      "end": "2026-11-09T13:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "JcCdyic3PfEPk2j3BmV-SFfHxf8k@example.test",
+      "reminders": [],
+      "attendees": [],
+      "signature": "verified"
+    }
+  ],
+  "has_more": false,
+  "page": 0,
+  "page_size": 50,
+  "total": 2
+}
