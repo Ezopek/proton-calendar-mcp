@@ -123,6 +123,16 @@ func decodeEvents(out []byte, q port.EventsQuery, zone *time.Location, opts ...j
 	return port.EventsPage{Events: events, HasMore: *w.HasMore}, nil
 }
 
+// decodeEvent reads the single Event `calendar events get` prints: the row of the
+// listing without the envelope, so it is normalized by the same function.
+func decodeEvent(out []byte, zone *time.Location, opts ...json.Options) (port.Event, error) {
+	var w wireEvent
+	if err := json.Unmarshal(out, &w, opts...); err != nil {
+		return port.Event{}, contractError(eventShape)
+	}
+	return normalizeEvent(w, zone)
+}
+
 // normalizeEvent is the one function that builds the Server's Event record from
 // a Backend row, for every Tool: times in the request zone, the reference
 // from occurrenceRef, closed words checked, and a missing always-present member
