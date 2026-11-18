@@ -4,11 +4,11 @@ Onboarding baseline for agents working in this repository. Read `README.md` firs
 
 ## Project state
 
-This is an unofficial project and is not affiliated with Proton. At the time of writing the repository holds only documentation, the license and the CI gate; there is no Go module yet. Do not assume code, features or tests exist until you see them in the tree.
+This is an unofficial project and is not affiliated with Proton. The repository holds a Go module (`github.com/Ezopek/proton-calendar-manager`) with the imported server source, its tests, the license and the CI gate. Do not assume features beyond what you see in the tree.
 
 ## Local checks
 
-Once a Go module exists, run the fast checks that are relevant to your change, with `-mod=readonly`:
+Run the fast checks that are relevant to your change, with `-mod=readonly`:
 
 - `go build ./...`
 - `go vet ./...`
