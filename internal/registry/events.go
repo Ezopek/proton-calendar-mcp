@@ -41,7 +41,8 @@ var EventGet = Descriptor{
 		"The reference does not say which Calendar holds the Event, so pass calendar (a Calendar reference; the row's calendar_id is one): without it the Calendar configured as " +
 		"default_calendar is used, and a call that names none when none is configured is validation (field calendar, reason required). " +
 		"The Event is read from that Calendar by ID and is never searched for or guessed: a reference this Server did not issue is " +
-		"validation, a Calendar that does not hold the Event or Occurrence returns not_found, and an unknown or ambiguous Calendar " +
+		"validation, a Calendar that does not hold the Event or Occurrence (or whose Occurrence has been cancelled since the reference " +
+		"was issued) returns not_found, and an unknown or ambiguous Calendar " +
 		"returns not_found or ambiguous. zone is an IANA zone name for the times; without it the configured default zone applies. " +
 		"The result is the same normalized Event as an events_list row. " + untrustedEventText,
 	Effect: EffectRead,

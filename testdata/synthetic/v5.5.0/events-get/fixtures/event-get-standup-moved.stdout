@@ -1,0 +1,18 @@
+{
+  "id": "N7AtOhuvvMVXwJXLVgCt1VXG0ziIj-u6ggamPsOJ6iAaxHEztQKz08-8zvojuR0B5-XXEW5aApinTdMWHy5WOA==",
+  "stored_id": "rImm6_13zZBQkS0xZzOSEQd3ZgqWH3QxFM1Rf39g7vF-dDvXea1g4tiIQb1O_BS6Nb3k9OjDFcj9gQsPLpGS7w==",
+  "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+  "title": "Synthetic Standup moved",
+  "start": "2026-11-11T16:30:00+01:00",
+  "end": "2026-11-11T17:00:00+01:00",
+  "all_day": false,
+  "zone": "America/New_York",
+  "uid": "jqbFfgyNKPop_Ea_t2rlmAIk3afr@example.test",
+  "rrule": "FREQ=DAILY;COUNT=5",
+  "occurrence": "2026-11-11T15:00",
+  "reminders": [],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified",
+  "occurrence_number": 2
+}

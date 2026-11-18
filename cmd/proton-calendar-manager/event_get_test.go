@@ -260,3 +260,30 @@ func TestDefaultCalendarNarrowsEventsListAndAnExplicitCalendarOverridesIt(t *tes
 		t.Fatalf("%v", got)
 	}
 }
+
+func TestEventGetOfAnOccurrenceIsCheckedAgainstTheListingOfItsDay(t *testing.T) {
+	f := newFixture(t, fixtureOpts{})
+	f.useSet("events-get")
+	cs := f.connect()
+	// cancelled since the reference was issued: `events get` still finds it, the listing of its day does not
+	isErr, env := callTool(t, cs, "event_get", map[string]any{"ref": ref(standupID, "20261110T140000Z"), "calendar": "Synthetic Home"})
+	if !isErr || obj(t, env, "error")["code"] != "not_found" {
+		t.Fatalf("%v", env)
+	}
+	// an exception moved to another time of day is listed under the reference of its original start: it resolves
+	isErr, env = callTool(t, cs, "event_get", map[string]any{"ref": ref(standupID, "20261111T140000Z"), "calendar": "Synthetic Home"})
+	if isErr || env["ok"] != true {
+		t.Fatalf("%v", env)
+	}
+	ev := obj(t, obj(t, env, "result"), "event")
+	if ev["ref"] != ref(standupID, "20261111T140000Z") || ev["start"] != "2026-11-11T16:30:00+01:00" || obj(t, ev, "untrusted")["title"] != "Synthetic Standup moved" {
+		t.Fatalf("%v", ev)
+	}
+	var lists []string
+	for _, a := range f.eventStarts() {
+		lists = append(lists, strings.Join(slices.DeleteFunc(slices.Clone(a), func(s string) bool { return !strings.HasPrefix(s, "--after=") }), ""))
+	}
+	if !slices.Equal(lists, []string{"--after=2026-11-10", "--after=2026-11-11"}) {
+		t.Fatalf("listings: %v", lists)
+	}
+}

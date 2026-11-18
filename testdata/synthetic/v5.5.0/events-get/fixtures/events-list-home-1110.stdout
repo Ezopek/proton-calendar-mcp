@@ -1,0 +1,20 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "rImm6_13zZBQkS0xZzOSEQd3ZgqWH3QxFM1Rf39g7vF-dDvXea1g4tiIQb1O_BS6Nb3k9OjDFcj9gQsPLpGS7w==",
+      "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+      "title": "Synthetic Gym",
+      "start": "2026-11-10T10:00:00+01:00",
+      "end": "2026-11-10T11:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "0DliyafyGgsbZHws8cMJW_733VXV@example.test",
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}
