@@ -157,6 +157,7 @@ func prepareRuntime(name, configPath string, stderr io.Writer, d serveDeps) (*pr
 		backend: protoncli.Config{
 			Profile: cfg.Profile, StateDir: stateDir, BackendPath: path, Gate: gate, Accepted: res, Zone: cfg.DefaultZone,
 			ConfigPath:   backendConfigPath(stateDir, cfg.Profile),
+			AllowWrites:  cfg.Mode == config.ReadWrite,
 			LoginCommand: loginCommandFor(d.platform.GOOS, absConfigPath(configPath)),
 		},
 	}, exitOK

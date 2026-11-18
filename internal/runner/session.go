@@ -80,7 +80,10 @@ type Late struct {
 // Host is what one Server fixes for its Profile. Gate and Accepted are the
 // startup gate and the result it accepted: the gate's hash re-check runs
 // before every spawn. Allowed is the closed set of command paths ("calendar
-// events list"); an empty or missing set refuses everything. OnLate may be nil.
+// events list"); an empty or missing set refuses everything. Reads is the part
+// of it that only reads. Unless AllowWrites is set (read-write mode), a Host
+// runs nothing but the read kind of a command on Reads, and refuses the rest
+// before it starts a process. OnLate may be nil.
 type Host struct {
 	Profile     string
 	StateDir    string
@@ -88,6 +91,8 @@ type Host struct {
 	Gate        backendlock.Gate
 	Accepted    backendlock.Result
 	Allowed     map[string]bool
+	Reads       map[string]bool
+	AllowWrites bool
 	OnLate      func(Late)
 
 	ceiling, readCap time.Duration // test seams; zero means the constants above
@@ -277,6 +282,10 @@ func (s *Session) Invoke(ctx context.Context, inv Invocation) (Result, error) {
 	}
 	if err := checkArgs(inv.Args); err != nil {
 		return Result{}, invalid("an argument was refused: " + err.Error())
+	}
+	if !h.AllowWrites && (inv.Kind != KindRead || !h.Reads[strings.Join(inv.Command, " ")]) {
+		return Result{}, refuse(domain.NewError(domain.CodeWriteNotAllowed,
+			"the Server is in read-only mode and this Backend command is not a read; it was not run", nil))
 	}
 	s.mu.Lock()
 	if s.closed {
