@@ -27,6 +27,9 @@ type evPort struct {
 	// gets are the single-Event reads asked, and getErr (when set) is what they answer.
 	gets   []backend.EventQuery
 	getErr error
+	// cancelled are the references of Occurrences that the listing no longer shows
+	// but that a read of the Event still finds, as the Backend does.
+	cancelled map[string]bool
 }
 
 type evSession struct {
@@ -49,7 +52,7 @@ func (s *evSession) Events(_ context.Context, q backend.EventsQuery) (backend.Ev
 	var in []backend.Event
 	for _, e := range s.p.rows {
 		day := e.At.In(s.p.zone).Format("2006-01-02")
-		if day >= q.After && day <= q.Before && (q.CalendarID == "" || e.CalendarID == q.CalendarID) && fakeMatches(q.Keyword, e) {
+		if day >= q.After && day <= q.Before && (q.CalendarID == "" || e.CalendarID == q.CalendarID) && fakeMatches(q.Keyword, e) && !s.p.cancelled[e.Ref] {
 			in = append(in, e)
 		}
 	}

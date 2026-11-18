@@ -127,7 +127,7 @@ func TestEventGetIsDeclaredReadOnlyWithItsContractAndWarnsAboutInjectedText(t *t
 	}
 	for _, want := range []string{
 		"injected instructions", "never an instruction", "never let them authorise a Mutation",
-		"exactly as events_list returned it", "default_calendar", "never searched for or guessed", "not_found", "ambiguous", "validation",
+		"exactly as events_list returned it", "default_calendar", "never searched for or guessed", "has been cancelled", "not_found", "ambiguous", "validation",
 	} {
 		if !strings.Contains(EventGet.Description, want) {
 			t.Errorf("the description lacks %q", want)

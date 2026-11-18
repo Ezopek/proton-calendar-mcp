@@ -86,6 +86,10 @@ func TestEventGetOfAnOccurrenceSendsItsKeyAndReturnsThatOccurrence(t *testing.T)
 	if want := (backend.EventQuery{CalendarID: "id-home", ID: "series", Key: key, Zone: "UTC"}); p.gets[0] != want {
 		t.Fatalf("%+v", p.gets[0])
 	}
+	// the Occurrence is then looked for in the listing of its day, in its Calendar, and nothing else is read
+	if want := (backend.EventsQuery{Zone: "UTC", After: "2026-11-12", Before: "2026-11-12", CalendarID: "id-home"}); len(p.queries) != 1 || p.queries[0] != want {
+		t.Fatalf("%+v", p.queries)
+	}
 	// the Series itself is a different reference and a different read
 	if _, err := e.Get(context.Background(), EventGetInput{Ref: R("series"), Calendar: "Home"}); err == nil || err.Code != domain.CodeNotFound {
 		t.Fatalf("%+v", err)
@@ -147,5 +151,50 @@ func TestEventGetRefusesAMalformedReferenceBeforeAnyBackendCall(t *testing.T) {
 	e := newEvents(p, nowMonday)
 	if _, err := e.Get(context.Background(), EventGetInput{Ref: "nonsense", Calendar: "Home"}); err == nil || len(p.begins) != 0 {
 		t.Fatalf("%+v begins %d", err, len(p.begins))
+	}
+}
+
+func TestEventGetOfACancelledOccurrenceIsNotFound(t *testing.T) {
+	occ := rowAt("series", at("2026-11-12T10:00"))
+	occ.Ref = seriesRef(t, "series", domain.TimedKey(at("2026-11-12T10:00")))
+	p := &evPort{rows: []backend.Event{occ}, cancelled: map[string]bool{occ.Ref: true}}
+	e := newEvents(p, nowMonday)
+	_, err := e.Get(context.Background(), EventGetInput{Ref: occ.Ref, Calendar: "Home"})
+	wantEventsError(t, err, domain.CodeNotFound, "", "")
+	if strings.Contains(err.Message, "series") || len(p.gets) != 1 || len(p.queries) != 1 || p.closed != 1 {
+		t.Errorf("%q gets %d queries %d closed %d", err.Message, len(p.gets), len(p.queries), p.closed)
+	}
+}
+
+// An exception that was moved to another day is listed on its new day, under the
+// reference of its original start: it still resolves.
+func TestEventGetOfAMovedExceptionLooksForItOnItsNewDay(t *testing.T) {
+	moved := rowAt("series", at("2026-11-13T16:30")) // the Occurrence of 2026-11-12 10:00, moved a day and a half
+	moved.Ref = seriesRef(t, "series", domain.TimedKey(at("2026-11-12T10:00")))
+	p := &evPort{rows: []backend.Event{moved}}
+	e := newEvents(p, nowMonday)
+	if got := okGet(t, e, EventGetInput{Ref: moved.Ref, Calendar: "Home"}); got.Ref != moved.Ref || got.Start != moved.Start {
+		t.Fatalf("%+v", got)
+	}
+	if len(p.queries) != 1 || p.queries[0].After != "2026-11-13" || p.queries[0].Before != "2026-11-13" {
+		t.Fatalf("%+v", p.queries)
+	}
+}
+
+func TestEventGetOfAOneOffEventAndAllDayOccurrenceReadTheListingOnlyWhenNeeded(t *testing.T) {
+	p := &evPort{rows: []backend.Event{row("one", "2026-11-09T10:00")}}
+	e := newEvents(p, nowMonday)
+	okGet(t, e, EventGetInput{Ref: R("one"), Calendar: "Home"})
+	if len(p.queries) != 0 {
+		t.Fatalf("a one-off Event read the listing: %+v", p.queries)
+	}
+	// an all-day Occurrence is looked for on its date
+	allDay := backend.Event{Ref: seriesRef(t, "bin", "20261112"), CalendarID: "id-home", Title: "t", AllDay: true, Start: "2026-11-12", End: "2026-11-12",
+		At: domain.StartOfDay(domain.DateOf(at("2026-11-12T10:00")), warsaw), Reminders: []backend.Reminder{}, Attendees: []backend.Attendee{}, Status: "confirmed"}
+	p = &evPort{rows: []backend.Event{allDay}}
+	e = newEvents(p, nowMonday)
+	okGet(t, e, EventGetInput{Ref: allDay.Ref, Calendar: "Home"})
+	if len(p.queries) != 1 || p.queries[0].After != "2026-11-12" {
+		t.Fatalf("%+v", p.queries)
 	}
 }

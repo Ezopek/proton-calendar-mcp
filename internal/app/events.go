@@ -277,13 +277,14 @@ type EventResult struct {
 }
 
 // EventGetBudget is the most Backend invocations of an event_get call: one
-// listing of the Calendars and one read of the Event.
-const EventGetBudget = 2
+// listing of the Calendars, one read of the Event and, for an Occurrence, one
+// listing of its day.
+const EventGetBudget = 3
 
 // Get is event_get. The reference is decoded strictly before anything is asked of
 // the Backend; the Calendar is resolved by the one rule; and the Event is read from
 // that Calendar by its ID, never searched for. An Event the Calendar does not hold
-// is not_found.
+// is not_found, and so is an Occurrence that has been cancelled.
 func (c *Events) Get(ctx context.Context, in EventGetInput) (EventResult, *domain.Error) {
 	ref, e := domain.DecodeEventRef("ref", in.Ref)
 	if e != nil {
@@ -322,6 +323,21 @@ func (c *Events) Get(ctx context.Context, in EventGetInput) (EventResult, *domai
 	b, err := sess.Event(ctx, backend.EventQuery{CalendarID: cal.ID, ID: ref.ID, Key: ref.Key, Zone: zone.String()})
 	if err != nil {
 		return EventResult{}, toDomain(err)
+	}
+	if ref.IsOccurrence() {
+		// The Backend finds an Occurrence by its rule and so also one that was
+		// cancelled since the reference was issued. Only an Occurrence the listing
+		// shows is current: read the day it starts on (a moved exception is listed on
+		// its new day) and look for the reference there.
+		day := b.Start[:len(dateLayout)]
+		pg, err := sess.Events(ctx, backend.EventsQuery{Zone: zone.String(), After: day, Before: day, CalendarID: cal.ID})
+		if err != nil {
+			return EventResult{}, toDomain(err)
+		}
+		if !slices.ContainsFunc(pg.Events, func(e backend.Event) bool { return e.Ref == b.Ref }) {
+			e := domain.NewError(domain.CodeNotFound, "the Calendar holds no such Event", nil)
+			return EventResult{}, &e
+		}
 	}
 	return EventResult{Event: eventOf(b, zone.String(), names)}, nil
 }
