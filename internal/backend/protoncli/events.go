@@ -217,7 +217,9 @@ func occurrenceRef(w wireEvent, zone *time.Location) (string, error) {
 	if err != nil {
 		return "", contractError(eventShape)
 	}
-	generated := w.Number != nil // a generated Occurrence starts where it says it does; an exception may have moved
+	// A generated Occurrence starts where it says it does. An exception (it has a
+	// stored_id) may have moved; `events get` also gives it the occurrence_number.
+	generated := w.Number != nil && w.StoredID == nil
 	if *w.AllDay {
 		day, err := time.Parse(dayLayout, *w.Occurrence)
 		if err != nil || generated && domain.DateOf(start.In(zone)).String() != *w.Occurrence {
