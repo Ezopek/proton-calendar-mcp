@@ -1,4 +1,4 @@
-// Package lockdata embeds backend.lock.json, the file that names the fork
+// Package lockdata embeds backend.lock.json, the file that names the official proton-cli
 // release the Server trusts as its Backend. The package exists only
 // because an embed directive cannot reach a file in a parent directory: the
 // lock lives at the repository root, and internal/backendlock parses these

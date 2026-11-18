@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "fork": "Ezopek/proton-cli",
-  "tag": "v5.1.0-ezop.1",
-  "version": "5.1.0-ezop.1",
+  "repo": "roman-16/proton-cli",
+  "tag": "v5.5.0",
+  "version": "5.5.0",
   "platforms": {
     "linux/amd64": {
-      "asset": "proton-cli_5.1.0-ezop.1_linux_amd64.tar.gz",
-      "archive_sha256": "59a6b2fb6b71165aea8b4b0d0197312c2d71f8c720d036591bf5e81001420a14",
+      "asset": "proton-cli_5.5.0_linux_amd64.tar.gz",
+      "archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
       "member": "proton",
-      "binary_sha256": "f60158b209cec25bff2c7b25c19306ceb4bf01f54a5b9fc4e6a2c2282ffd33a4"
+      "binary_sha256": "3daf0a60c6a9f00073e9a42021d79df47eb3ab19864e6c06618f45e8b38d1dab"
     },
     "windows/amd64": {
-      "asset": "proton-cli_5.1.0-ezop.1_windows_amd64.zip",
-      "archive_sha256": "6c6e2b2437912e6f4125409b764f4ffa62b181ca74095d2f748d99ca6bc15628",
+      "asset": "proton-cli_5.5.0_windows_amd64.zip",
+      "archive_sha256": "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
       "member": "proton.exe",
-      "binary_sha256": "c282bbccde435e1d3a5463da7925d62b44b5eb6ad3e5f871ccf6854c4bc3810f"
+      "binary_sha256": "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467"
     }
   }
 }

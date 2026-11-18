@@ -1,4 +1,0 @@
-Version:   5.1.0-ezop.1
-Go:        go1.27.0
-Platform:  linux/amd64
-Revision:  fd3d3ad200b6

@@ -130,7 +130,7 @@ func Fetch(ctx context.Context, o Options) (*Report, error) {
 	if !ok {
 		return nil, checkErr(CheckPlatform, "the lock has no entry for %q", platform)
 	}
-	if !forkRE.MatchString(o.Lock.Fork) || !tokenRE.MatchString(o.Lock.Tag) || !tokenRE.MatchString(entry.Asset) ||
+	if !forkRE.MatchString(o.Lock.Repo) || !tokenRE.MatchString(o.Lock.Tag) || !tokenRE.MatchString(entry.Asset) ||
 		!memberOK[entry.Member] || !hashRE.MatchString(entry.ArchiveSHA256) || !hashRE.MatchString(entry.BinarySHA256) {
 		return nil, checkErr(CheckLock, "the lock entry for %q holds values that cannot be used", platform)
 	}
@@ -144,7 +144,7 @@ func Fetch(ctx context.Context, o Options) (*Report, error) {
 	client.CheckRedirect = httpsRedirectsOnly // the tool's policy, whatever the client brought
 	ctx, cancel := context.WithTimeout(ctx, downloadTimeout)
 	defer cancel()
-	base := "https://github.com/" + o.Lock.Fork + "/releases/download/" + o.Lock.Tag + "/"
+	base := "https://github.com/" + o.Lock.Repo + "/releases/download/" + o.Lock.Tag + "/"
 
 	archive, _, err := get(ctx, client, base+entry.Asset, lim.Archive)
 	if err != nil {

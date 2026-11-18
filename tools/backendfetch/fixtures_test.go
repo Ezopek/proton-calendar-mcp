@@ -24,9 +24,9 @@ import (
 )
 
 const (
-	testVersion = "5.1.0-ezop.1"
-	testTag     = "v5.1.0-ezop.1"
-	releasePath = "/Ezopek/proton-cli/releases/download/" + testTag + "/"
+	testVersion = "5.5.0"
+	testTag     = "v5.5.0"
+	releasePath = "/roman-16/proton-cli/releases/download/" + testTag + "/"
 )
 
 var (
@@ -227,7 +227,7 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 // of the synthetic archive and binary.
 func lockFor(platform, asset, member string, archive, binary []byte) *backendlock.Lock {
 	return &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Fork: "Ezopek/proton-cli", Tag: testTag, Version: testVersion,
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: testTag, Version: testVersion,
 		Platforms: map[string]backendlock.Platform{platform: {
 			Asset: asset, ArchiveSHA256: sum(archive), Member: member, BinarySHA256: sum(binary),
 		}},

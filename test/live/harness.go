@@ -66,7 +66,7 @@ func argvOf(st Step) []string {
 type Options struct {
 	Settings Settings
 	Backend  Backend
-	OutDir   string    // the fixture set to write: <...>/testdata/backend/<fork tag>/fixtures
+	OutDir   string    // the fixture set to write: <...>/testdata/backend/<tag>/fixtures
 	Now      time.Time // "today" for the date windows
 	Log      io.Writer // progress: command words, exit statuses and sizes, never content
 }

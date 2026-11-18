@@ -96,7 +96,7 @@ func install(t *testing.T, mode string) (dir, server string, lock *backendlock.L
 		t.Fatal(err)
 	}
 	lock = &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Fork: "Ezopek/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "proton-cli_5.1.0-ezop.1_x_y.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: memberName(), BinarySHA256: hashOf(b),
 		}},

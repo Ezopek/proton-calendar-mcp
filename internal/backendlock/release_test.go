@@ -36,7 +36,7 @@ func TestLockMatchesThePublicRelease(t *testing.T) {
 	client := &http.Client{Timeout: 5 * time.Minute}
 	for key, p := range l.Platforms {
 		t.Run(key, func(t *testing.T) {
-			url := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", l.Fork, l.Tag, p.Asset)
+			url := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", l.Repo, l.Tag, p.Asset)
 			file := filepath.Join(t.TempDir(), p.Asset)
 			got, size, err := download(client, url, file)
 			if err != nil {

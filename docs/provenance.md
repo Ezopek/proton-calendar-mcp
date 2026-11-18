@@ -23,5 +23,6 @@ Changes made on import:
 - example user names in tests and the client-smoke instructions were made
   generic.
 
-Behaviour is otherwise as in the source. In particular the backend lock still
-names the source's fork release; changing it is separate work.
+Behaviour is otherwise as in the source, except that the backend lock was
+later moved from the source's fork release to an official `roman-16/proton-cli`
+release; see `docs/backend.md`.

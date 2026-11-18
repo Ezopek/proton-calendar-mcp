@@ -28,7 +28,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 | `log_file` | string | none (stderr only) | absolute, and under `<state_dir>/log` |
 | `tool_deadline_s` | integer | `50` | 10 to 110; raise the client's own tool timeout together with it |
 | `backend_path` | string | next to the Server | absolute path; the binary is still checked against the lock |
-| `allow_unlocked_backend_until` | date `YYYY-MM-DD` | unset | relaxes only the checksum, never the `-ezop.N` version check; whether the date has passed is decided by the gate |
+| `allow_unlocked_backend_until` | date `YYYY-MM-DD` | unset | relaxes only the checksum, never the version check; whether the date has passed is decided by the gate |
 | `allow_env_overrides` | list of keys | empty | see below |
 
 **Mode.** `read-only` is the default. In it no Tool that changes anything is registered or listed, and the Backend runner refuses every Backend command that is not a read, before it starts the Backend. `read-write` serves the Tools that change Calendar data as well. There is no preview, confirmation or approval step in either mode: a Tool call does what it says, and `health` reports the mode.

@@ -8,19 +8,20 @@ import (
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
 )
 
-// humanVerificationWords are how the pinned build (v5.1.0-ezop.1) words a
+// humanVerificationWords are how the pinned build (v5.5.0) words a
 // CAPTCHA demand that reached the top unanswered (internal/cli/root.go,
 // hvFinalError): "Proton wants to confirm you are human…", "Proton did not
 // accept the verification." It gives such a demand the same exit status, 2, as a
 // missing or expired session, so the words are the only thing that tells them
-// apart. That is the interim reading; the structured
-// error of the fork patch (Ezopek/proton-cli#14) will replace it. If the words
-// change, a CAPTCHA demand is reported as auth_required, which is still the safe
-// and actionable answer: the sign-in the message points to is where a person can
-// act on it. What the sign-in will then show is not promised: the pinned build
-// prints a verification page to solve when it can build one, and otherwise says
-// that the verification cannot be done from a terminal and to sign in to the
-// account in a web browser once (internal/cli/root.go, hvFinalError).
+// apart. If the words change, a CAPTCHA demand is reported as auth_required,
+// which is still the safe and actionable answer: the sign-in the message points
+// to is where a person can act on it. What the sign-in will then show is not
+// promised: the pinned build prints a verification page to solve when it can
+// build one, and otherwise says that the verification cannot be done from a
+// terminal and to sign in to the account in a web browser once
+// (internal/cli/root.go, hvFinalError). A run that cannot wait while a person
+// solves the page (v5.5.0: "...and this run cannot wait while you do.") also
+// contains "confirm you are human" and is read the same way.
 var humanVerificationWords = []string{"confirm you are human", "did not accept the verification"}
 
 // authFailure is the failure of a Backend run that exited with status 2. What

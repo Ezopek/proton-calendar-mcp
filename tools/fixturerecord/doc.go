@@ -6,7 +6,7 @@
 // bytes. Whoever runs the real Backend does it through internal/runner,
 // not here, and hands the result over. Record scrubs in memory; nothing but
 // scrubbed text is ever held for writing, and Write puts a whole fixture set
-// (testdata/backend/<fork-tag>/fixtures) on disk only after checking it again
+// (testdata/backend/<tag>/fixtures) on disk only after checking it again
 // with the same rules the lint applies.
 //
 // Scrubbing. IDs, UIDs, e-mails, names, tokens and URLs become deterministic

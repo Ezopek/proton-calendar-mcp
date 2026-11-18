@@ -135,7 +135,7 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 		return nil, nil, fmt.Errorf("unknown mode %q", mode)
 	}
 	lock := &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Fork: "Ezopek/proton-cli", Tag: "v" + lockedVersion, Version: lockedVersion,
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v" + lockedVersion, Version: lockedVersion,
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "smoke.tar.gz", ArchiveSHA256: "00000000000000000000000000000000000000000000000000000000000000aa", Member: name, BinarySHA256: locked,
 		}},
