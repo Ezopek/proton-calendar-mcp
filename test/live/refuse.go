@@ -19,37 +19,38 @@ const (
 	MainCalendarName = "Main"
 )
 
-// Settings is the part of the Server's configuration the harness looks at.
+// Settings is what the harness looks at: the part of the Server's configuration
+// that matters here, and the ID of the one Calendar a live run may touch.
 type Settings struct {
 	GOOS           string
 	Profile        string
 	DefaultZone    string
 	StateDir       string
 	BackendPath    string
-	WriteAllowlist []string // nil: unset
+	TestCalendarID string // "": not given
 	Debug          bool
 }
 
-// SettingsFrom takes the harness's settings from a loaded configuration.
-func SettingsFrom(c *config.Config, goos string) Settings {
+// SettingsFrom takes the harness's settings from a loaded configuration and the
+// test Calendar's ID, which the Operator gives separately: the Server's
+// configuration has no place for it.
+func SettingsFrom(c *config.Config, goos, testCalendarID string) Settings {
 	return Settings{
 		GOOS: goos, Profile: c.Profile, DefaultZone: c.DefaultZone, StateDir: c.StateDir,
-		BackendPath: c.BackendPath, WriteAllowlist: c.WriteAllowlist, Debug: c.Debug,
+		BackendPath: c.BackendPath, TestCalendarID: testCalendarID, Debug: c.Debug,
 	}
 }
 
-// allowlisted is the one Calendar ID the Write allowlist holds, if it holds
-// exactly one.
-func (s Settings) allowlisted() (string, bool) {
-	if len(s.WriteAllowlist) != 1 || strings.TrimSpace(s.WriteAllowlist[0]) == "" {
+// testCalendar is the ID of the one Calendar a live run may touch, if it was given.
+func (s Settings) testCalendar() (string, bool) {
+	if strings.TrimSpace(s.TestCalendarID) == "" {
 		return "", false
 	}
-	return s.WriteAllowlist[0], true
+	return s.TestCalendarID, true
 }
 
 // Refuse says why the harness must not start, before it has run anything: the
-// reasons are these (debug on, an allowlist that is not exactly the MCP Test
-// Calendar's ID, a Profile other than the dev Profile, fixtures recorded
+// reasons are these (debug on, no test Calendar ID, a Profile other than the dev Profile, fixtures recorded
 // anywhere but Linux) and the one thing the run cannot do without (the locked
 // Backend's path). Every reason is listed; none repeats a value.
 func Refuse(s Settings) error {
@@ -61,8 +62,8 @@ func Refuse(s Settings) error {
 	if s.Debug {
 		add("debug is on: a live run must not keep object names in its diagnostics")
 	}
-	if _, ok := s.allowlisted(); !ok {
-		add("write_allowlist must hold exactly one entry, the ID of the %s Calendar", TestCalendarName)
+	if _, ok := s.testCalendar(); !ok {
+		add("the test Calendar ID is not given: it must be the ID of the %s Calendar", TestCalendarName)
 	}
 	if s.Profile != DevProfile {
 		add("the Profile is %q, but the recording runs only on the dev Profile %q", s.Profile, DevProfile)
@@ -80,7 +81,7 @@ const (
 	// AccountWide steps can see every Calendar of the account, so they run only
 	// on the dev Profile.
 	AccountWide Scope = iota + 1
-	// CalendarScoped steps name the allowlisted Calendar, by flag or in their
+	// CalendarScoped steps name the test Calendar, by flag or in their
 	// reference.
 	CalendarScoped
 )
@@ -125,7 +126,7 @@ func Allowed() map[string]bool {
 
 // CheckStep is the last look before a step is run: the kind and the command
 // must belong together and be on the short list, an account-wide step needs the
-// dev Profile, and a Calendar-scoped step must name the allowlisted Calendar and
+// dev Profile, and a Calendar-scoped step must name the test Calendar and
 // no other. It runs before every Backend invocation.
 func CheckStep(s Settings, st Step) error {
 	cmd := strings.Join(st.Command, " ")
@@ -135,9 +136,9 @@ func CheckStep(s Settings, st Step) error {
 	default:
 		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and the dry-run probe, are ever run", cmd)
 	}
-	id, ok := s.allowlisted()
+	id, ok := s.testCalendar()
 	if !ok {
-		return errors.New("refusing to run: the write_allowlist is not exactly one Calendar ID")
+		return errors.New("refusing to run: the test Calendar ID is not given")
 	}
 	var named []string
 	for _, a := range st.Args {
@@ -147,7 +148,7 @@ func CheckStep(s Settings, st Step) error {
 	}
 	for _, n := range named {
 		if n != id {
-			return fmt.Errorf("refusing to run %q: it names a Calendar other than the allowlisted one", cmd)
+			return fmt.Errorf("refusing to run %q: it names a Calendar other than the test Calendar", cmd)
 		}
 	}
 	switch st.Scope {
@@ -157,10 +158,10 @@ func CheckStep(s Settings, st Step) error {
 		}
 	case CalendarScoped:
 		if len(named) != 1 && !positionalIn(st.Args, id) {
-			return fmt.Errorf("refusing to run %q: it does not name the allowlisted Calendar with --calendar=<ID>", cmd)
+			return fmt.Errorf("refusing to run %q: it does not name the test Calendar with --calendar=<ID>", cmd)
 		}
 		if st.Kind == runner.KindPreviewDryRun && len(named) != 1 {
-			return fmt.Errorf("refusing to run %q: a dry run must carry --calendar=<allowlisted ID>", cmd)
+			return fmt.Errorf("refusing to run %q: a dry run must carry --calendar=<test Calendar ID>", cmd)
 		}
 	default:
 		return fmt.Errorf("refusing to run %q: the step has no scope", cmd)

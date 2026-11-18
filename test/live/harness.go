@@ -100,7 +100,7 @@ func Run(ctx context.Context, o Options) error {
 		return err
 	}
 	s := o.Settings
-	id, _ := s.allowlisted()
+	id, _ := s.testCalendar()
 	loc, err := time.LoadLocation(s.DefaultZone)
 	if err != nil {
 		return errors.New("default_zone is not a known zone")

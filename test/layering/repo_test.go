@@ -15,7 +15,7 @@ import (
 var seed = []string{
 	"cmd/proton-calendar-manager",
 	"internal/mcp", "internal/registry", "internal/app", "internal/domain",
-	"internal/safety", "internal/backend", "internal/backend/protoncli",
+	"internal/backend", "internal/backend/protoncli",
 	"internal/runner", "internal/backendlock", "internal/audit",
 	"internal/config", "internal/redact",
 	"tools/backendfetch", "tools/fixturerecord",

@@ -61,9 +61,8 @@ var cmdAllowed = []string{
 // internal/backend; that is kept as drawn.
 var allowed = map[string][]string{
 	"internal/mcp":               {"internal/registry", domain, "internal/redact"},
-	"internal/registry":          {"internal/app", "internal/safety", domain},
-	"internal/app":               {domain, "internal/safety", "internal/audit", "internal/backend", "internal/config"},
-	"internal/safety":            {domain},
+	"internal/registry":          {"internal/app", domain},
+	"internal/app":               {domain, "internal/audit", "internal/backend", "internal/config"},
 	"internal/backend":           {},
 	"internal/backend/protoncli": {"internal/backend", "internal/runner", domain},
 	"internal/runner":            {"internal/backendlock", domain, "internal/redact"},

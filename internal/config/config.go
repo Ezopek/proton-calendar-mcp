@@ -17,37 +17,28 @@ const AppDir = "proton-calendar-manager"
 // EnvPrefix starts the name of every environment override variable.
 const EnvPrefix = "PROTON_CALENDAR_MANAGER_"
 
-// Policy is a Mutation policy.
-type Policy string
+// Mode is what the Server may do to the Calendar.
+type Mode string
 
-// The three policies, from the loosest to the strictest.
+// The two modes. ReadOnly is the default: no Tool that changes anything is
+// served and the Backend runner refuses every command that is not a read.
 const (
-	Allow   Policy = "allow"
-	Confirm Policy = "confirm"
-	Deny    Policy = "deny"
+	ReadOnly  Mode = "read-only"
+	ReadWrite Mode = "read-write"
 )
-
-// Policies are the Mutation policies of the four classes.
-type Policies struct {
-	Simple, Irreversible, Bulk, Outward Policy
-}
 
 // Config is the effective configuration: file, defaults and the environment
 // opt-ins, validated. It is a plain value; nothing changes it after Load.
 type Config struct {
-	Profile                 string
-	DefaultZone             string
-	StateDir                string
-	Policies                Policies
-	AllowLoosenGatedClasses bool
-	WriteAllowlist          []string // nil: unset (the production default)
-	GlobalWrites            bool
-	ICSDir                  string // "": ICS Tools return validation
-	Debug                   bool
-	LogFile                 string // "": diagnostics go to stderr only
-	PreviewTTLMin           int
-	ToolDeadlineS           int
-	BackendPath             string
+	Profile       string
+	DefaultZone   string
+	StateDir      string
+	Mode          Mode
+	ICSDir        string // "": ICS Tools return validation
+	Debug         bool
+	LogFile       string // "": diagnostics go to stderr only
+	ToolDeadlineS int
+	BackendPath   string
 	// AllowUnlockedBackendUntil is the date, at 00:00 UTC, until which a binary
 	// with another checksum is tolerated; the zero time means not set. Whether
 	// the date has passed is the gate's decision, not this package's.

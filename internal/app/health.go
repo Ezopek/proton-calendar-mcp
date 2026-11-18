@@ -52,9 +52,7 @@ type HealthReport struct {
 	Profile         string         `json:"profile"`
 	Session         *SessionHealth `json:"session"` // null when the gate did not pass
 	Audit           string         `json:"audit"`
-	Policies        PoliciesHealth `json:"policies"`
-	WriteAllowlist  []string       `json:"write_allowlist"` // null: not set
-	GlobalWrites    bool           `json:"global_writes"`
+	Mode            string         `json:"mode"` // "read-only" or "read-write"
 }
 
 // BackendHealth is the Backend as the gate saw it at startup.
@@ -83,14 +81,6 @@ type SessionHealth struct {
 	Command string `json:"command,omitempty"`
 }
 
-// PoliciesHealth is the effective Mutation policy of each class.
-type PoliciesHealth struct {
-	Simple       string `json:"simple"`
-	Irreversible string `json:"irreversible"`
-	Bulk         string `json:"bulk"`
-	Outward      string `json:"outward"`
-}
-
 // Health is the health use case. It reports what the Server is, and when the
 // gate passed it makes one authenticated read to find out whether the Profile's
 // session is usable. When the gate did not pass it makes no Backend invocation.
@@ -99,9 +89,7 @@ type Health struct {
 	ContractVersion string
 	Phase           string
 	Profile         string
-	Policies        config.Policies
-	WriteAllowlist  []string
-	GlobalWrites    bool
+	Mode            config.Mode
 	// LoginCommand is the terminal command that creates the session.
 	LoginCommand string
 	// Deadline is the Tool deadline of the call.
@@ -117,11 +105,7 @@ func (h *Health) Run(ctx context.Context, _ HealthInput) (HealthReport, *domain.
 	rep := HealthReport{
 		ServerVersion: h.ServerVersion, ContractVersion: h.ContractVersion, Phase: h.Phase,
 		Backend: backendHealth(h.Gate), Profile: h.Profile, Audit: AuditNoRecordsYet,
-		Policies: PoliciesHealth{
-			Simple: string(h.Policies.Simple), Irreversible: string(h.Policies.Irreversible),
-			Bulk: string(h.Policies.Bulk), Outward: string(h.Policies.Outward),
-		},
-		WriteAllowlist: h.WriteAllowlist, GlobalWrites: h.GlobalWrites,
+		Mode: string(h.Mode),
 	}
 	if !h.Gate.OK {
 		return rep, nil

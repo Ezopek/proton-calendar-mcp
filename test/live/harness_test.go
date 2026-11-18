@@ -206,9 +206,9 @@ func TestRunRecordsAScrubbedSetInThreeStages(t *testing.T) {
 func TestAReferenceStartingWithADashIsSkippedNotFatal(t *testing.T) {
 	f := &fake{}
 	o, log := opts(t, f)
-	o.Settings.WriteAllowlist = []string{"-" + testID[1:]}
+	o.Settings.TestCalendarID = "-" + testID[1:]
 	f.answer = func(c call) (string, int, error) {
-		out := strings.ReplaceAll(synthetic(c.command), testID, o.Settings.WriteAllowlist[0])
+		out := strings.ReplaceAll(synthetic(c.command), testID, o.Settings.TestCalendarID)
 		return out, 0, nil
 	}
 	if err := Run(context.Background(), o); err != nil {
@@ -225,10 +225,10 @@ func TestAReferenceStartingWithADashIsSkippedNotFatal(t *testing.T) {
 
 func TestRunRefusesBeforeAnyBackendRun(t *testing.T) {
 	for name, mutate := range map[string]func(*Settings){
-		"debug":      func(s *Settings) { s.Debug = true },
-		"allowlist":  func(s *Settings) { s.WriteAllowlist = []string{testID, otherID} },
-		"profile":    func(s *Settings) { s.Profile = "main" },
-		"no backend": func(s *Settings) { s.BackendPath = "" },
+		"debug":            func(s *Settings) { s.Debug = true },
+		"no test Calendar": func(s *Settings) { s.TestCalendarID = "" },
+		"profile":          func(s *Settings) { s.Profile = "main" },
+		"no backend":       func(s *Settings) { s.BackendPath = "" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &fake{}
@@ -262,7 +262,7 @@ func TestNothingIsWrittenWhenTheFirstReadFails(t *testing.T) {
 	}
 }
 
-func TestTheAllowlistMustBeTheMCPTestCalendar(t *testing.T) {
+func TestTheTestCalendarIDMustBeTheMCPTestCalendar(t *testing.T) {
 	cases := map[string]string{
 		"not on the account": `[{"id":"` + otherID + `","name":"` + TestCalendarName + `"}]`,
 		"another name":       `[{"id":"` + testID + `","name":"Work"}]`,

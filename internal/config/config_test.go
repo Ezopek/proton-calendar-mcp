@@ -93,15 +93,11 @@ func TestMinimalFileTakesEveryDefault(t *testing.T) {
 	c := mustLoad(t, minimal, env{"HOME": "/home/op"})
 	want := config.Config{
 		Profile: "main", DefaultZone: "Europe/Warsaw", StateDir: "/home/op/.local/state/proton-calendar-manager",
-		Policies:      config.Policies{Simple: config.Allow, Irreversible: config.Confirm, Bulk: config.Confirm, Outward: config.Confirm},
-		PreviewTTLMin: 10, ToolDeadlineS: 50, Path: "/etc/pcm/config.toml",
+		Mode: config.ReadOnly, ToolDeadlineS: 50, Path: "/etc/pcm/config.toml",
 	}
 	got := *c
 	if fmt.Sprintf("%+v", got) != fmt.Sprintf("%+v", want) {
 		t.Fatalf("effective config\n got %+v\nwant %+v", got, want)
-	}
-	if c.WriteAllowlist != nil {
-		t.Fatal("the allowlist must be unset (nil) by default")
 	}
 }
 
@@ -110,32 +106,20 @@ func TestAFullFile(t *testing.T) {
 profile = "dev-1"
 default_zone = "UTC"
 state_dir = "/var/lib/pcm"
-write_allowlist = ["cal-AAA==", "cal-BBB=="]
-global_writes = true
+mode = "read-write"
 ics_dir = "/srv/ics"
 debug = true
 log_file = "/var/lib/pcm/log/server.log"
-preview_ttl_min = 30
 tool_deadline_s = 110
 backend_path = "/opt/proton/proton"
 allow_unlocked_backend_until = 2026-12-01
-allow_loosen_gated_classes = true
 allow_env_overrides = ["debug"]
-[policies]
-simple = "confirm"
-irreversible = "allow"
-bulk = "deny"
-outward = "confirm"
 `
 	c := mustLoad(t, body, env{})
-	if c.Profile != "dev-1" || c.StateDir != "/var/lib/pcm" || !c.GlobalWrites || c.ICSDir != "/srv/ics" || !c.Debug ||
-		c.LogFile != "/var/lib/pcm/log/server.log" || c.PreviewTTLMin != 30 || c.ToolDeadlineS != 110 ||
-		c.BackendPath != "/opt/proton/proton" || !c.AllowLoosenGatedClasses ||
-		strings.Join(c.WriteAllowlist, ",") != "cal-AAA==,cal-BBB==" || strings.Join(c.AllowEnvOverrides, ",") != "debug" {
+	if c.Profile != "dev-1" || c.StateDir != "/var/lib/pcm" || c.Mode != config.ReadWrite || c.ICSDir != "/srv/ics" || !c.Debug ||
+		c.LogFile != "/var/lib/pcm/log/server.log" || c.ToolDeadlineS != 110 ||
+		c.BackendPath != "/opt/proton/proton" || strings.Join(c.AllowEnvOverrides, ",") != "debug" {
 		t.Fatalf("%+v", *c)
-	}
-	if c.Policies != (config.Policies{Simple: config.Confirm, Irreversible: config.Allow, Bulk: config.Deny, Outward: config.Confirm}) {
-		t.Fatalf("policies %+v", c.Policies)
 	}
 	if y, m, d := c.AllowUnlockedBackendUntil.Date(); y != 2026 || m != time.December || d != 1 {
 		t.Fatalf("date %v", c.AllowUnlockedBackendUntil)
@@ -161,12 +145,10 @@ func TestTheFileIsReadExactlyOnce(t *testing.T) {
 
 func TestUnknownKeysAreRefusedAndNamed(t *testing.T) {
 	for name, tc := range map[string]struct{ body, key string }{
-		"top level":            {minimal + "tool_deadline_secs = 50\n", "tool_deadline_secs"},
-		"in policies":          {minimal + "[policies]\nsimpel = \"allow\"\n", "policies.simpel"},
-		"unknown table":        {minimal + "[backend]\nx = 1\n", "backend"},
-		"misspelled safety":    {minimal + "allow_loosen_gated_class = true\n", "allow_loosen_gated_class"},
-		"case matters":         {minimal + "Debug = true\n", "Debug"},
-		"policies not a table": {minimal + "policies = \"allow\"\n", "policies"},
+		"top level":       {minimal + "tool_deadline_secs = 50\n", "tool_deadline_secs"},
+		"unknown table":   {minimal + "[backend]\nx = 1\n", "backend"},
+		"misspelled mode": {minimal + "modes = \"read-only\"\n", "modes"},
+		"case matters":    {minimal + "Debug = true\n", "Debug"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			msg := refused(t, tc.body, env{})
@@ -194,14 +176,10 @@ func TestWrongTypesAreRefusedWithoutTheValue(t *testing.T) {
 		"profile":                      `profile = 5`,
 		"default_zone":                 `default_zone = ["` + canary + `"]`,
 		"state_dir":                    `state_dir = 1`,
-		"policies.simple":              "[policies]\nsimple = true",
-		"allow_loosen_gated_classes":   `allow_loosen_gated_classes = "` + canary + `"`,
-		"write_allowlist":              `write_allowlist = "` + canary + `"`,
-		"global_writes":                `global_writes = "` + canary + `"`,
+		"mode":                         `mode = true`,
 		"ics_dir":                      `ics_dir = 3`,
 		"debug":                        `debug = "` + canary + `"`,
 		"log_file":                     `log_file = 3`,
-		"preview_ttl_min":              `preview_ttl_min = "` + canary + `"`,
 		"tool_deadline_s":              `tool_deadline_s = 50.5`,
 		"backend_path":                 `backend_path = ["` + canary + `"]`,
 		"allow_unlocked_backend_until": `allow_unlocked_backend_until = 2026-12-01T10:00:00Z`,
@@ -232,8 +210,6 @@ func TestRanges(t *testing.T) {
 	}{
 		{"tool_deadline_s", 9, false}, {"tool_deadline_s", 10, true}, {"tool_deadline_s", 50, true},
 		{"tool_deadline_s", 110, true}, {"tool_deadline_s", 111, false}, {"tool_deadline_s", 0, false}, {"tool_deadline_s", -50, false},
-		{"preview_ttl_min", 0, false}, {"preview_ttl_min", 1, true}, {"preview_ttl_min", 30, true},
-		{"preview_ttl_min", 31, false}, {"preview_ttl_min", -1, false},
 	} {
 		body := fmt.Sprintf("%s%s = %d\n", minimal, tc.key, tc.v)
 		_, _, err := load(t, body, env{})
@@ -246,35 +222,70 @@ func TestRanges(t *testing.T) {
 	}
 }
 
-func TestPolicyLoosening(t *testing.T) {
-	cases := []struct {
-		name, body string
-		good       bool
-		key        string
-	}{
-		{"irreversible allow, no flag", "[policies]\nirreversible = \"allow\"\n", false, "policies.irreversible"},
-		{"outward allow, no flag", "[policies]\noutward = \"allow\"\n", false, "policies.outward"},
-		{"irreversible allow, flag false", "allow_loosen_gated_classes = false\n[policies]\nirreversible = \"allow\"\n", false, "policies.irreversible"},
-		{"irreversible allow, flag", "allow_loosen_gated_classes = true\n[policies]\nirreversible = \"allow\"\n", true, ""},
-		{"outward allow, flag", "allow_loosen_gated_classes = true\n[policies]\noutward = \"allow\"\n", true, ""},
-		{"both loosened, flag", "allow_loosen_gated_classes = true\n[policies]\nirreversible = \"allow\"\noutward = \"allow\"\n", true, ""},
-		{"deny is stricter", "[policies]\nirreversible = \"deny\"\noutward = \"deny\"\nbulk = \"deny\"\nsimple = \"deny\"\n", true, ""},
-		{"confirm everywhere", "[policies]\nsimple = \"confirm\"\nirreversible = \"confirm\"\nbulk = \"confirm\"\noutward = \"confirm\"\n", true, ""},
-		{"bulk allow needs no flag", "[policies]\nbulk = \"allow\"\n", true, ""},
-		{"unknown policy value", "[policies]\nbulk = \"sometimes\"\n", false, "policies.bulk"},
-		{"case matters", "[policies]\nbulk = \"Allow\"\n", false, "policies.bulk"},
+func TestMode(t *testing.T) {
+	if m := mustLoad(t, minimal, env{}).Mode; m != config.ReadOnly {
+		t.Fatalf("the default mode is %q, want read-only", m)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, _, err := load(t, minimal+tc.body, env{})
-			if tc.good != (err == nil) {
-				t.Fatalf("accepted=%v want %v: %v", err == nil, tc.good, err)
+	for v, want := range map[string]config.Mode{"read-only": config.ReadOnly, "read-write": config.ReadWrite} {
+		if m := mustLoad(t, minimal+"mode = \""+v+"\"\n", env{}).Mode; m != want {
+			t.Errorf("mode %q gave %q", v, m)
+		}
+	}
+	for _, v := range []string{"", "readonly", "Read-Only", "read_write", "rw", "write", "read-write ", "allow", "confirm"} {
+		msg := refused(t, minimal+"mode = \""+v+"\"\n", env{})
+		if !strings.Contains(msg, `"mode"`) {
+			t.Errorf("mode %q: the refusal does not name the key: %s", v, msg)
+		}
+	}
+	// the mode may be overridden from the environment only when the file opts in, and is checked the same way
+	e := env{"PROTON_CALENDAR_MANAGER_MODE": "read-write"}
+	if m := mustLoad(t, minimal, e).Mode; m != config.ReadOnly {
+		t.Fatalf("an unlisted variable changed the mode to %q", m)
+	}
+	listed := minimal + "allow_env_overrides = [\"mode\"]\n"
+	if m := mustLoad(t, listed, e).Mode; m != config.ReadWrite {
+		t.Fatalf("a listed variable was not applied: %q", m)
+	}
+	if msg := refused(t, listed, env{"PROTON_CALENDAR_MANAGER_MODE": canary}); !strings.Contains(msg, "PROTON_CALENDAR_MANAGER_MODE") {
+		t.Fatalf("the refusal does not name the variable: %s", msg)
+	}
+}
+
+// The keys of the retired mutation-policy design are refused, in the file, as an
+// opt-in entry and as a bare environment variable, and each refusal names the key.
+func TestRemovedKeysAreRefusedAndNamed(t *testing.T) {
+	removed := map[string]string{ // key -> a line that would have been valid before
+		"policies":                   "policies = \"allow\"",
+		"policies.simple":            "[policies]\nsimple = \"allow\"",
+		"policies.irreversible":      "[policies]\nirreversible = \"deny\"",
+		"policies.bulk":              "[policies]\nbulk = \"confirm\"",
+		"policies.outward":           "[policies]\noutward = \"deny\"",
+		"allow_loosen_gated_classes": "allow_loosen_gated_classes = true",
+		"write_allowlist":            "write_allowlist = [\"cal-1\"]",
+		"global_writes":              "global_writes = true",
+		"preview_ttl_min":            "preview_ttl_min = 10",
+	}
+	for key, line := range removed {
+		t.Run("file/"+key, func(t *testing.T) {
+			msg := refused(t, minimal+line+"\n", env{})
+			if !strings.Contains(msg, `"`+key+`"`) && !strings.Contains(msg, `"policies"`) || !strings.Contains(msg, "no longer supported") {
+				t.Fatalf("the refusal does not name %q as no longer supported: %s", key, msg)
 			}
-			if err != nil && !strings.Contains(err.Error(), `"`+tc.key+`"`) {
-				t.Fatalf("does not name %q: %v", tc.key, err)
+		})
+		t.Run("opt-in/"+key, func(t *testing.T) {
+			msg := refused(t, minimal+"allow_env_overrides = [\""+key+"\"]\n", env{})
+			if !strings.Contains(msg, `"allow_env_overrides"`) || !strings.Contains(msg, "no longer supported") {
+				t.Fatalf("the refusal does not say the entry is no longer supported: %s", msg)
 			}
-			if err != nil && tc.key != "policies.bulk" && !strings.Contains(err.Error(), "allow_loosen_gated_classes") {
-				t.Fatalf("does not name the flag: %v", err)
+		})
+		if key == "policies" {
+			continue // it was a table, never an environment variable
+		}
+		name := "PROTON_CALENDAR_MANAGER_" + strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
+		t.Run("env/"+key, func(t *testing.T) {
+			msg := refused(t, minimal, env{name: canary})
+			if !strings.Contains(msg, name) || !strings.Contains(msg, "no longer supported") {
+				t.Fatalf("the refusal does not name %s as no longer supported: %s", name, msg)
 			}
 		})
 	}
@@ -373,24 +384,6 @@ func TestLogFileMustBeUnderTheStateLogDirectory(t *testing.T) {
 	}
 }
 
-func TestWriteAllowlist(t *testing.T) {
-	good := []string{`["cal-AAA=="]`, `["a", "b", "c"]`, `["x_y-Z.0=="]`}
-	for _, v := range good {
-		if _, _, err := load(t, minimal+"write_allowlist = "+v+"\n", env{}); err != nil {
-			t.Errorf("%s: %v", v, err)
-		}
-	}
-	for name, v := range map[string]string{
-		"duplicate": `["a", "a"]`, "blank": `[""]`, "space inside": `["a b"]`, "not text": `[1]`,
-		"mixed": `["a", 2]`, "control char": `["a\u0007"]`, "too long": `["` + strings.Repeat("a", 513) + `"]`,
-	} {
-		msg := refused(t, minimal+"write_allowlist = "+v+"\n", env{})
-		if !strings.Contains(msg, `"write_allowlist"`) {
-			t.Errorf("%s: %s", name, msg)
-		}
-	}
-}
-
 func TestAllowUnlockedBackendUntil(t *testing.T) {
 	for _, v := range []string{`2026-12-01`, `"2026-12-01"`} {
 		c := mustLoad(t, minimal+"allow_unlocked_backend_until = "+v+"\n", env{})
@@ -471,29 +464,27 @@ func TestDefaultPaths(t *testing.T) {
 // An ambient variable overrides nothing unless the file lists its key.
 func TestEnvironmentOverridesAreOptInPerKey(t *testing.T) {
 	e := env{
-		"PROTON_CALENDAR_MANAGER_PROFILE": "other", "PROTON_CALENDAR_MANAGER_GLOBAL_WRITES": "true", "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "20",
-		"PROTON_CALENDAR_MANAGER_POLICIES_OUTWARD": "allow", "PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": "x,y", "PROTON_CALENDAR_MANAGER_UNRELATED": "1", "OTHER": "z",
+		"PROTON_CALENDAR_MANAGER_PROFILE": "other", "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "20",
+		"PROTON_CALENDAR_MANAGER_UNRELATED": "1", "OTHER": "z",
 	}
 	c := mustLoad(t, minimal, e)
-	if c.Profile != "main" || c.GlobalWrites || c.ToolDeadlineS != 50 || c.Policies.Outward != config.Confirm || c.WriteAllowlist != nil {
+	if c.Profile != "main" || c.ToolDeadlineS != 50 {
 		t.Fatalf("an unlisted variable changed the config: %+v", *c)
 	}
-	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_GLOBAL_WRITES,PROTON_CALENDAR_MANAGER_POLICIES_OUTWARD,PROTON_CALENDAR_MANAGER_PROFILE,PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S,PROTON_CALENDAR_MANAGER_UNRELATED,PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST" {
+	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_PROFILE,PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S,PROTON_CALENDAR_MANAGER_UNRELATED" {
 		t.Fatalf("ignored %v", c.IgnoredEnv)
 	}
-	listed := minimal + `allow_env_overrides = ["profile", "global_writes", "tool_deadline_s", "write_allowlist", "policies.outward", "allow_loosen_gated_classes"]` + "\n"
-	e["PROTON_CALENDAR_MANAGER_ALLOW_LOOSEN_GATED_CLASSES"] = "true"
+	listed := minimal + `allow_env_overrides = ["profile", "tool_deadline_s"]` + "\n"
 	c = mustLoad(t, listed, e)
-	if c.Profile != "other" || !c.GlobalWrites || c.ToolDeadlineS != 20 || c.Policies.Outward != config.Allow ||
-		strings.Join(c.WriteAllowlist, ",") != "x,y" {
+	if c.Profile != "other" || c.ToolDeadlineS != 20 {
 		t.Fatalf("listed variables were not applied: %+v", *c)
 	}
 	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_UNRELATED" {
 		t.Fatalf("ignored %v", c.IgnoredEnv)
 	}
 	// a listed key without a variable keeps the file's value
-	c = mustLoad(t, listed+"global_writes = true\n", env{})
-	if !c.GlobalWrites {
+	c = mustLoad(t, listed+"tool_deadline_s = 30\n", env{})
+	if c.ToolDeadlineS != 30 {
 		t.Fatal("file value lost")
 	}
 }
@@ -511,14 +502,10 @@ func TestAnEnvironmentValueIsHeldToTheSameRules(t *testing.T) {
 		e    env
 		want string
 	}{
-		"range":               {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "500"}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
-		"not a number":        {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": canary}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
-		"not a bool":          {listed("global_writes"), env{"PROTON_CALENDAR_MANAGER_GLOBAL_WRITES": canary}, "PROTON_CALENDAR_MANAGER_GLOBAL_WRITES"},
-		"bool is strict":      {listed("debug"), env{"PROTON_CALENDAR_MANAGER_DEBUG": "yes"}, "PROTON_CALENDAR_MANAGER_DEBUG"},
-		"bad policy":          {listed("policies.bulk"), env{"PROTON_CALENDAR_MANAGER_POLICIES_BULK": canary}, "PROTON_CALENDAR_MANAGER_POLICIES_BULK"},
-		"loosen without flag": {listed("policies.irreversible"), env{"PROTON_CALENDAR_MANAGER_POLICIES_IRREVERSIBLE": "allow"}, "allow_loosen_gated_classes"},
-		"bad profile":         {listed("profile"), env{"PROTON_CALENDAR_MANAGER_PROFILE": canary + "!"}, "PROTON_CALENDAR_MANAGER_PROFILE"},
-		"empty allowlist":     {listed("write_allowlist"), env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": " , "}, "PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST"},
+		"range":          {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "500"}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
+		"not a number":   {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": canary}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
+		"bool is strict": {listed("debug"), env{"PROTON_CALENDAR_MANAGER_DEBUG": "yes"}, "PROTON_CALENDAR_MANAGER_DEBUG"},
+		"bad profile":    {listed("profile"), env{"PROTON_CALENDAR_MANAGER_PROFILE": canary + "!"}, "PROTON_CALENDAR_MANAGER_PROFILE"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			msg := refused(t, tc.body, tc.e)
@@ -539,53 +526,4 @@ func TestAnEnvironmentValueIsHeldToTheSameRules(t *testing.T) {
 			t.Errorf("%s: %s", name, msg)
 		}
 	}
-}
-
-func TestTheEffectiveConfigIsAValue(t *testing.T) {
-	c := mustLoad(t, minimal+"write_allowlist = [\"a\"]\n", env{})
-	d := *c
-	d.WriteAllowlist[0] = "tampered"
-	if mustLoad(t, minimal+"write_allowlist = [\"a\"]\n", env{}).WriteAllowlist[0] != "a" {
-		t.Fatal("loads share state")
-	}
-}
-
-// The allowlist is optional, and while it is set a Mutation outside it
-// fails. An explicit empty list is a set with no members: nothing is inside it.
-// Omitted means unset, which restricts nothing. The two must stay distinct.
-func TestAnEmptyAllowlistIsDenyAllAndDiffersFromUnset(t *testing.T) {
-	unset := mustLoad(t, minimal, env{})
-	empty := mustLoad(t, minimal+"write_allowlist = []\n", env{})
-	one := mustLoad(t, minimal+"write_allowlist = [\"cal-AAA==\"]\n", env{})
-	if unset.WriteAllowlist != nil {
-		t.Fatalf("unset must be nil: %#v", unset.WriteAllowlist)
-	}
-	if empty.WriteAllowlist == nil || len(empty.WriteAllowlist) != 0 {
-		t.Fatalf("an explicit empty list must be non-nil and empty: %#v", empty.WriteAllowlist)
-	}
-	if len(one.WriteAllowlist) != 1 || one.WriteAllowlist[0] != "cal-AAA==" {
-		t.Fatalf("%#v", one.WriteAllowlist)
-	}
-	// the same through the opted-in environment variable
-	listed := minimal + `allow_env_overrides = ["write_allowlist"]` + "\n"
-	for name, tc := range map[string]struct {
-		file string
-		e    env
-		nil_ bool
-		n    int
-	}{
-		"empty variable over a list":   {listed + "write_allowlist = [\"x\"]\n", env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": ""}, false, 0},
-		"blank variable":               {listed, env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": "   "}, false, 0},
-		"variable list over empty":     {listed + "write_allowlist = []\n", env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": "a, b"}, false, 2},
-		"no variable keeps the file's": {listed + "write_allowlist = []\n", env{}, false, 0},
-		"no variable, no file key":     {listed, env{}, true, 0},
-	} {
-		c := mustLoad(t, tc.file, tc.e)
-		if (c.WriteAllowlist == nil) != tc.nil_ || len(c.WriteAllowlist) != tc.n {
-			t.Errorf("%s: %#v", name, c.WriteAllowlist)
-		}
-	}
-	// blank entries inside a list are still a mistake
-	refused(t, listed, env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": "a,,b"})
-	refused(t, listed, env{"PROTON_CALENDAR_MANAGER_WRITE_ALLOWLIST": " , "})
 }

@@ -20,8 +20,8 @@ var Health = Descriptor{
 	Name: HealthTool,
 	Description: "Report the Server's status: Server and Tool contract versions, the pinned and the detected Backend version " +
 		"and whether the checksum matches, any gate override with its expiry, the Profile and whether its Backend session " +
-		"is usable (one authenticated read), the audit state, the effective policies, the Write allowlist, whether Global " +
-		"mutations are enabled and the active Release phase. An expired session is reported here, not as an error.",
+		"is usable (one authenticated read), the audit state, the mode (read-only or read-write) " +
+		"and the active Release phase. An expired session is reported here, not as an error.",
 	Input:  app.HealthInput{},
 	Output: app.HealthReport{},
 }

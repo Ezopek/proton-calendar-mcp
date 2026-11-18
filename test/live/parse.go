@@ -45,10 +45,10 @@ func str(o map[string]any, key string) string {
 	return s
 }
 
-// CheckCalendars is the check that the allowlist really is the MCP Test
+// CheckCalendars is the check that the test Calendar ID really is the MCP Test
 // Calendar, made on the first account-wide read before anything else is run. The
 // dev Profile's only Calendar is "MCP Test", so the list must hold
-// exactly one Calendar, with the allowlisted ID and that name; any other Calendar
+// exactly one Calendar, with the test Calendar's ID and that name; any other Calendar
 // (Main or not) means the account-wide reads could record someone else's data.
 // The errors never repeat an ID or a name from the account.
 func CheckCalendars(list []byte, id string) error {
@@ -60,13 +60,13 @@ func CheckCalendars(list []byte, id string) error {
 	}
 	switch {
 	case len(cals) == 0:
-		return errors.New("the Calendar list holds no Calendar, so the allowlisted Calendar is not on this account")
+		return errors.New("the Calendar list holds no Calendar, so the test Calendar is not on this account")
 	case len(cals) > 1:
 		return errors.New("the account has more than one Calendar: the dev Profile's only Calendar must be " + TestCalendarName + " (an account with " + MainCalendarName + " or any other Calendar is not the dev account)")
 	case str(cals[0], "id") != id:
-		return errors.New("the account's only Calendar is not the allowlisted one")
+		return errors.New("the account's only Calendar is not the test Calendar")
 	case str(cals[0], "name") != TestCalendarName:
-		return errors.New("the allowlisted Calendar is not named " + TestCalendarName)
+		return errors.New("the test Calendar is not named " + TestCalendarName)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ type getRef struct {
 	ref   string
 }
 
-// getRefs picks, from a listing of the allowlisted Calendar, the references
+// getRefs picks, from a listing of the test Calendar, the references
 // worth recording an `events get` for: the first one-off Event and the
 // first Occurrence of a Series, each in both forms, and the stored_id form of
 // the first Event that has a stored_id different from its id. It never picks an

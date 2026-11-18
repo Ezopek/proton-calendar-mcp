@@ -168,7 +168,7 @@ func newFixture(t *testing.T, o fixtureOpts) *fixture {
 	f.lock = filepath.Join(f.dir, "lock.json")
 	must(t, os.WriteFile(f.lock, lb, 0o644))
 
-	cfg := fmt.Sprintf("profile = \"main\"\ndefault_zone = \"Europe/Warsaw\"\nstate_dir = %q\nbackend_path = %q\nwrite_allowlist = [\"cal-1\"]\n",
+	cfg := fmt.Sprintf("profile = \"main\"\ndefault_zone = \"Europe/Warsaw\"\nstate_dir = %q\nbackend_path = %q\n",
 		f.state, f.backend)
 	if o.override != "" {
 		cfg += "allow_unlocked_backend_until = " + o.override + "\n"
@@ -294,7 +294,7 @@ func health(t *testing.T, cs *sdk.ClientSession) map[string]any {
 }
 
 func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
-	f := newFixture(t, fixtureOpts{extraConfig: "global_writes = true\n[policies]\noutward = \"deny\"\n"})
+	f := newFixture(t, fixtureOpts{extraConfig: "mode = \"read-write\"\n"})
 	cs := f.connect()
 	init := cs.InitializeResult()
 	if init.ServerInfo.Name != serverName || !mcp.ProtocolSupported(init.ProtocolVersion) {
@@ -317,7 +317,7 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 	r := health(t, cs)
 	for k, want := range map[string]any{
 		"server_version": version, "contract_version": mcp.ContractVersion, "phase": "R1",
-		"profile": "main", "audit": "no_records_yet", "global_writes": true,
+		"profile": "main", "audit": "no_records_yet", "mode": "read-write",
 	} {
 		if r[k] != want {
 			t.Errorf("%s = %v, want %v", k, r[k], want)
@@ -332,12 +332,6 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 	}
 	if s := obj(t, r, "session"); s["usable"] != true {
 		t.Errorf("session: %v", s)
-	}
-	if p := obj(t, r, "policies"); p["simple"] != "allow" || p["irreversible"] != "confirm" || p["bulk"] != "confirm" || p["outward"] != "deny" {
-		t.Errorf("policies: %v", p)
-	}
-	if l, _ := r["write_allowlist"].([]any); len(l) != 1 || l[0] != "cal-1" {
-		t.Errorf("allowlist: %v", r["write_allowlist"])
 	}
 
 	// The Backend was started twice: the startup gate's `version`, and ONE read for the call.
