@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/BurntSushi/toml"
 )
@@ -36,15 +35,22 @@ const (
 	kDate
 )
 
-// keys is every key the configuration defines, apart from the policies table.
+// keys is every key the configuration defines.
 var keys = map[string]kind{
 	"profile": kString, "default_zone": kString, "state_dir": kString, "ics_dir": kString, "log_file": kString,
-	"backend_path": kString, "debug": kBool, "global_writes": kBool, "allow_loosen_gated_classes": kBool,
-	"preview_ttl_min": kInt, "tool_deadline_s": kInt, "write_allowlist": kStrings, "allow_env_overrides": kStrings,
-	"allow_unlocked_backend_until": kDate,
+	"backend_path": kString, "debug": kBool, "mode": kString, "tool_deadline_s": kInt,
+	"allow_env_overrides": kStrings, "allow_unlocked_backend_until": kDate,
 }
 
-var policyClasses = []string{"simple", "irreversible", "bulk", "outward"}
+// removedKeys are the keys of the retired mutation-policy design. A file or an
+// environment that still carries one is refused, so that a stale setting never
+// reads as if it still limited something.
+var removedKeys = map[string]bool{
+	"policies": true, "policies.simple": true, "policies.irreversible": true, "policies.bulk": true, "policies.outward": true,
+	"allow_loosen_gated_classes": true, "write_allowlist": true, "global_writes": true, "preview_ttl_min": true,
+}
+
+const removedMessage = "no longer supported; the mode key (read-only or read-write) replaces it"
 
 var (
 	profileRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -56,21 +62,24 @@ func overridable(key string) bool {
 	if key == "allow_env_overrides" {
 		return false
 	}
-	if _, ok := keys[key]; ok {
-		return true
-	}
-	if class, ok := strings.CutPrefix(key, "policies."); ok {
-		for _, c := range policyClasses {
-			if c == class {
-				return true
-			}
-		}
-	}
-	return false
+	_, ok := keys[key]
+	return ok
 }
 
 func envName(key string) string {
 	return EnvPrefix + strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
+}
+
+// removedEnv reports whether name is the environment variable of a removed key.
+// It counts whether or not the file opted in: a leftover variable must not be
+// silently ignored.
+func removedEnv(name string) bool {
+	for key := range removedKeys {
+		if name == envName(key) {
+			return true
+		}
+	}
+	return false
 }
 
 // Load reads the configuration file once, applies the environment opt-ins,
@@ -139,6 +148,11 @@ func Load(o Options) (*Config, error) {
 		}
 	}
 	sort.Strings(ignored)
+	for name := range envVals {
+		if removedEnv(name) {
+			fail.Problems = append(fail.Problems, Problem{Key: name, Message: removedMessage})
+		}
+	}
 
 	c := build(p, vals, src, fail)
 	if len(fail.Problems) > 0 {
@@ -187,24 +201,8 @@ func fileKeys(raw map[string]any, vals map[string]any, src map[string]string, fa
 	add := func(key, msg string) { fail.Problems = append(fail.Problems, Problem{Key: key, Message: msg}) }
 	for _, key := range sortedKeys(raw) {
 		v := raw[key]
-		if key == "policies" {
-			table, ok := v.(map[string]any)
-			if !ok {
-				add(key, "must be a table with the keys simple, irreversible, bulk and outward")
-				continue
-			}
-			for _, class := range sortedKeys(table) {
-				full := "policies." + class
-				if !overridable(full) {
-					add(full, "unknown key")
-					continue
-				}
-				if s, ok := table[class].(string); ok {
-					vals[full], src[full] = s, full
-				} else {
-					add(full, "must be a string: allow, confirm or deny")
-				}
-			}
+		if removedKeys[key] {
+			add(key, removedMessage)
 			continue
 		}
 		k, known := keys[key]
@@ -300,6 +298,8 @@ func optInList(vals map[string]any, fail *Error) []string {
 	var ok []string
 	for i, key := range list {
 		switch {
+		case removedKeys[key]:
+			fail.Problems = append(fail.Problems, Problem{Key: "allow_env_overrides", Message: fmt.Sprintf("entry %d names a key that is %s", i+1, removedMessage)})
 		case !overridable(key):
 			fail.Problems = append(fail.Problems, Problem{Key: "allow_env_overrides", Message: fmt.Sprintf("entry %d is not a key an environment variable may override", i+1)})
 		case seen[key]:
@@ -318,19 +318,6 @@ func parseEnv(key, name, v string, fail *Error) (any, bool) {
 	bad := func(msg string) (any, bool) {
 		fail.Problems = append(fail.Problems, Problem{Key: name, Message: msg})
 		return nil, false
-	}
-	switch {
-	case strings.HasPrefix(key, "policies."):
-		return v, true
-	case key == "write_allowlist":
-		if strings.TrimSpace(v) == "" {
-			return []string{}, true // set, and empty
-		}
-		parts := strings.Split(v, ",")
-		for i := range parts {
-			parts[i] = strings.TrimSpace(parts[i])
-		}
-		return parts, true
 	}
 	switch keys[key] {
 	case kBool:
@@ -368,8 +355,7 @@ func build(p Platform, vals map[string]any, src map[string]string, fail *Error) 
 	has := func(key string) bool { _, ok := vals[key]; return ok }
 
 	c := &Config{
-		Policies:      Policies{Simple: Allow, Irreversible: Confirm, Bulk: Confirm, Outward: Confirm},
-		PreviewTTLMin: 10,
+		Mode:          ReadOnly,
 		ToolDeadlineS: 50,
 	}
 
@@ -428,81 +414,31 @@ func build(p Platform, vals map[string]any, src map[string]string, fail *Error) 
 		}
 	}
 
-	for _, key := range []string{"preview_ttl_min", "tool_deadline_s"} {
-		if !has(key) {
-			continue
-		}
-		lo, hi, dst := 1, 30, &c.PreviewTTLMin
-		if key == "tool_deadline_s" {
-			lo, hi, dst = 10, 110, &c.ToolDeadlineS
-		}
-		if n := vals[key].(int); n < lo || n > hi {
-			add(key, fmt.Sprintf("must be from %d to %d", lo, hi))
+	if has("tool_deadline_s") {
+		if n := vals["tool_deadline_s"].(int); n < 10 || n > 110 {
+			add("tool_deadline_s", "must be from 10 to 110")
 		} else {
-			*dst = n
+			c.ToolDeadlineS = n
 		}
 	}
 
-	c.AllowLoosenGatedClasses, _ = vals["allow_loosen_gated_classes"].(bool)
-	c.GlobalWrites, _ = vals["global_writes"].(bool)
+	if has("mode") {
+		switch m := Mode(str("mode")); m {
+		case ReadOnly, ReadWrite:
+			c.Mode = m
+		default:
+			add("mode", "must be read-only or read-write")
+		}
+	}
+
 	c.Debug, _ = vals["debug"].(bool)
 	c.AllowUnlockedBackendUntil, _ = vals["allow_unlocked_backend_until"].(time.Time)
 	c.AllowEnvOverrides = append([]string(nil), asStrings(vals["allow_env_overrides"])...)
 
-	targets := map[string]*Policy{"simple": &c.Policies.Simple, "irreversible": &c.Policies.Irreversible,
-		"bulk": &c.Policies.Bulk, "outward": &c.Policies.Outward}
-	for _, class := range policyClasses {
-		key := "policies." + class
-		if !has(key) {
-			continue
-		}
-		switch v := Policy(str(key)); v {
-		case Allow, Confirm, Deny:
-			*targets[class] = v
-		default:
-			add(key, "must be allow, confirm or deny")
-		}
-	}
-	if !c.AllowLoosenGatedClasses {
-		for _, class := range []string{"irreversible", "outward"} {
-			if *targets[class] == Allow {
-				add("policies."+class, `allow is below the gated minimum "confirm"; set allow_loosen_gated_classes = true to loosen irreversible or outward policies`)
-			}
-		}
-	}
-
-	if has("write_allowlist") {
-		list := asStrings(vals["write_allowlist"])
-		if msg := checkAllowlist(list); msg != "" {
-			add("write_allowlist", msg)
-		} else {
-			// an explicit empty list stays non-nil: a set with no members, which
-			// permits no Calendar, not an unset allowlist
-			c.WriteAllowlist = append(make([]string, 0, len(list)), list...)
-		}
-	}
 	return c
 }
 
 func asStrings(v any) []string { s, _ := v.([]string); return s }
-
-func checkAllowlist(list []string) string {
-	seen := map[string]bool{}
-	for i, id := range list {
-		switch {
-		case id == "":
-			return fmt.Sprintf("entry %d is empty", i+1)
-		case len(id) > 512:
-			return fmt.Sprintf("entry %d is longer than 512 bytes", i+1)
-		case strings.IndexFunc(id, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0:
-			return fmt.Sprintf("entry %d contains whitespace or a control character", i+1)
-		case seen[id]:
-			return fmt.Sprintf("entry %d repeats an earlier entry", i+1)
-		}
-		seen[id] = true
-	}
-	return ""
-}
 
 // validZone accepts an IANA name and refuses what would silently make the host
 // zone the default: the empty name and Local.

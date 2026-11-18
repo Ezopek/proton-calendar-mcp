@@ -29,12 +29,12 @@ func (l testLog) Write(p []byte) (int, error) {
 // with the build tag live and PROTON_CALENDAR_MANAGER_LIVE=1, by the Operator, on the dev
 // Profile after a login. It
 // reads PROTON_CALENDAR_MANAGER_LIVE_CONFIG, the path of the Server configuration the login
-// used, takes the Profile, the state directory, the Write allowlist and the
+// used, takes the Profile, the state directory, the test Calendar ID and the
 // Backend path from it, refuses (Refuse) before anything is run, checks the gate
 // on the Backend, and then records through internal/runner.
 func TestRecordFirstFixtures(t *testing.T) {
 	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE") != "1" {
-		t.Skip("the live tier is opt-in: set PROTON_CALENDAR_MANAGER_LIVE=1 and PROTON_CALENDAR_MANAGER_LIVE_CONFIG=<the Server configuration of the dev Profile>")
+		t.Skip("the live tier is opt-in: set PROTON_CALENDAR_MANAGER_LIVE=1 and PROTON_CALENDAR_MANAGER_LIVE_CONFIG=<the Server configuration of the dev Profile> and PROTON_CALENDAR_MANAGER_LIVE_CALENDAR=<the ID of the MCP Test Calendar>")
 	}
 	path := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG")
 	if !filepath.IsAbs(path) {
@@ -44,7 +44,7 @@ func TestRecordFirstFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v; nothing was run", err)
 	}
-	s := SettingsFrom(cfg, runtime.GOOS)
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CALENDAR"))
 	if err := Refuse(s); err != nil {
 		t.Fatalf("refusing to start; nothing was run:\n%v", err)
 	}

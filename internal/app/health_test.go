@@ -54,8 +54,7 @@ func newHealth(p backend.Port, g GateState) *Health {
 	return &Health{
 		ServerVersion: "1.2.3", ContractVersion: "0.1.0", Phase: "R1",
 		Profile:      "main",
-		Policies:     config.Policies{Simple: config.Allow, Irreversible: config.Confirm, Bulk: config.Confirm, Outward: config.Deny},
-		GlobalWrites: true, WriteAllowlist: []string{"cal-1"},
+		Mode:         config.ReadWrite,
 		LoginCommand: "proton-calendar-manager login", Deadline: 40 * time.Second,
 		Gate: g, Backend: p,
 	}
@@ -80,7 +79,7 @@ func TestHealthReportsEverythingWithOneAuthenticatedRead(t *testing.T) {
 	}
 	for k, want := range map[string]any{
 		"server_version": "1.2.3", "contract_version": "0.1.0", "phase": "R1", "profile": "main",
-		"audit": "no_records_yet", "global_writes": true,
+		"audit": "no_records_yet",
 	} {
 		if got[k] != want {
 			t.Errorf("%s = %v, want %v", k, got[k], want)
@@ -96,27 +95,13 @@ func TestHealthReportsEverythingWithOneAuthenticatedRead(t *testing.T) {
 	if s := got["session"].(map[string]any); s["usable"] != true || s["reason"] != nil || s["command"] != nil {
 		t.Errorf("session: %v", s)
 	}
-	if pol := got["policies"].(map[string]any); pol["simple"] != "allow" || pol["irreversible"] != "confirm" || pol["bulk"] != "confirm" || pol["outward"] != "deny" {
-		t.Errorf("policies: %v", pol)
+	if got["mode"] != "read-write" {
+		t.Errorf("mode: %v", got["mode"])
 	}
-	if l := got["write_allowlist"].([]any); len(l) != 1 || l[0] != "cal-1" {
-		t.Errorf("allowlist: %v", l)
-	}
-}
-
-func TestHealthReportsAnUnsetAllowlistAsNullNotAsEmpty(t *testing.T) {
-	h := newHealth(&fakePort{state: backend.SessionState{Usable: true}}, goodGate())
-	h.WriteAllowlist = nil
-	rep, _ := h.Run(context.Background(), HealthInput{})
-	b, _ := json.Marshal(rep)
-	if !strings.Contains(string(b), `"write_allowlist":null`) {
-		t.Fatalf("%s", b)
-	}
-	h.WriteAllowlist = []string{}
-	rep, _ = h.Run(context.Background(), HealthInput{})
-	b, _ = json.Marshal(rep)
-	if !strings.Contains(string(b), `"write_allowlist":[]`) {
-		t.Fatalf("%s", b)
+	for _, gone := range []string{"policies", "write_allowlist", "global_writes"} {
+		if _, has := got[gone]; has {
+			t.Errorf("health still reports %s", gone)
+		}
 	}
 }
 

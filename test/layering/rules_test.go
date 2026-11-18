@@ -17,9 +17,8 @@ func TestAllowedEdgesProduceNoViolation(t *testing.T) {
 	graph := map[string][]string{
 		"cmd/proton-calendar-manager": {"internal/mcp", "internal/app", "internal/config", "internal/backend/protoncli", "internal/backendlock"},
 		"internal/mcp":                {"internal/registry", "internal/domain", "internal/redact"},
-		"internal/registry":           {"internal/app", "internal/safety", "internal/domain"},
-		"internal/app":                {"internal/domain", "internal/safety", "internal/audit", "internal/backend", "internal/config"},
-		"internal/safety":             {"internal/domain"},
+		"internal/registry":           {"internal/app", "internal/domain"},
+		"internal/app":                {"internal/domain", "internal/audit", "internal/backend", "internal/config"},
 		"internal/backend/protoncli":  {"internal/backend", "internal/runner", "internal/domain"},
 		"internal/runner":             {"internal/backendlock", "internal/domain", "internal/redact"},
 		"internal/audit":              {"internal/domain", "internal/redact"},
@@ -36,14 +35,14 @@ func TestAllowedEdgesProduceNoViolation(t *testing.T) {
 
 func TestForbiddenEdgeNamesTheEdge(t *testing.T) {
 	graph := map[string][]string{
-		"internal/safety": {"internal/app"},
-		"internal/app":    nil,
+		"internal/audit": {"internal/app"},
+		"internal/app":   nil,
 	}
 	got := CheckGraph(graph)
-	if len(got) != 1 || got[0].Kind != KindForbiddenEdge || got[0].Package != "internal/safety" || got[0].Import != "internal/app" {
-		t.Fatalf("want one forbidden edge safety -> app, got %v", kinds(got))
+	if len(got) != 1 || got[0].Kind != KindForbiddenEdge || got[0].Package != "internal/audit" || got[0].Import != "internal/app" {
+		t.Fatalf("want one forbidden edge audit -> app, got %v", kinds(got))
 	}
-	if !strings.Contains(got[0].String(), "internal/safety -> internal/app") {
+	if !strings.Contains(got[0].String(), "internal/audit -> internal/app") {
 		t.Fatalf("violation text must name the edge, got %q", got[0].String())
 	}
 }
@@ -85,7 +84,7 @@ func TestCommandsMayImportTheFiveDiagramDestinations(t *testing.T) {
 
 func TestCommandsMayNotImportAnyOtherInternalPackage(t *testing.T) {
 	others := []string{
-		"internal/runner", "internal/audit", "internal/safety", "internal/registry",
+		"internal/runner", "internal/audit", "internal/registry",
 		"internal/domain", "internal/redact", "internal/backend",
 	}
 	for _, o := range others {

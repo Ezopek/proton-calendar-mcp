@@ -157,7 +157,7 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 	})
 	health := &app.Health{
 		ServerVersion: "smoke", ContractVersion: mcp.ContractVersion, Phase: mcp.Phase, Profile: "smoke",
-		Policies:     config.Policies{Simple: config.Allow, Irreversible: config.Confirm, Bulk: config.Confirm, Outward: config.Confirm},
+		Mode:         config.ReadOnly,
 		LoginCommand: "proton-calendar-manager login", Deadline: 20 * time.Second, Gate: state, Backend: adapter,
 	}
 	server, reg := mcp.NewServing("proton-calendar-manager-smoke", "smoke", state.Refusal)

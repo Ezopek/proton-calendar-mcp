@@ -202,7 +202,7 @@ func newServing(args []string, stderr io.Writer, d serveDeps) (*serving, int) {
 	deadline := time.Duration(p.cfg.ToolDeadlineS) * time.Second
 	health := &app.Health{
 		ServerVersion: version, ContractVersion: mcp.ContractVersion, Phase: mcp.Phase,
-		Profile: p.cfg.Profile, Policies: p.cfg.Policies, WriteAllowlist: p.cfg.WriteAllowlist, GlobalWrites: p.cfg.GlobalWrites,
+		Profile: p.cfg.Profile, Mode: p.cfg.Mode,
 		LoginCommand: p.backend.LoginCommand, Deadline: deadline,
 		Gate: p.state, Backend: adapter,
 	}

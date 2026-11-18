@@ -17,7 +17,7 @@ const (
 func good() Settings {
 	return Settings{
 		GOOS: "linux", Profile: DevProfile, DefaultZone: "Europe/Warsaw",
-		StateDir: "/state", BackendPath: "/d/backend/proton", WriteAllowlist: []string{testID},
+		StateDir: "/state", BackendPath: "/d/backend/proton", TestCalendarID: testID,
 	}
 }
 
@@ -34,10 +34,8 @@ func TestTheHarnessRefusesBeforeAnyBackendRun(t *testing.T) {
 		want   string
 	}{
 		{"debug on", func(s *Settings) { s.Debug = true }, "debug"},
-		{"allowlist unset", func(s *Settings) { s.WriteAllowlist = nil }, "write_allowlist"},
-		{"allowlist empty", func(s *Settings) { s.WriteAllowlist = []string{} }, "write_allowlist"},
-		{"allowlist of two", func(s *Settings) { s.WriteAllowlist = []string{testID, otherID} }, "write_allowlist"},
-		{"allowlist of a blank", func(s *Settings) { s.WriteAllowlist = []string{" "} }, "write_allowlist"},
+		{"no test Calendar ID", func(s *Settings) { s.TestCalendarID = "" }, "test Calendar"},
+		{"a blank test Calendar ID", func(s *Settings) { s.TestCalendarID = " " }, "test Calendar"},
 		{"not the dev Profile", func(s *Settings) { s.Profile = "main" }, "Profile"},
 		{"no backend_path", func(s *Settings) { s.BackendPath = "" }, "backend_path"},
 		{"not Linux", func(s *Settings) { s.GOOS = "windows" }, "Linux"},
@@ -59,7 +57,7 @@ func TestTheHarnessRefusesBeforeAnyBackendRun(t *testing.T) {
 
 func TestEveryReasonIsReportedAtOnce(t *testing.T) {
 	err := Refuse(Settings{GOOS: "linux", Debug: true, Profile: "main"})
-	for _, want := range []string{"debug", "write_allowlist", "Profile", "backend_path"} {
+	for _, want := range []string{"debug", "test Calendar", "Profile", "backend_path"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("want %q among the reasons, got %v", want, err)
 		}
@@ -70,7 +68,7 @@ func step(kind runner.Kind, scope Scope, command string, args ...string) Step {
 	return Step{Kind: kind, Scope: scope, Command: strings.Fields(command), Args: args}
 }
 
-func TestACalendarScopedStepNeedsTheAllowlistedCalendar(t *testing.T) {
+func TestACalendarScopedStepNeedsTheTestCalendar(t *testing.T) {
 	list := "calendar events list"
 	ok := []Step{
 		step(runner.KindRead, CalendarScoped, list, "--calendar="+testID, "--after=2026-01-01"),

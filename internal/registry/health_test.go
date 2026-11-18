@@ -62,10 +62,10 @@ func TestHealthOutputAcceptsTheReportAndEveryErrorCode(t *testing.T) {
 		ServerVersion: "1", ContractVersion: "0.1.0", Phase: Phase, Profile: "main", Audit: app.AuditNoRecordsYet,
 		Backend: app.BackendHealth{PinnedVersion: "5.1.0-ezop.1", Detected: "5.1.0-ezop.1", ChecksumMatch: true, Gate: "ok",
 			Override: &app.OverrideHealth{Until: "2099-01-01"}},
-		Session:        &app.SessionHealth{Usable: false, Reason: "auth_required", Command: "x login"},
-		WriteAllowlist: []string{"a"},
+		Session: &app.SessionHealth{Usable: false, Reason: "auth_required", Command: "x login"},
+		Mode:    "read-only",
 	}
-	minimal := app.HealthReport{Backend: app.BackendHealth{Gate: "mismatch"}} // session null, allowlist null
+	minimal := app.HealthReport{Backend: app.BackendHealth{Gate: "mismatch"}} // session null
 	for name, rep := range map[string]app.HealthReport{"full": full, "minimal": minimal} {
 		b, _ := json.Marshal(domain.Success(rep))
 		if f := v.Validate(b); f != nil {
