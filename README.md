@@ -45,15 +45,15 @@ go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"
 "$PCM_DIR/proton-calendar-manager" doctor --gate-only
 ```
 
-`doctor --gate-only` reads no configuration and no network: it checks the installed Backend against the lock and exits 0 only if it matches. The Server runs the same check at every start and refuses to use a Backend that is not the pinned one. See [docs/backend.md](docs/backend.md) for what was verified about the pinned release and how to move the pin.
+`doctor --gate-only` reads no configuration and no network: it checks the installed Backend against the lock and exits 0 only if it matches. The Server runs the same check at every start and refuses a Backend of another version, and one whose checksum differs from the lock unless the dated override in the configuration is set. See [docs/backend.md](docs/backend.md) for what was verified about the pinned release and how to move the pin.
 
 **3. Configure**
 
 Create the file at `$PCM_CONFIG`:
 
 ```toml
-# One Server instance serves one Backend profile.
-profile = "main"
+# One Server instance serves one Backend profile. Acceptance uses the development profile.
+profile = "calendar-dev"
 default_zone = "Europe/Warsaw"
 
 # "read-only" is the default and the only mode with Tools in stage 1.
@@ -81,7 +81,7 @@ The session is kept in the Server's own state directory (`~/.local/state/proton-
 
 With the pinned Backend, `logout` ends the session at Proton and removes it from this machine. If Proton cannot be reached the session stays, and you run `logout` again. Both commands accept `--config <path>` like `serve`.
 
-For first trials use a development Proton account, not your personal one.
+Acceptance is live use, so sign in the profile `calendar-dev` with a development Proton account, never your personal one.
 
 **5. Add the Server to Claude Code**
 
@@ -102,9 +102,9 @@ Start `claude` in the project from step 5, approve the server, and ask it to cal
 2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.5.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
 3. **`health`, after `login`.** Same, with `session.usable` `true`.
 4. **`calendars_list`.** Every Calendar of the account with its ID, kind, name and colour. The Calendar you set as `default_calendar` is among them.
-5. **`calendar_get` with no arguments.** The `default_calendar`. Then once with `calendar` set to another Calendar's ID: that one. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.
-6. **`events_list` with no arguments.** The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
-7. **`event_get`** with the `ref` of a row from step 6 and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
+5. **`calendar_get` with no arguments.** The `default_calendar`. If the account has a second Calendar, call it once more with `calendar` set to that Calendar's ID: that one is returned. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.
+6. **`events_list` with no arguments.** (The Server cannot create Events: if the `default_calendar` has none in the next seven days, add one in Proton Calendar first, or widen the range with `from` and `to`.) The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
+7. **`event_get`** (needs an Event from step 6) with the `ref` of a row and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
 8. **Nothing changes.** No Tool in the list creates, changes or deletes anything. Asking Claude to change an Event can only fail because no such Tool exists.
 
 Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
