@@ -5,7 +5,6 @@ import (
 	"encoding/json/v2"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
@@ -19,6 +18,9 @@ import (
 // invocations and the Server never relies on it.
 var eventsListCommand = []string{"calendar", "events", "list"}
 
+// attendeeAnswers are the words the Backend uses for an invitation's answer.
+var attendeeAnswers = []string{"accepted", "tentative", "declined", "pending"}
+
 const (
 	eventsShape = "the Backend's Event listing did not match the expected shape"
 	eventShape  = "the Backend's Event did not match the expected shape"
@@ -27,34 +29,45 @@ const (
 	dayLayout  = "2006-01-02"
 )
 
-// wireEvent is the Event of v5.1.0-ezop.1 (internal/service/calendar/events.go,
+// wireEvent is the Event of v5.5.0 (internal/service/calendar/events.go,
 // type Event). The members the Backend always writes (no omitempty there) are
 // pointers, so that a missing one is seen: id, calendar_id, title, start, end,
 // all_day, reminders, attendees and status. The others are omitted when empty and
 // are then null in the Server's schema. `stored_id` is the record that holds an
 // exception's content; the Server's references never use it.
 type wireEvent struct {
-	ID          *string   `json:"id"`
-	StoredID    *string   `json:"stored_id"`
-	CalendarID  *string   `json:"calendar_id"`
-	Title       *string   `json:"title"`
-	Location    *string   `json:"location"`
-	Description *string   `json:"description"`
-	Start       *string   `json:"start"`
-	End         *string   `json:"end"`
-	AllDay      *bool     `json:"all_day"`
-	Zone        *string   `json:"zone"`
-	UID         *string   `json:"uid"`
-	RRule       *string   `json:"rrule"`
-	Occurrence  *string   `json:"occurrence"`
-	Number      *int      `json:"occurrence_number"`
-	Count       *int      `json:"occurrence_count"`
-	Reminders   *[]string `json:"reminders"`
-	Attendees   *[]string `json:"attendees"`
-	Status      *string   `json:"status"`
-	Organizer   *string   `json:"organizer"`
-	Color       *string   `json:"color"`
-	Signature   *string   `json:"signature"`
+	ID          *string         `json:"id"`
+	StoredID    *string         `json:"stored_id"`
+	CalendarID  *string         `json:"calendar_id"`
+	Title       *string         `json:"title"`
+	Location    *string         `json:"location"`
+	Description *string         `json:"description"`
+	Start       *string         `json:"start"`
+	End         *string         `json:"end"`
+	AllDay      *bool           `json:"all_day"`
+	Zone        *string         `json:"zone"`
+	UID         *string         `json:"uid"`
+	RRule       *string         `json:"rrule"`
+	Occurrence  *string         `json:"occurrence"`
+	Number      *int            `json:"occurrence_number"`
+	Count       *int            `json:"occurrence_count"`
+	Reminders   *[]string       `json:"reminders"`
+	Attendees   *[]wireAttendee `json:"attendees"`
+	Status      *string         `json:"status"`
+	Organizer   *string         `json:"organizer"`
+	Color       *string         `json:"color"`
+	Signature   *string         `json:"signature"`
+}
+
+// wireAttendee is one participant as v5.5.0 prints it (type Attendee in the same
+// file): an address, a role and the answer given to the invitation. Before v5.4.0
+// an attendee was a string, `address` or `address:optional`. The members are
+// pointers so that a missing one is seen. The answer is checked against its
+// closed set but not reported: the Server's Attendee has no place for it.
+type wireAttendee struct {
+	Answer *string `json:"answer"`
+	Email  *string `json:"email"`
+	Role   *string `json:"role"`
 }
 
 // wireEvents is the collection envelope: the rows under their noun and the facts
@@ -159,12 +172,12 @@ func normalizeEvent(w wireEvent, zone *time.Location) (port.Event, error) {
 		}
 		e.Reminders = append(e.Reminders, r)
 	}
-	for _, text := range *w.Attendees { // spelled as --attendee takes them: an address, then ":optional" if it is
-		email, optional := strings.CutSuffix(text, ":optional")
-		if email == "" {
+	for _, a := range *w.Attendees {
+		if a.Email == nil || *a.Email == "" || a.Role == nil || a.Answer == nil ||
+			(*a.Role != "required" && *a.Role != "optional") || !slices.Contains(attendeeAnswers, *a.Answer) {
 			return port.Event{}, bad
 		}
-		e.Attendees = append(e.Attendees, port.Attendee{Email: email, Optional: optional})
+		e.Attendees = append(e.Attendees, port.Attendee{Email: *a.Email, Optional: *a.Role == "optional"})
 	}
 	return e, nil
 }
@@ -178,7 +191,7 @@ func normalizeEvent(w wireEvent, zone *time.Location) (port.Event, error) {
 //
 // The listing writes the occurrence in the CALL's zone, to the minute and without
 // an offset (internal/ical/time.go, DateTime.String, formats d.Time.Local();
-// internal/app/zone.go, adoptZone, sets time.Local to --zone), though the fork
+// internal/app/zone.go, adoptZone, sets time.Local to --zone), though the Backend
 // comment says "in the series' own frame". A wall time that the zone shows twice is told apart by
 // the row's start, which is the original start of a generated Occurrence; one
 // that cannot be told is refused, as is a generated Occurrence whose start is not

@@ -132,7 +132,7 @@ func rawOf(t *testing.T, ev map[string]any) wireEvent {
 	return w
 }
 
-// THE OPEN POINT, settled from the fork source: the listing's `occurrence` is
+// THE OPEN POINT, settled from the Backend source (unchanged in v5.5.0): the listing's `occurrence` is
 // written in the CALL's zone (--zone), not in the series' own frame
 // (internal/ical/time.go DateTime.String() formats d.Time.Local(), and
 // internal/app/zone.go adoptZone() sets time.Local to --zone). The recorded runs
@@ -204,7 +204,7 @@ func TestTheOccurrenceGrammarMustFitTheKindOfEvent(t *testing.T) {
 }
 
 func TestAMissingAlwaysPresentMemberIsABackendContractFailure(t *testing.T) {
-	// the always-present members are exactly the ones the fork writes without omitempty (events.go, type Event)
+	// the always-present members are exactly the ones the Backend writes without omitempty (events.go, type Event)
 	for _, k := range []string{"id", "calendar_id", "title", "start", "end", "all_day", "reminders", "attendees", "status"} {
 		if _, err := decodeOne(t, edit(base(), k, nil), "Europe/Warsaw"); err == nil {
 			t.Errorf("an Event without %s was accepted", k)
@@ -212,25 +212,30 @@ func TestAMissingAlwaysPresentMemberIsABackendContractFailure(t *testing.T) {
 			contractFailure(t, err)
 		}
 	}
-	// and the members the fork omits when empty are legitimately absent: null in the Server's schema
+	// and the members the Backend omits when empty are legitimately absent: null in the Server's schema
 	got, err := decodeOne(t, edit(base(), "uid", nil, "signature", nil, "zone", nil), "Europe/Warsaw")
 	if err != nil || got.UID != nil || got.Signature != nil || got.EventZone != nil || got.Description != nil || got.Location != nil ||
 		got.RRule != nil || got.OccurrenceNumber != nil || got.OccurrenceCount != nil || got.Organizer != nil || got.Colour != nil {
 		t.Fatalf("%+v %v", got, err)
 	}
 	for name, ev := range map[string]map[string]any{
-		"null reminders":            edit(base(), "reminders", json.RawMessage("null")),
-		"null attendees":            edit(base(), "attendees", json.RawMessage("null")),
-		"a status outside three":    edit(base(), "status", "busy"),
-		"an empty status":           edit(base(), "status", ""),
-		"a signature outside 4":     edit(base(), "signature", "ok"),
-		"a start without offset":    edit(base(), "start", "2026-11-09T10:00:00"),
-		"a start that is no time":   edit(base(), "start", "soon"),
-		"an empty id":               edit(base(), "id", ""),
-		"an empty calendar id":      edit(base(), "calendar_id", ""),
-		"an all-day with no length": edit(base(), "all_day", true, "start", "2026-11-11T00:00:00+01:00", "end", "2026-11-11T00:00:00+01:00"),
-		"a reminder in no form":     edit(base(), "reminders", []string{"soon"}),
-		"an attendee that is empty": edit(base(), "attendees", []string{""}),
+		"null reminders":             edit(base(), "reminders", json.RawMessage("null")),
+		"null attendees":             edit(base(), "attendees", json.RawMessage("null")),
+		"a status outside three":     edit(base(), "status", "busy"),
+		"an empty status":            edit(base(), "status", ""),
+		"a signature outside 4":      edit(base(), "signature", "ok"),
+		"a start without offset":     edit(base(), "start", "2026-11-09T10:00:00"),
+		"a start that is no time":    edit(base(), "start", "soon"),
+		"an empty id":                edit(base(), "id", ""),
+		"an empty calendar id":       edit(base(), "calendar_id", ""),
+		"an all-day with no length":  edit(base(), "all_day", true, "start", "2026-11-11T00:00:00+01:00", "end", "2026-11-11T00:00:00+01:00"),
+		"a reminder in no form":      edit(base(), "reminders", []string{"soon"}),
+		"an attendee that is empty":  edit(base(), "attendees", []map[string]any{attendee("", "required", "pending")}),
+		"an attendee as a string":    edit(base(), "attendees", []string{"a@example.test"}),
+		"an attendee with no role":   edit(base(), "attendees", []map[string]any{{"email": "a@example.test", "answer": "pending"}}),
+		"an attendee with no answer": edit(base(), "attendees", []map[string]any{{"email": "a@example.test", "role": "required"}}),
+		"a role outside two":         edit(base(), "attendees", []map[string]any{attendee("a@example.test", "chair", "pending")}),
+		"an answer outside four":     edit(base(), "attendees", []map[string]any{attendee("a@example.test", "required", "maybe")}),
 	} {
 		if got, err := decodeOne(t, ev, "Europe/Warsaw"); err == nil {
 			t.Errorf("%s: accepted as %+v", name, got)
@@ -268,8 +273,22 @@ func TestTimesCarryTheRequestZoneAndAllDayEventsAreDatesWithAnInclusiveEnd(t *te
 	}
 }
 
+// attendee is one row of the `attendees` member as v5.5.0 prints it.
+func attendee(email, role, answer string) map[string]any {
+	return map[string]any{"email": email, "role": role, "answer": answer}
+}
+
+func TestEveryAnswerWordIsAccepted(t *testing.T) {
+	for _, answer := range []string{"accepted", "tentative", "declined", "pending"} {
+		got, err := decodeOne(t, edit(base(), "attendees", []map[string]any{attendee("a@example.test", "required", answer)}), "Europe/Warsaw")
+		if err != nil || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test"}}) {
+			t.Errorf("%s: %+v %v", answer, got.Attendees, err)
+		}
+	}
+}
+
 func TestRemindersAttendeesAndTheOptionalMembers(t *testing.T) {
-	ev := edit(base(), "reminders", []string{"1h:email", "30m"}, "attendees", []string{"a@example.test", "b@example.test:optional"},
+	ev := edit(base(), "reminders", []string{"1h:email", "30m"}, "attendees", []map[string]any{attendee("a@example.test", "required", "accepted"), attendee("b@example.test", "optional", "declined")},
 		"organizer", "o@example.test", "color", "#FF0000", "location", "Room 1", "description", "Agenda", "signature", "unverified",
 		"rrule", "FREQ=WEEKLY", "occurrence_count", 12)
 	got, err := decodeOne(t, ev, "Europe/Warsaw")

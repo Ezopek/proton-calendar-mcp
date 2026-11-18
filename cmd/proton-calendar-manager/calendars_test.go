@@ -13,7 +13,7 @@ import (
 // fixture set. The sets are synthetic (testdata/synthetic, placeholders
 // on example.test): the dev account has one personal Calendar and nothing else.
 
-const syntheticDir = "../../testdata/synthetic/v5.1.0-ezop.1/"
+const syntheticDir = "../../testdata/synthetic/v5.5.0/"
 
 // useSet points the fake Backend at a fixture set. It answers only the argv that
 // was recorded in it (anything else exits 67), so a Tool that builds another

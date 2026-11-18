@@ -19,7 +19,7 @@ import (
 // ones are in the Backend's recorded shape, with placeholders on example.test.
 const (
 	recordedSet = "../../../testdata/backend/v5.1.0-ezop.1/fixtures"
-	syntheticIn = "../../../testdata/synthetic/v5.1.0-ezop.1/"
+	syntheticIn = "../../../testdata/synthetic/v5.5.0/"
 )
 
 const (
