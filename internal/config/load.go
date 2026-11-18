@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
 )
@@ -38,7 +40,7 @@ const (
 // keys is every key the configuration defines.
 var keys = map[string]kind{
 	"profile": kString, "default_zone": kString, "state_dir": kString, "ics_dir": kString, "log_file": kString,
-	"backend_path": kString, "debug": kBool, "mode": kString, "tool_deadline_s": kInt,
+	"backend_path": kString, "default_calendar": kString, "debug": kBool, "mode": kString, "tool_deadline_s": kInt,
 	"allow_env_overrides": kStrings, "allow_unlocked_backend_until": kDate,
 }
 
@@ -424,6 +426,14 @@ func build(p Platform, vals map[string]any, src map[string]string, fail *Error) 
 		}
 	}
 
+	if has("default_calendar") {
+		if ref := str("default_calendar"); validCalendarRef(ref) {
+			c.DefaultCalendar = ref
+		} else {
+			add("default_calendar", fmt.Sprintf("must be a Calendar ID or exact name: not empty, at most %d bytes, no control characters", MaxCalendarRefBytes))
+		}
+	}
+
 	if has("tool_deadline_s") {
 		if n := vals["tool_deadline_s"].(int); n < 10 || n > 110 {
 			add("tool_deadline_s", "must be from 10 to 110")
@@ -446,6 +456,19 @@ func build(p Platform, vals map[string]any, src map[string]string, fail *Error) 
 	c.AllowEnvOverrides = append([]string(nil), asStrings(vals["allow_env_overrides"])...)
 
 	return c
+}
+
+// MaxCalendarRefBytes is the longest Calendar reference a configuration or a
+// Tool call may carry.
+const MaxCalendarRefBytes = 256
+
+// validCalendarRef is the shape of a Calendar reference, an ID or a name. Whether
+// it names a Calendar is decided per call, against the account's listing.
+func validCalendarRef(ref string) bool {
+	if ref == "" || len(ref) > MaxCalendarRefBytes || !utf8.ValidString(ref) {
+		return false
+	}
+	return !strings.ContainsFunc(ref, unicode.IsControl)
 }
 
 func asStrings(v any) []string { s, _ := v.([]string); return s }

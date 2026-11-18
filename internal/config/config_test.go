@@ -222,6 +222,41 @@ func TestRanges(t *testing.T) {
 	}
 }
 
+func TestDefaultCalendar(t *testing.T) {
+	if c := mustLoad(t, minimal, env{}).DefaultCalendar; c != "" {
+		t.Fatalf("the default calendar is %q when the file sets none", c)
+	}
+	// an ID or a name, taken as written: whether it names a Calendar is decided per call
+	for _, v := range []string{"Home", "Work & Life: 2026", "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==", " padded ", "Kalendarz żółć"} {
+		if c := mustLoad(t, minimal+fmt.Sprintf("default_calendar = %q\n", v), env{}).DefaultCalendar; c != v {
+			t.Errorf("%q came back as %q", v, c)
+		}
+	}
+	for name, v := range map[string]string{
+		"empty": ``, "a control character": `a\u0000b`, "a line break": `a\nb`, "too long": strings.Repeat("x", config.MaxCalendarRefBytes+1),
+	} {
+		msg := refused(t, minimal+"default_calendar = \""+v+"\"\n", env{})
+		if !strings.Contains(msg, `"default_calendar"`) {
+			t.Errorf("%s: the refusal does not name the key: %s", name, msg)
+		}
+	}
+	if !strings.Contains(refused(t, minimal+"default_calendar = 5\n", env{}), `"default_calendar"`) {
+		t.Error("a non-string is not refused by key")
+	}
+	// the environment may override it only when the file opts in, under the same rule
+	e := env{"PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR": "Other"}
+	if c := mustLoad(t, minimal+"default_calendar = \"Home\"\n", e).DefaultCalendar; c != "Home" {
+		t.Fatalf("an unlisted variable changed it to %q", c)
+	}
+	listed := minimal + "default_calendar = \"Home\"\nallow_env_overrides = [\"default_calendar\"]\n"
+	if c := mustLoad(t, listed, e).DefaultCalendar; c != "Other" {
+		t.Fatalf("a listed variable was not applied: %q", c)
+	}
+	if msg := refused(t, listed, env{"PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR": ""}); !strings.Contains(msg, "PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR") {
+		t.Fatalf("the refusal does not name the variable: %s", msg)
+	}
+}
+
 func TestMode(t *testing.T) {
 	if m := mustLoad(t, minimal, env{}).Mode; m != config.ReadOnly {
 		t.Fatalf("the default mode is %q, want read-only", m)

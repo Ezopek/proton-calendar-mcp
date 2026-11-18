@@ -30,15 +30,19 @@ const (
 // Config is the effective configuration: file, defaults and the environment
 // opt-ins, validated. It is a plain value; nothing changes it after Load.
 type Config struct {
-	Profile       string
-	DefaultZone   string
-	StateDir      string
-	Mode          Mode
-	ICSDir        string // "": ICS Tools return validation
-	Debug         bool
-	LogFile       string // "": diagnostics go to stderr only
-	ToolDeadlineS int
-	BackendPath   string
+	Profile     string
+	DefaultZone string
+	StateDir    string
+	Mode        Mode
+	ICSDir      string // "": ICS Tools return validation
+	// DefaultCalendar is the Calendar reference (an ID or an exact name) a
+	// Calendar Tool uses when the call names none; "" when not set. Whether it
+	// names a Calendar is decided per call.
+	DefaultCalendar string
+	Debug           bool
+	LogFile         string // "": diagnostics go to stderr only
+	ToolDeadlineS   int
+	BackendPath     string
 	// AllowUnlockedBackendUntil is the date, at 00:00 UTC, until which a binary
 	// with another checksum is tolerated; the zero time means not set. Whether
 	// the date has passed is the gate's decision, not this package's.
