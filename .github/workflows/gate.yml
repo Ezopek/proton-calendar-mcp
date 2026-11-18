@@ -15,36 +15,73 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gate:
-    name: gate
-    runs-on: ubuntu-latest
+  unit:
+    name: unit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     env:
       GOFLAGS: -mod=readonly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Set up Go when the module is present
-        if: ${{ hashFiles('go.mod') != '' }}
+      - name: Set up Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
+          cache: false
 
       - name: Build, vet, formatting and tests
         shell: bash
         run: |
-          if [ -f go.mod ]; then
-            go build ./...
-            go vet ./...
-            unformatted=$(gofmt -l .)
-            if [ -n "$unformatted" ]; then
-              printf '%s\n' "$unformatted"
-              exit 1
-            fi
-            go test ./...
-          else
-            printf '%s\n' 'Bootstrap baseline: no Go module exists on this revision yet.'
+          go build ./...
+          go vet ./...
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            printf '%s\n' "$unformatted"
+            exit 1
           fi
+          go test ./...
+
+      # A plain `go test` prints nothing for a test that passes, and a skipped
+      # test looks like a pass. These tests make real directory junctions and run
+      # the real Windows resolver, so they are run again, verbosely, and the step
+      # fails unless each one reports PASS and nothing is skipped.
+      - name: Windows state-directory tests (must run, must pass)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $names = @('TestTheRealResolverFollowsAJunctionAndKeepsTheMissingTail', 'TestAStateDirectoryReachedThroughAJunctionIsJudgedWhereItLeads', 'TestServeRefusesAJunctionToPublicBeforeAnything')
+          $pattern = '^(' + ($names -join '|') + ')$'
+          $out = (go test -count=1 -v -timeout 120s -run $pattern ./cmd/proton-calendar-manager 2>&1 | Out-String)
+          $code = $LASTEXITCODE
+          Write-Host $out
+          $missing = @($names | Where-Object { $out -notmatch ('--- PASS: ' + $_ + ' ') })
+          if ($code -ne 0 -or $missing.Count -gt 0 -or $out -match '--- SKIP') {
+            Write-Host "::error::go test exit $code; tests without PASS: $($missing -join ', '); skipped: $($out -match '--- SKIP')"
+            exit 1
+          }
+
+  # The required check. It fails when the unit job fails on either OS.
+  gate:
+    name: gate
+    needs: unit
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every OS to pass
+        env:
+          UNIT_RESULT: ${{ needs.unit.result }}
+        run: |
+          echo "unit: $UNIT_RESULT"
+          test "$UNIT_RESULT" = success
 
   alarm:
     needs: gate
