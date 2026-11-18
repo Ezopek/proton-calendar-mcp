@@ -32,6 +32,9 @@ type Config struct {
 	// (login, with --config when the Server was started with one). It is
 	// what an authentication failure tells the Operator to run.
 	LoginCommand string
+	// AllowWrites is read-write mode. Unset, the runner refuses every Backend
+	// command that is not one of the reads.
+	AllowWrites bool
 }
 
 // Adapter implements the Backend port over the runner. It is the only
@@ -52,12 +55,13 @@ var authReadCommand = []string{"calendar", "settings", "calendars", "list"}
 
 // New builds the Adapter. It starts nothing.
 func New(c Config) *Adapter {
+	reads := map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true}
 	return &Adapter{
 		profile: c.Profile, configPath: c.ConfigPath, zone: c.Zone, loginCommand: c.LoginCommand,
 		host: &runner.Host{
 			Profile: c.Profile, StateDir: c.StateDir, BackendPath: c.BackendPath,
 			Gate: c.Gate, Accepted: c.Accepted,
-			Allowed: map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true},
+			Allowed: reads, Reads: reads, AllowWrites: c.AllowWrites,
 		},
 	}
 }

@@ -108,8 +108,9 @@ func newEnv(t *testing.T) *env {
 	e.host = &Host{
 		Profile: "main", StateDir: e.state, BackendPath: exe,
 		Accepted: backendlock.Result{OK: true, ActualSHA256: hex.EncodeToString(sum[:])},
-		Allowed:  map[string]bool{"fake run": true},
-		OnLate:   func(l Late) { e.late <- l },
+		Allowed:  map[string]bool{"fake run": true}, Reads: map[string]bool{"fake run": true},
+		AllowWrites: true, // the tests of the kinds below; the read-only tests turn it off
+		OnLate:      func(l Late) { e.late <- l },
 	}
 	// the child must be gone before its temp directories are removed (Windows cannot delete a running image)
 	t.Cleanup(func() {
@@ -727,7 +728,7 @@ func helperMain(role string) int {
 	h := &Host{
 		Profile: "main", StateDir: os.Getenv("RUNNER_STATE"), BackendPath: os.Getenv("RUNNER_BACKEND"),
 		Accepted: backendlock.Result{OK: true, ActualSHA256: os.Getenv("RUNNER_SHA")},
-		Allowed:  map[string]bool{"fake run": true},
+		Allowed:  map[string]bool{"fake run": true}, AllowWrites: true,
 	}
 	s, err := h.Begin(context.Background(), CallSpec{Tool: "t", Budget: 1, Deadline: 60 * time.Second})
 	if err != nil {
@@ -896,5 +897,61 @@ func TestTwoInvocationsOfOneCallAtTheSameTimeRunOneAndRefuseTheOther(t *testing.
 	}
 	if ok != 1 || refused != 1 || len(events(readLog(t, e.log), "start")) != 1 {
 		t.Fatalf("ok %d refused %d starts %d", ok, refused, len(events(readLog(t, e.log), "start")))
+	}
+}
+
+// Read-only mode: a command that is not on the read set is refused before any
+// process starts, with an honest error, and it costs nothing.
+func TestReadOnlyModeRefusesWhatIsNotAReadBeforeAnyProcessStarts(t *testing.T) {
+	cases := map[string]func(e *env) Invocation{
+		"a command that is allowed but not a read": func(e *env) Invocation {
+			e.host.Allowed["fake write"] = true
+			i := e.run(KindRead, "--fake-print=x")
+			i.Command = []string{"fake", "write"}
+			return i
+		},
+		"the execution kind, even for a read command": func(e *env) Invocation { return e.run(KindExecution, "--fake-print=x") },
+		"the dry-run kind, even for a read command":   func(e *env) Invocation { return e.run(KindPreviewDryRun, "--fake-print=x") },
+	}
+	for name, mk := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.host.AllowWrites = false
+			s := e.begin(t, 5, 30*time.Second)
+			defer s.Close()
+			_, err := s.Invoke(context.Background(), mk(e))
+			var r *Refusal
+			if !errors.As(err, &r) || r.E.Code != domain.CodeWriteNotAllowed || !strings.Contains(r.E.Message, "read-only") {
+				t.Fatalf("want a write_not_allowed refusal that says read-only, got %v", err)
+			}
+			if n := len(events(readLog(t, e.log), "start")); n != 0 {
+				t.Fatalf("a process was started (%d)", n)
+			}
+			if s.Remaining() != 5 {
+				t.Fatalf("a refused invocation used budget: %d left", s.Remaining())
+			}
+		})
+	}
+}
+
+func TestReadOnlyModeStillRunsTheReads(t *testing.T) {
+	e := newEnv(t)
+	e.host.AllowWrites = false
+	s := e.begin(t, 1, 30*time.Second)
+	defer s.Close()
+	if _, err := s.Invoke(context.Background(), e.run(KindRead, "--fake-print=x")); err != nil {
+		t.Fatalf("a read was refused in read-only mode: %v", err)
+	}
+}
+
+// The zero value of a Host is read-only, and a Host with no read set refuses everything.
+func TestAHostWithoutAReadSetRunsNothingInReadOnlyMode(t *testing.T) {
+	e := newEnv(t)
+	e.host.AllowWrites = false
+	e.host.Reads = nil
+	s := e.begin(t, 1, 30*time.Second)
+	defer s.Close()
+	if _, err := s.Invoke(context.Background(), e.run(KindRead, "--fake-print=x")); err == nil {
+		t.Fatal("a command ran with no read set")
 	}
 }

@@ -552,7 +552,7 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 		t.Fatalf("the gate did not pass: %+v %v", res, err)
 	}
 	host := &runner.Host{
-		Profile: DevProfile, StateDir: t.TempDir(), BackendPath: exe, Gate: gate, Accepted: res, Allowed: Allowed(),
+		Profile: DevProfile, StateDir: t.TempDir(), BackendPath: exe, Gate: gate, Accepted: res, Allowed: Allowed(), Reads: reads, AllowWrites: true, // the dry-run probe is not a read
 	}
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
