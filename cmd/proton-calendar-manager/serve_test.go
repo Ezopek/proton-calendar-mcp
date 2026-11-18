@@ -162,7 +162,7 @@ func newFixture(t *testing.T, o fixtureOpts) *fixture {
 		locked = strings.Repeat("0", 64)
 	}
 	entry := backendlock.Platform{Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: locked}
-	lock := backendlock.Lock{Schema: backendlock.SchemaVersion, Fork: "Ezopek/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
+	lock := backendlock.Lock{Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): entry}}
 	lb, _ := json.Marshal(lock)
 	f.lock = filepath.Join(f.dir, "lock.json")
@@ -694,7 +694,7 @@ func TestTheShippedBinaryServesHealthWithItsEmbeddedLock(t *testing.T) {
 	}
 	r := health(t, cs)
 	be := obj(t, r, "backend")
-	if r["server_version"] != "9.9.9-test" || be["gate"] != "mismatch" || be["mismatch_reason"] != "backend_missing" || be["pinned_version"] != "5.1.0-ezop.1" {
+	if r["server_version"] != "9.9.9-test" || be["gate"] != "mismatch" || be["mismatch_reason"] != "backend_missing" || be["pinned_version"] != "5.5.0" {
 		t.Fatalf("%v", r)
 	}
 	if v, present := r["session"]; !present || v != nil {

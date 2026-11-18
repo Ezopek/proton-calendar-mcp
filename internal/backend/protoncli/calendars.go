@@ -84,7 +84,8 @@ const (
 	listShort = "the Backend's Calendar list was incomplete"
 )
 
-// The wire shapes of v5.1.0-ezop.1 (internal/service/calendar/calendars.go).
+// The wire shapes of v5.5.0 (internal/service/calendar/calendars.go), unchanged
+// since v5.1.0.
 // Every member the Backend always writes is a pointer, so that a missing one is
 // seen; description, owner and access are omitted when empty.
 type wireCalendar struct {

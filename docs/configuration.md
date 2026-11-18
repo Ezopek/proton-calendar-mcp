@@ -32,7 +32,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 | `preview_ttl_min` | integer | `10` | 1 to 30 |
 | `tool_deadline_s` | integer | `50` | 10 to 110; raise the client's own tool timeout together with it |
 | `backend_path` | string | next to the Server | absolute path; the binary is still checked against the lock |
-| `allow_unlocked_backend_until` | date `YYYY-MM-DD` | unset | relaxes only the checksum, never the `-ezop.N` version check; whether the date has passed is decided by the gate |
+| `allow_unlocked_backend_until` | date `YYYY-MM-DD` | unset | relaxes only the checksum, never the version check; whether the date has passed is decided by the gate |
 | `allow_env_overrides` | list of keys | empty | see below |
 
 **Policies.** `deny` and `confirm` can be set freely. Setting `irreversible` or `outward` to `allow` is refused unless `allow_loosen_gated_classes = true`. `bulk` and `simple` are not gated.

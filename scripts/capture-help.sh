@@ -5,7 +5,7 @@
 # binary as golden text. A maintainer runs it; default
 # CI never does (the coverage test reads the committed files, not the binary).
 #
-#   scripts/capture-help.sh PATH/TO/backend/proton testdata/backend/v5.1.0-ezop.1/help
+#   scripts/capture-help.sh PATH/TO/backend/proton testdata/backend/v5.5.0/help
 #
 # Isolation. Every run of the Backend is `env -i` with a throwaway HOME, XDG and
 # working directory, no stdin, the CLI told not to log or prompt, and

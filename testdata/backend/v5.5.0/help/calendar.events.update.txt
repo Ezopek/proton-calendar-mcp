@@ -14,6 +14,10 @@ occurrence. Add --onwards to change it and every later one, or drop the @ part
 of the reference to change the whole series, which --dry-run will show you
 before you do.
 
+--meet gives the event a Proton Meet link, printed below the confirmation.
+--no-meet takes it off and deletes its meeting, except on one occurrence or
+with --onwards, where the series keeps the meeting.
+
 --color gives an event a color of its own; without one it is drawn in its
 calendar's. Once it has one there is no way back. A color of its own is a paid
 feature: on a free account it is stored but not drawn.
@@ -28,6 +32,8 @@ Examples:
   proton calendar events update Offsite --all-day
   proton calendar events update Offsite --all-day=false --start 2026-07-01T09:00 --end 2026-07-01T17:00
   proton calendar events update Dentist --color pacific
+  proton calendar events update 'Design review' --meet
+  proton calendar events update 'Design review' --no-meet
 
 Flags:
       --all-day              Turn it into an event with no time of day
@@ -37,12 +43,14 @@ Flags:
       --end string           Replace the end: the last day it runs through, or a day and a time
   -h, --help                 help for update
       --location string      Replace where it is
+      --meet                 Give it a Proton Meet link
+      --no-meet              Take its Proton Meet link off
       --no-remind            Remove the reminders
       --onwards              Also change every later occurrence of the series
       --remind stringArray   Remind this long before the start, as DURATION or DURATION:email (repeatable)
       --rrule string         Replace the recurrence rule, e.g. FREQ=WEEKLY;COUNT=10
       --start string         Replace the start: a day, or a day and a time (2026-04-16, 2026-04-16T14:00, or full RFC 3339)
-      --status string        Replace whether it is going ahead: confirmed, tentative, cancelled
+      --status string        Replace whether it is going ahead: confirmed, cancelled
       --title string         Replace the title
 
 Global flags:    proton --help

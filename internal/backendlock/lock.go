@@ -13,14 +13,14 @@ import (
 // SchemaVersion is the only lock file format this code reads.
 const SchemaVersion = 1
 
-// Lock is the parsed backend.lock.json: the one fork release the Server
-// trusts as its Backend. A *Lock returned by Parse or Embedded has
+// Lock is the parsed backend.lock.json: the one official proton-cli release the
+// Server trusts as its Backend. A *Lock returned by Parse or Embedded has
 // passed every check below; there is no partially valid Lock.
 type Lock struct {
 	Schema    int                 `json:"schema"`
-	Fork      string              `json:"fork"`    // owner/repo of the fork
+	Repo      string              `json:"repo"`    // owner/repo that publishes the release
 	Tag       string              `json:"tag"`     // "v" + Version
-	Version   string              `json:"version"` // X.Y.Z-ezop.N, what `proton version` must report
+	Version   string              `json:"version"` // X.Y.Z, what `proton version` must report
 	Platforms map[string]Platform `json:"platforms"`
 }
 
@@ -33,7 +33,7 @@ type Platform struct {
 }
 
 // supported lists the only platforms a lock may name, with the archive
-// extension and the executable member the fork's release carries for each.
+// extension and the executable member the release carries for each.
 // The Windows archive also holds a launcher, proton-cli.exe; it is never the
 // Backend and so is never an accepted member.
 var supported = map[string]struct{ ext, member string }{
@@ -42,8 +42,8 @@ var supported = map[string]struct{ ext, member string }{
 }
 
 var (
-	versionRE = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-ezop\.[1-9][0-9]*$`)
-	forkRE    = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+	versionRE = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+	repoRE    = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 	hexRE     = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -53,7 +53,7 @@ func Embedded() (*Lock, error) {
 }
 
 // Parse reads and fully validates a lock. It rejects malformed JSON, trailing
-// data, duplicate or unknown members, an unsupported schema, a bad fork or
+// data, duplicate or unknown members, an unsupported schema, a bad repo or
 // version, a tag that is not "v"+version, unknown or missing platforms, and
 // any platform entry whose asset, member or hashes do not fit. On any error
 // it returns a nil Lock.
@@ -72,11 +72,11 @@ func (l *Lock) validate() error {
 	if l.Schema != SchemaVersion {
 		return fmt.Errorf("schema: want %d, got %d", SchemaVersion, l.Schema)
 	}
-	if !forkRE.MatchString(l.Fork) {
-		return fmt.Errorf("fork: want owner/repo, got %s", show(l.Fork))
+	if !repoRE.MatchString(l.Repo) {
+		return fmt.Errorf("repo: want owner/repo, got %s", show(l.Repo))
 	}
 	if !versionRE.MatchString(l.Version) {
-		return fmt.Errorf("version: want X.Y.Z-ezop.N, got %s", show(l.Version))
+		return fmt.Errorf("version: want X.Y.Z, got %s", show(l.Version))
 	}
 	if want := "v" + l.Version; l.Tag != want {
 		return fmt.Errorf("tag: want %s, got %s", show(want), show(l.Tag))
