@@ -24,6 +24,9 @@ type evPort struct {
 	queries []backend.EventsQuery
 	evErr   error
 	zone    *time.Location
+	// gets are the single-Event reads asked, and getErr (when set) is what they answer.
+	gets   []backend.EventQuery
+	getErr error
 }
 
 type evSession struct {
@@ -46,13 +49,60 @@ func (s *evSession) Events(_ context.Context, q backend.EventsQuery) (backend.Ev
 	var in []backend.Event
 	for _, e := range s.p.rows {
 		day := e.At.In(s.p.zone).Format("2006-01-02")
-		if day >= q.After && day <= q.Before && (q.CalendarID == "" || e.CalendarID == q.CalendarID) {
+		if day >= q.After && day <= q.Before && (q.CalendarID == "" || e.CalendarID == q.CalendarID) && fakeMatches(q.Keyword, e) {
 			in = append(in, e)
 		}
+	}
+	if q.Limit == 0 { // every row, with no pages; a search keeps no order by start, and this one keeps the opposite
+		slices.Reverse(in)
+		return backend.EventsPage{Events: in}, nil
 	}
 	lo := min(q.Page*q.Limit, len(in))
 	hi := min(lo+q.Limit, len(in))
 	return backend.EventsPage{Events: slices.Clone(in[lo:hi]), HasMore: hi < len(in)}, nil
+}
+
+// fakeMatches stands for the Backend's keyword filter, which is the Backend's
+// own and not the Server's (see the Tool's description): every word must appear,
+// case-folded, in the title, location, description, organizer or an attendee's
+// address. The Server only passes the text through; these tests pin that it does,
+// and what it does with the answer.
+func fakeMatches(keyword string, e backend.Event) bool {
+	fields := []string{e.Title}
+	for _, f := range []*string{e.Location, e.Description, e.Organizer} {
+		if f != nil {
+			fields = append(fields, *f)
+		}
+	}
+	for _, a := range e.Attendees {
+		fields = append(fields, a.Email)
+	}
+	hay := strings.ToLower(strings.Join(fields, "\n"))
+	for _, w := range strings.Fields(strings.ToLower(keyword)) {
+		if !strings.Contains(hay, w) {
+			return false
+		}
+	}
+	return true
+}
+
+// Event answers a read of one Event as the Backend does: only the Calendar that
+// holds it, and only an Event or Occurrence that exists, else not_found.
+func (s *evSession) Event(_ context.Context, q backend.EventQuery) (backend.Event, error) {
+	s.p.gets = append(s.p.gets, q)
+	if s.p.getErr != nil {
+		return backend.Event{}, s.p.getErr
+	}
+	want, err := domain.EncodeEventRef(q.ID, q.Key)
+	if err != nil {
+		panic(err)
+	}
+	for _, e := range s.p.rows {
+		if e.Ref == want && e.CalendarID == q.CalendarID {
+			return e, nil
+		}
+	}
+	return backend.Event{}, &backend.Failure{Code: string(domain.CodeNotFound), Message: "the Calendar holds no such Event"}
 }
 
 var warsaw = func() *time.Location { z, _ := time.LoadLocation("Europe/Warsaw"); return z }()
@@ -540,7 +590,7 @@ func TestAResumeThatCannotGetPastItsCursorWithinTheBudgetIsValidation(t *testing
 	p := &evPort{rows: rows}
 	e := newEvents(p, nowMonday)
 	cursor := func(i int) string {
-		return domain.EncodeCursor(domain.QueryHash("events_list", "Europe/Warsaw", "2026-11-09", "2026-11-15", ""),
+		return domain.EncodeCursor(domain.QueryHash("events_list", "Europe/Warsaw", "2026-11-09", "2026-11-15", "", ""),
 			domain.EventPosition{Start: rows[i].At, Ref: rows[i].Ref})
 	}
 	_, err := e.List(context.Background(), EventsListInput{PageSize: ipt(10), Cursor: cursor(380)})
@@ -560,7 +610,7 @@ func TestAForgedCursorOutsideTheWindowIsHarmless(t *testing.T) {
 	rows := []backend.Event{row("a", "2026-11-09T10:00"), row("b", "2026-11-12T10:00")}
 	p := &evPort{rows: rows}
 	e := newEvents(p, nowMonday)
-	q := domain.QueryHash("events_list", "Europe/Warsaw", "2026-11-09", "2026-11-15", "")
+	q := domain.QueryHash("events_list", "Europe/Warsaw", "2026-11-09", "2026-11-15", "", "")
 	// after the end of the window: nothing is left, and the Backend is not asked (it would refuse an inverted range)
 	res := okList(t, e, EventsListInput{Cursor: domain.EncodeCursor(q, domain.EventPosition{Start: at("2026-11-20T10:00"), Ref: R("x")})})
 	if len(res.Events) != 0 || res.NextCursor != nil || len(p.queries) != 0 || len(p.begins) != 0 {
@@ -644,4 +694,145 @@ func TestATieThatStraddlesTheBackendsPageBoundaryIsServedOnceInTheServersOrder(t
 			t.Fatalf("page size %d: the sequence differs from (start, ref) order", size)
 		}
 	}
+}
+
+func keywordRows() []backend.Event {
+	dentist := row("d", "2026-11-09T10:00")
+	dentist.Title = "Dentist"
+	standup := row("s", "2026-11-10T10:00")
+	standup.Title = "Standup"
+	standup.Location = sp("Room Dentistry")
+	invite := row("i", "2026-11-11T10:00")
+	invite.Attendees = []backend.Attendee{{Email: "Ann.Dent@example.test"}}
+	return []backend.Event{dentist, standup, invite, row("z", "2026-11-12T10:00")}
+}
+
+func refsOf(res EventsListResult) []string {
+	var out []string
+	for _, e := range res.Events {
+		out = append(out, e.Ref)
+	}
+	return out
+}
+
+func TestEventsListPassesTheKeywordToTheBackendAndServesWhatItKept(t *testing.T) {
+	p := &evPort{rows: keywordRows()}
+	e := newEvents(p, nowMonday)
+	res := okList(t, e, EventsListInput{Keyword: "DENT"})
+	if !slices.Equal(refsOf(res), []string{R("d"), R("s"), R("i")}) { // title, location and attendee address; case ignored
+		t.Fatalf("%v", refsOf(res))
+	}
+	// one read of every match, which the Backend does not order: the Server's order is (start, reference)
+	if want := (backend.EventsQuery{Zone: "Europe/Warsaw", After: "2026-11-09", Before: "2026-11-15", Keyword: "DENT"}); len(p.queries) != 1 || p.queries[0] != want {
+		t.Fatalf("%+v, want %+v", p.queries, want)
+	}
+	// the keyword narrows what the Calendar and the window already select
+	res = okList(t, e, EventsListInput{Keyword: "dentist", To: "2026-11-09"})
+	if !slices.Equal(refsOf(res), []string{R("d")}) {
+		t.Fatalf("%v", refsOf(res))
+	}
+	// without one nothing is filtered, and the listing is paged as before
+	if res = okList(t, e, EventsListInput{}); len(res.Events) != 4 || p.queries[len(p.queries)-1].Keyword != "" || p.queries[len(p.queries)-1].Limit != 50 {
+		t.Fatalf("%v", refsOf(res))
+	}
+}
+
+func TestEventsListWithAKeywordThatMatchesNothingIsAnEmptyListNotAnError(t *testing.T) {
+	p := &evPort{rows: keywordRows()}
+	e := newEvents(p, nowMonday)
+	res := okList(t, e, EventsListInput{Keyword: "no such text"})
+	if res.Events == nil || len(res.Events) != 0 || res.NextCursor != nil {
+		t.Fatalf("%+v", res)
+	}
+	b, _ := json.Marshal(res)
+	if !strings.Contains(string(b), `"events":[]`) || !strings.Contains(string(b), `"next_cursor":null`) {
+		t.Fatalf("%s", b)
+	}
+}
+
+func TestEventsListRefusesABlankOrUnreadableKeywordBeforeAnyBackendCall(t *testing.T) {
+	p := &evPort{rows: keywordRows()}
+	e := newEvents(p, nowMonday)
+	for name, k := range map[string]string{
+		"blank": " \t ", "too long": strings.Repeat("x", MaxKeywordBytes+1), "a control character": "a\x00b", "not text": "\xff\xfe",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := e.List(context.Background(), EventsListInput{Keyword: k})
+			wantEventsError(t, err, domain.CodeValidation, "keyword", domain.ReasonInvalidInput)
+		})
+	}
+	if len(p.begins) != 0 {
+		t.Errorf("the Backend was begun %d times", len(p.begins))
+	}
+	if _, err := e.List(context.Background(), EventsListInput{Keyword: strings.Repeat("é", MaxKeywordBytes/2)}); err != nil {
+		t.Fatalf("a keyword at the limit: %+v", *err)
+	}
+}
+
+func TestACursorBelongsToItsKeyword(t *testing.T) {
+	var rows []backend.Event
+	for i := 0; i < 8; i++ {
+		r := rowAt(string(rune('a'+i)), at("2026-11-09T10:00").Add(time.Duration(i)*time.Hour))
+		r.Title = "match"
+		rows = append(rows, r)
+	}
+	p := &evPort{rows: rows}
+	e := newEvents(p, nowMonday)
+	first := okList(t, e, EventsListInput{Keyword: "match", PageSize: ipt(3)})
+	if len(first.Events) != 3 || first.NextCursor == nil || refsOf(first)[0] != R("a") {
+		t.Fatalf("%+v", first)
+	}
+	// the same query resumes; another keyword, or none, is a different query
+	next := okList(t, e, EventsListInput{Keyword: "match", PageSize: ipt(3), Cursor: *first.NextCursor})
+	if len(next.Events) != 3 || next.Events[0].Ref != R("d") {
+		t.Fatalf("%v", refsOf(next))
+	}
+	for _, k := range []string{"other", ""} {
+		_, err := e.List(context.Background(), EventsListInput{Keyword: k, PageSize: ipt(3), Cursor: *first.NextCursor})
+		wantEventsError(t, err, domain.CodeValidation, "cursor", domain.ReasonInvalidInput)
+	}
+}
+
+func TestAKeywordSearchIsOneReadWhateverTheNumberOfMatchesAndAnyOrderTheBackendUses(t *testing.T) {
+	var rows []backend.Event
+	for i := 0; i < 120; i++ { // more than a page and more than one Backend read of the listing
+		r := rowAt(fmt.Sprintf("%03d", i), at("2026-11-09T00:00").Add(time.Duration(i)*time.Minute))
+		r.Title = "match"
+		rows = append(rows, r)
+	}
+	p := &evPort{rows: rows}
+	e := newEvents(p, nowMonday)
+	var got []string
+	in := EventsListInput{Keyword: "match", PageSize: ipt(50)}
+	for page := 0; page < 3; page++ {
+		res := okList(t, e, in)
+		got = append(got, refsOf(res)...)
+		if res.NextCursor == nil {
+			break
+		}
+		in.Cursor = *res.NextCursor
+	}
+	if len(got) != 120 {
+		t.Fatalf("%d rows", len(got))
+	}
+	for i, r := range got {
+		if r != R(fmt.Sprintf("%03d", i)) {
+			t.Fatalf("row %d is %s", i, r)
+		}
+	}
+	for _, q := range p.queries {
+		if q.Limit != 0 || q.Page != 0 || q.Keyword != "match" {
+			t.Fatalf("%+v", q)
+		}
+	}
+	if len(p.queries) != 3 || len(p.begins) != 3 {
+		t.Errorf("%d reads in %d calls", len(p.queries), len(p.begins))
+	}
+}
+
+func TestAKeywordSearchWhoseBackendRepeatsARowIsAContractFailure(t *testing.T) {
+	p := &evPort{rows: []backend.Event{row("a", "2026-11-09T10:00"), row("a", "2026-11-09T10:00")}}
+	e := newEvents(p, nowMonday)
+	_, err := e.List(context.Background(), EventsListInput{Keyword: "t-a"})
+	wantEventsError(t, err, domain.CodeBackendContract, "", "")
 }

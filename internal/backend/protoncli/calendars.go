@@ -29,6 +29,12 @@ var (
 // exit status 2 is the authentication failure of every read. The Calendar reads
 // pass the Profile's default zone; an Event listing passes its request zone.
 func (s *session) read(ctx context.Context, command []string, positional, zone string, tail ...string) (runner.Result, error) {
+	res, err := s.invoke(ctx, command, positional, zone, tail...)
+	return res, s.readFailure(res, err)
+}
+
+// invoke runs the read and returns what the runner reported, unmapped.
+func (s *session) invoke(ctx context.Context, command []string, positional, zone string, tail ...string) (runner.Result, error) {
 	var args []string
 	if positional != "" {
 		args = append(args, positional)
@@ -42,15 +48,20 @@ func (s *session) read(ctx context.Context, command []string, positional, zone s
 		args = append(args, "--zone="+zone)
 	}
 	args = append(args, tail...)
-	res, err := s.s.Invoke(ctx, runner.Invocation{Kind: runner.KindRead, Command: command, Args: args})
+	return s.s.Invoke(ctx, runner.Invocation{Kind: runner.KindRead, Command: command, Args: args})
+}
+
+// readFailure is the port's answer to a failed read: the authentication failure
+// of exit status 2, otherwise failureOf. It is nil for no error.
+func (s *session) readFailure(res runner.Result, err error) error {
 	var f *runner.Failure
 	switch {
+	case err == nil:
+		return nil
 	case errors.As(err, &f) && f.Kind == runner.FailExit && f.ExitCode == exitAuth:
-		return res, s.a.authFailure(res.Stderr)
-	case err != nil:
-		return res, failureOf(err)
+		return s.a.authFailure(res.Stderr)
 	}
-	return res, nil
+	return failureOf(err)
 }
 
 // Calendars lists every Calendar of the account, without defaults.

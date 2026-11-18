@@ -148,7 +148,7 @@ func (d Descriptor) Check() error {
 
 // tools is every registered Tool. The lint and Check tests walk it, so a Tool
 // cannot join without passing them.
-var tools = []Descriptor{Health, CalendarsList, CalendarGet, EventsList}
+var tools = []Descriptor{Health, CalendarsList, CalendarGet, EventsList, EventGet}
 
 // All returns the registered Descriptors in registration order.
 func All() []Descriptor { return append([]Descriptor(nil), tools...) }

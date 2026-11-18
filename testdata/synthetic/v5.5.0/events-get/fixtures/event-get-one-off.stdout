@@ -1,0 +1,20 @@
+{
+  "id": "nf6i3DElnde7L-hYxAM4NhTA3bQkG3N023tjXOVsOJxT3Jb4NNUArADzR58lv1Z9w9KOxlXja3oL-atkxs2qZA==",
+  "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+  "title": "Synthetic Dentist",
+  "location": "Synthetic Clinic",
+  "description": "Synthetic checkup",
+  "start": "2026-11-09T08:00:00+01:00",
+  "end": "2026-11-09T09:00:00+01:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "xKe3pjyrYCEMFyo47wKIAgnIhWGF@example.test",
+  "reminders": [
+    "1h:email",
+    "30m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "color": "#FF8000",
+  "signature": "verified"
+}

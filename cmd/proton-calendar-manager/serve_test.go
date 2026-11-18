@@ -309,8 +309,8 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 			t.Errorf("%s has no output schema", tl.Name)
 		}
 	}
-	// health, the two Calendar Tools, events_list, and the test Tools the helper added
-	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 6 {
+	// health, the two Calendar Tools, the two Event Tools, and the test Tools the helper added
+	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 7 {
 		t.Fatalf("tools: %v", names)
 	}
 
@@ -683,7 +683,7 @@ func TestTheShippedBinaryServesHealthWithItsEmbeddedLock(t *testing.T) {
 		served = append(served, tl.Name)
 	}
 	slices.Sort(served) // the SDK lists by name
-	if strings.Join(served, " ") != "calendar_get calendars_list events_list health" {
+	if strings.Join(served, " ") != "calendar_get calendars_list event_get events_list health" {
 		t.Fatalf("%v", served)
 	}
 	r := health(t, cs)

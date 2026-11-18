@@ -3,14 +3,23 @@ package app
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Ezopek/proton-calendar-manager/internal/backend"
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
 )
 
-// EventsListTool is the served name of the Event listing.
-const EventsListTool = "events_list"
+// The served names of the Event Tools.
+const (
+	EventsListTool = "events_list"
+	EventGetTool   = "event_get"
+)
+
+// MaxKeywordBytes is the longest keyword events_list takes.
+const MaxKeywordBytes = 200
 
 // The numbers of events_list. They are recorded in the Tool's Descriptor and change only through the
 // contract-change rules.
@@ -42,6 +51,9 @@ type EventsListInput struct {
 	// From and To are dates (YYYY-MM-DD) in the request zone, both inclusive.
 	From string `json:"from,omitempty"`
 	To   string `json:"to,omitempty"`
+	// Keyword keeps the Events that contain the text; see the Tool's description
+	// for the rule.
+	Keyword string `json:"keyword,omitempty"`
 	// Zone is an IANA zone name; without one the configured default zone applies.
 	Zone     string `json:"zone,omitempty"`
 	PageSize *int   `json:"page_size,omitempty"`
@@ -73,6 +85,10 @@ type Events struct {
 	DefaultZone string
 	// Now is the clock; it decides what "today" is.
 	Now func() time.Time
+	// DefaultCalendar is the configured default_calendar (a Calendar reference),
+	// or "". event_get reads from it when the call names no Calendar; events_list
+	// does not use it: it lists every Calendar unless one is named.
+	DefaultCalendar string
 }
 
 func refuse(field string, reason domain.ValidationReason, msg string) *domain.Error {
@@ -132,7 +148,10 @@ func (c *Events) List(ctx context.Context, in EventsListInput) (EventsListResult
 			return EventsListResult{}, refuse("page_size", domain.ReasonInvalidInput, "the page size must be between 1 and 200")
 		}
 	}
-	q := domain.QueryHash(EventsListTool, zone.String(), rng.From.String(), rng.To.String(), in.Calendar)
+	if e := checkKeyword(in.Keyword); e != nil {
+		return EventsListResult{}, e
+	}
+	q := domain.QueryHash(EventsListTool, zone.String(), rng.From.String(), rng.To.String(), in.Calendar, in.Keyword)
 	result := EventsListResult{Range: EventsRange{From: rng.From.String(), To: rng.To.String(), Zone: zone.String()}, Events: []domain.Event{}}
 
 	// A resume narrows --after to the date of the cursor's key, never before the window.
@@ -182,9 +201,18 @@ func (c *Events) List(ctx context.Context, in EventsListInput) (EventsListResult
 	// more than `size` rows lie beyond it and the last row read starts later than
 	// the size-th, because the Backend's order is by start, so no unread row can
 	// then sort among them. Or until the Backend has no more, or the budget is spent.
-	rows, exhausted, err := readEvents(ctx, sess, backend.EventsQuery{
-		Zone: zone.String(), After: fetchFrom, Before: rng.To.String(), CalendarID: calendarID, Limit: max(size, eventsReadRows),
-	}, size, after, EventsCallBudget-1)
+	// A keyword search is another command of the Backend: it keeps no order by start
+	// and no pages, so every match of the window is read at once (Limit 0) and the
+	// Server puts them in its own order.
+	read := backend.EventsQuery{Zone: zone.String(), After: fetchFrom, Before: rng.To.String(), CalendarID: calendarID, Keyword: in.Keyword}
+	var rows eventRows
+	var exhausted bool
+	if in.Keyword != "" {
+		rows, exhausted, err = readAllEvents(ctx, sess, read)
+	} else {
+		read.Limit = max(size, eventsReadRows)
+		rows, exhausted, err = readEvents(ctx, sess, read, size, after, EventsCallBudget-1)
+	}
 	if err != nil {
 		return EventsListResult{}, toDomain(err)
 	}
@@ -215,6 +243,84 @@ func (c *Events) List(ctx context.Context, in EventsListInput) (EventsListResult
 	return result, nil
 }
 
+// checkKeyword refuses a keyword the Backend would read as no filter (blank), one
+// too long, and text that is not a plain string.
+func checkKeyword(k string) *domain.Error {
+	switch {
+	case k == "":
+		return nil
+	case strings.TrimSpace(k) == "":
+		return refuse("keyword", domain.ReasonInvalidInput, "the keyword is blank; leave it out to list every Event")
+	case len(k) > MaxKeywordBytes || !utf8.ValidString(k) || strings.ContainsFunc(k, unicode.IsControl):
+		return refuse("keyword", domain.ReasonInvalidInput, "the keyword must be text of at most 200 bytes without control characters")
+	}
+	return nil
+}
+
+// EventGetInput is the input of event_get: an Event reference as events_list
+// returns it, the Calendar the Event is in (a Calendar reference; without one the
+// configured default_calendar) and the zone to read the times in.
+type EventGetInput struct {
+	Ref      string `json:"ref"`
+	Calendar string `json:"calendar,omitempty"`
+	Zone     string `json:"zone,omitempty"`
+}
+
+// EventResult is the result of event_get.
+type EventResult struct {
+	Event domain.Event `json:"event"`
+}
+
+// EventGetBudget is the most Backend invocations of an event_get call: one
+// listing of the Calendars and one read of the Event.
+const EventGetBudget = 2
+
+// Get is event_get. The reference is decoded strictly before anything is asked of
+// the Backend; the Calendar is resolved by the one rule; and the Event is read from
+// that Calendar by its ID, never searched for. An Event the Calendar does not hold
+// is not_found.
+func (c *Events) Get(ctx context.Context, in EventGetInput) (EventResult, *domain.Error) {
+	ref, e := domain.DecodeEventRef("ref", in.Ref)
+	if e != nil {
+		return EventResult{}, e
+	}
+	if _, _, e := selectCalendar(in.Calendar, c.DefaultCalendar); e != nil {
+		return EventResult{}, e
+	}
+	zoneName := in.Zone
+	if zoneName == "" {
+		zoneName = c.DefaultZone
+	}
+	zone, e := domain.LoadZone("zone", zoneName)
+	if e != nil {
+		return EventResult{}, e
+	}
+	sess, err := c.Backend.Begin(ctx, backend.CallSpec{Tool: EventGetTool, Budget: EventGetBudget, Deadline: c.Deadline})
+	if err != nil {
+		return EventResult{}, toDomain(err)
+	}
+	defer sess.Close()
+	listed, err := sess.Calendars(ctx)
+	if err != nil {
+		return EventResult{}, toDomain(err)
+	}
+	cals := make([]domain.Calendar, len(listed))
+	names := make(map[string]string, len(listed))
+	for i, l := range listed {
+		cals[i] = calendarOf(l)
+		names[l.ID] = l.Name
+	}
+	cal, e := resolveSelected(in.Calendar, c.DefaultCalendar, cals)
+	if e != nil {
+		return EventResult{}, e
+	}
+	b, err := sess.Event(ctx, backend.EventQuery{CalendarID: cal.ID, ID: ref.ID, Key: ref.Key, Zone: zone.String()})
+	if err != nil {
+		return EventResult{}, toDomain(err)
+	}
+	return EventResult{Event: eventOf(b, zone.String(), names)}, nil
+}
+
 // eventRows are the rows read from the Backend, in its order.
 type eventRows []backend.Event
 
@@ -239,6 +345,24 @@ func (r eventRows) beyond(after *domain.EventPosition) []backend.Event {
 // settled reports whether the first `size` of the rows beyond the cursor are final.
 func (r eventRows) settled(beyond []backend.Event, size int) bool {
 	return len(r) > 0 && len(beyond) > size && r.last().At.After(beyond[size-1].At)
+}
+
+// readAllEvents reads every row of a query in one invocation, in whatever order the
+// Backend has them. A row twice is a contract failure, as in readEvents.
+func readAllEvents(ctx context.Context, sess backend.Session, q backend.EventsQuery) (eventRows, bool, error) {
+	q.Limit, q.Page = 0, 0
+	pg, err := sess.Events(ctx, q)
+	if err != nil {
+		return nil, false, err
+	}
+	seen := map[string]bool{}
+	for _, e := range pg.Events {
+		if seen[e.Ref] || pg.HasMore {
+			return nil, false, &backend.Failure{Code: string(domain.CodeBackendContract), Message: "the Backend's Event search was not the whole answer the Server relies on"}
+		}
+		seen[e.Ref] = true
+	}
+	return eventRows(pg.Events), true, nil
 }
 
 // readEvents reads Backend pages until the rows are settled or the Backend has no more

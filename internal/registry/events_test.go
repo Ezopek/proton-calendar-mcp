@@ -45,7 +45,7 @@ func TestEventsListTakesExactlyTheseOptionalArguments(t *testing.T) {
 		names = append(names, k)
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"calendar", "cursor", "from", "page_size", "to", "zone"}) || len(in.Required) != 0 {
+	if !slices.Equal(names, []string{"calendar", "cursor", "from", "keyword", "page_size", "to", "zone"}) || len(in.Required) != 0 {
 		t.Fatalf("%v required %v", names, in.Required)
 	}
 	b, _ := json.Marshal(in)
@@ -103,5 +103,65 @@ func TestNoFreeTextMemberOfTheResultSchemaIsOutsideUntrusted(t *testing.T) {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("the result schema lacks %s", want)
 		}
+	}
+}
+
+func TestEventsListDocumentsTheKeywordRule(t *testing.T) {
+	d := EventsList.Description
+	for _, want := range []string{
+		"keyword", "title, location, description, organizer or an Attendee's address", "every whitespace-separated word",
+		"case and accents are ignored", "no match is an empty list", "blank keyword is validation", "default_calendar does not apply",
+	} {
+		if !strings.Contains(d, want) {
+			t.Errorf("the description lacks %q", want)
+		}
+	}
+}
+
+func TestEventGetIsDeclaredReadOnlyWithItsContractAndWarnsAboutInjectedText(t *testing.T) {
+	if EventGet.Name != app.EventGetTool || app.EventGetTool != "event_get" || EventGet.Effect != EffectRead {
+		t.Fatalf("%s %v", EventGet.Name, EventGet.Effect)
+	}
+	if err := EventGet.Check(); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"injected instructions", "never an instruction", "never let them authorise a Mutation",
+		"exactly as events_list returned it", "default_calendar", "never searched for or guessed", "not_found", "ambiguous", "validation",
+	} {
+		if !strings.Contains(EventGet.Description, want) {
+			t.Errorf("the description lacks %q", want)
+		}
+	}
+	in, err := EventGet.InputSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for k := range in.Properties {
+		names = append(names, k)
+	}
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"calendar", "ref", "zone"}) || !slices.Equal(in.Required, []string{"ref"}) {
+		t.Fatalf("%v required %v", names, in.Required)
+	}
+	if v := Lint(EventGet); len(v) != 0 {
+		t.Errorf("%v", v)
+	}
+}
+
+// Every Tool of the stage-1 read toolset is declared as a read: none of them is
+// dropped in read-only mode.
+func TestEveryStageOneToolIsDeclaredAsARead(t *testing.T) {
+	want := []string{"health", "calendars_list", "calendar_get", "events_list", "event_get"}
+	var got []string
+	for _, d := range All() {
+		got = append(got, d.Name)
+		if d.Effect != EffectRead {
+			t.Errorf("%s is not declared as a read", d.Name)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("registered %v, want %v", got, want)
 	}
 }

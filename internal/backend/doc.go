@@ -5,7 +5,7 @@
 // its error code as a string; the application maps it onto the domain error.
 //
 // The typed commands so far: the authenticated read behind `health`, the
-// Calendar reads and the Event listing. Later work that
+// Calendar reads, the Event listing and the read of one Event. Later work that
 // reads and writes more Events adds theirs here.
 package backend
 
@@ -43,6 +43,10 @@ type Session interface {
 	Calendar(ctx context.Context, id string) (Calendar, error)
 	// Events reads one page of the Event listing. It is one Backend invocation.
 	Events(ctx context.Context, q EventsQuery) (EventsPage, error)
+	// Event reads one Event, or one Occurrence of a Series, from the Calendar
+	// named in the query. An Event the Calendar does not hold is a *Failure with
+	// the code not_found. It is one Backend invocation.
+	Event(ctx context.Context, q EventQuery) (Event, error)
 	Close()
 }
 

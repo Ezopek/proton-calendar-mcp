@@ -50,12 +50,12 @@ type Adapter struct {
 
 // authReadCommand is the cheap authenticated read behind health: the smallest
 // listing that needs a signed-in session. Besides it the Adapter runs the two
-// Calendar reads (calendars.go), the Event listing (events.go) and nothing else yet.
+// Calendar reads (calendars.go), the Event listing and the read of one Event (events.go) and nothing else yet.
 var authReadCommand = []string{"calendar", "settings", "calendars", "list"}
 
 // New builds the Adapter. It starts nothing.
 func New(c Config) *Adapter {
-	reads := map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true}
+	reads := map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true, "calendar events get": true}
 	return &Adapter{
 		profile: c.Profile, configPath: c.ConfigPath, zone: c.Zone, loginCommand: c.LoginCommand,
 		host: &runner.Host{

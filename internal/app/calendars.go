@@ -33,9 +33,9 @@ type CalendarsListResult struct {
 }
 
 // CalendarGetInput is the input of calendar_get: a Calendar reference, an ID or
-// a name.
+// a name. Without one the configured default Calendar is read.
 type CalendarGetInput struct {
-	Calendar string `json:"calendar"`
+	Calendar string `json:"calendar,omitempty"`
 }
 
 // CalendarResult is the result of calendar_get.
@@ -48,6 +48,9 @@ type Calendars struct {
 	// Deadline is the Tool deadline of a call.
 	Deadline time.Duration
 	Backend  backend.Port
+	// DefaultCalendar is the configured default_calendar, a Calendar reference,
+	// or "".
+	DefaultCalendar string
 }
 
 // List is calendars_list: one listing, then one read by ID per Calendar for its
@@ -78,10 +81,10 @@ func (c *Calendars) List(ctx context.Context, _ CalendarsListInput) (CalendarsLi
 	return CalendarsListResult{Calendars: out}, nil
 }
 
-// Get is calendar_get: the reference is resolved by the one rule, then the
-// resolved ID is read.
+// Get is calendar_get: the reference (the call's, else the configured default)
+// is resolved by the one rule, then the resolved ID is read.
 func (c *Calendars) Get(ctx context.Context, in CalendarGetInput) (CalendarResult, *domain.Error) {
-	if e := requireReference(in.Calendar); e != nil {
+	if _, _, e := selectCalendar(in.Calendar, c.DefaultCalendar); e != nil {
 		return CalendarResult{}, e
 	}
 	sess, err := c.Backend.Begin(ctx, backend.CallSpec{Tool: CalendarGetTool, Budget: 2, Deadline: c.Deadline})
@@ -89,7 +92,7 @@ func (c *Calendars) Get(ctx context.Context, in CalendarGetInput) (CalendarResul
 		return CalendarResult{}, toDomain(err)
 	}
 	defer sess.Close()
-	found, e := ResolveCalendar(ctx, sess, in.Calendar)
+	found, e := ResolveSelectedCalendar(ctx, sess, in.Calendar, c.DefaultCalendar)
 	if e != nil {
 		return CalendarResult{}, e
 	}
@@ -118,6 +121,57 @@ func ResolveCalendar(ctx context.Context, sess backend.Session, ref string) (dom
 		cals[i] = calendarOf(l)
 	}
 	return resolveCalendar(ref, cals)
+}
+
+// selectCalendar is the Calendar reference a call acts on: the one it names, which
+// overrides the configured default, else the default. fromDefault says which. With
+// neither it is validation on `calendar`.
+func selectCalendar(given, configured string) (ref string, fromDefault bool, e *domain.Error) {
+	switch {
+	case given != "":
+		return given, false, nil
+	case configured != "":
+		return configured, true, nil
+	}
+	err := refuse("calendar", domain.ReasonRequired, "no Calendar was named and default_calendar is not configured; pass calendar or set default_calendar")
+	return "", false, err
+}
+
+// ResolveSelectedCalendar resolves the Calendar a call acts on: the reference it
+// names, else the configured default (see selectCalendar), by the one rule of
+// ResolveCalendar, over a listing read in the call's session.
+func ResolveSelectedCalendar(ctx context.Context, sess backend.Session, given, configured string) (domain.Calendar, *domain.Error) {
+	if _, _, e := selectCalendar(given, configured); e != nil {
+		return domain.Calendar{}, e
+	}
+	listed, err := sess.Calendars(ctx)
+	if err != nil {
+		return domain.Calendar{}, toDomain(err)
+	}
+	cals := make([]domain.Calendar, len(listed))
+	for i, l := range listed {
+		cals[i] = calendarOf(l)
+	}
+	return resolveSelected(given, configured, cals)
+}
+
+// resolveSelected is ResolveSelectedCalendar over a listing. An unknown or
+// ambiguous default is reported as such, naming the key and never its value.
+func resolveSelected(given, configured string, cals []domain.Calendar) (domain.Calendar, *domain.Error) {
+	ref, fromDefault, e := selectCalendar(given, configured)
+	if e != nil {
+		return domain.Calendar{}, e
+	}
+	found, e := resolveCalendar(ref, cals)
+	if e != nil && fromDefault {
+		switch e.Code {
+		case domain.CodeNotFound:
+			e.Message = "default_calendar names no Calendar of the account; pass calendar, or correct default_calendar"
+		case domain.CodeAmbiguous:
+			e.Message = "several Calendars have the name given as default_calendar; use the ID of one of the candidates as default_calendar"
+		}
+	}
+	return found, e
 }
 
 func requireReference(ref string) *domain.Error {

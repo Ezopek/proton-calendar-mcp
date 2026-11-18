@@ -70,6 +70,10 @@ func (s *calSession) Events(context.Context, backend.EventsQuery) (backend.Event
 	return backend.EventsPage{}, nil // the Event listing is evPort's (events_test.go)
 }
 
+func (s *calSession) Event(context.Context, backend.EventQuery) (backend.Event, error) {
+	return backend.Event{}, nil // the single-Event read is evPort's (events_test.go)
+}
+
 func (s *calSession) Close() { s.p.closed++ }
 
 func sp(s string) *string { return &s }
@@ -308,11 +312,11 @@ func TestCalendarGetRefusesWithNoReadWhenNothingOrSeveralMatch(t *testing.T) {
 	}
 }
 
-func TestCalendarGetRefusesAnEmptyReferenceBeforeAnyBackendCall(t *testing.T) {
+func TestCalendarGetWithNoReferenceAndNoDefaultIsRefusedBeforeAnyBackendCall(t *testing.T) {
 	p := &calPort{account: fourKinds()}
 	_, e := newCalendars(p).Get(context.Background(), CalendarGetInput{})
 	d, _ := e.Details.(domain.ValidationDetails)
-	if e == nil || e.Code != domain.CodeValidation || d.Field != "calendar" || d.Reason != domain.ReasonInvalidInput {
+	if e == nil || e.Code != domain.CodeValidation || d.Field != "calendar" || d.Reason != domain.ReasonRequired {
 		t.Fatalf("%+v", e)
 	}
 	if len(p.begins) != 0 {
@@ -354,5 +358,65 @@ func TestCalendarsListOfMoreCalendarsThanTheBudgetHoldsIsRefusedNotShortened(t *
 	p.gets = nil
 	if res, e = newCalendars(p).List(context.Background(), CalendarsListInput{}); e != nil || len(res.Calendars) != MaxCalendars || len(p.gets) != MaxCalendars {
 		t.Fatalf("%d %+v", len(res.Calendars), e)
+	}
+}
+
+func TestCalendarGetUsesTheConfiguredDefaultAndAnExplicitCalendarOverridesIt(t *testing.T) {
+	p := &calPort{account: fourKinds()}
+	c := newCalendars(p)
+	c.DefaultCalendar = "Home"
+	res, e := c.Get(context.Background(), CalendarGetInput{})
+	if e != nil || res.Calendar.ID != "id-home" {
+		t.Fatalf("the default: %+v %+v", res, e)
+	}
+	res, e = c.Get(context.Background(), CalendarGetInput{Calendar: "Feed"})
+	if e != nil || res.Calendar.ID != "id-feed" {
+		t.Fatalf("the alternate: %+v %+v", res, e)
+	}
+	if !slices.Equal(p.gets, []string{"id-home", "id-feed"}) {
+		t.Errorf("reads %v", p.gets)
+	}
+	// the default may be an ID as well as a name
+	c.DefaultCalendar = "id-hol"
+	if res, e = c.Get(context.Background(), CalendarGetInput{}); e != nil || res.Calendar.ID != "id-hol" {
+		t.Fatalf("%+v %+v", res, e)
+	}
+}
+
+func TestCalendarGetFailsHonestlyOnAnUnknownOrAmbiguousDefaultAndNeverRepeatsIt(t *testing.T) {
+	for _, tc := range []struct {
+		name, def string
+		code      domain.ErrorCode
+		message   string
+	}{
+		{"unknown", "Secret Plans", domain.CodeNotFound, "default_calendar names no Calendar"},
+		{"ambiguous", "Team", domain.CodeAmbiguous, "several Calendars have the name given as default_calendar"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := &calPort{account: fourKinds()}
+			c := newCalendars(p)
+			c.DefaultCalendar = tc.def
+			_, e := c.Get(context.Background(), CalendarGetInput{})
+			if e == nil || e.Code != tc.code || !strings.Contains(e.Message, tc.message) || strings.Contains(e.Message, tc.def) {
+				t.Fatalf("%+v", e)
+			}
+			if len(p.gets) != 0 {
+				t.Errorf("reads %v", p.gets)
+			}
+			// an explicit Calendar that resolves is not affected by a bad default
+			if res, e := c.Get(context.Background(), CalendarGetInput{Calendar: "Home"}); e != nil || res.Calendar.ID != "id-home" {
+				t.Fatalf("%+v %+v", res, e)
+			}
+		})
+	}
+}
+
+func TestAnExplicitUnknownCalendarIsNotReplacedByTheDefault(t *testing.T) {
+	p := &calPort{account: fourKinds()}
+	c := newCalendars(p)
+	c.DefaultCalendar = "Home"
+	_, e := c.Get(context.Background(), CalendarGetInput{Calendar: "Nope"})
+	if e == nil || e.Code != domain.CodeNotFound || strings.Contains(e.Message, "default_calendar") {
+		t.Fatalf("%+v", e)
 	}
 }

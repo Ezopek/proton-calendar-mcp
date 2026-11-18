@@ -23,9 +23,11 @@ var CalendarsList = Descriptor{
 // CalendarGet is the declaration of calendar_get.
 var CalendarGet = Descriptor{
 	Name: app.CalendarGetTool,
-	Description: "Get one Calendar, with its Calendar defaults, by Calendar reference. The reference is the Calendar's ID, or else its " +
-		"exact name (case-sensitive). A name that several Calendars share returns ambiguous with the candidates, whose IDs the caller " +
-		"can use instead; a reference that matches no ID and no name returns not_found. " + untrustedCalendarText,
+	Description: "Get one Calendar, with its Calendar defaults, by Calendar reference (calendar). The reference is the Calendar's ID, or " +
+		"else its exact name (case-sensitive). Without calendar the Calendar configured as default_calendar is used; a call that names " +
+		"none when none is configured is validation (field calendar, reason required). A name that several Calendars share returns " +
+		"ambiguous with the candidates, whose IDs the caller can use instead; a reference that matches no ID and no name returns " +
+		"not_found. " + untrustedCalendarText,
 	Effect: EffectRead,
 	Input:  app.CalendarGetInput{},
 	Output: app.CalendarResult{},

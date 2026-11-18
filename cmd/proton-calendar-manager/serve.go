@@ -210,17 +210,18 @@ func newServing(args []string, stderr io.Writer, d serveDeps) (*serving, int) {
 	server, reg := mcp.NewServing(serverName, version, p.state.Refusal)
 	reg.SetRecoveryCommand(p.backend.LoginCommand)
 	reg.SetAllowWrites(p.cfg.Mode == config.ReadWrite)
-	calendars := &app.Calendars{Deadline: deadline, Backend: adapter}
+	calendars := &app.Calendars{Deadline: deadline, Backend: adapter, DefaultCalendar: p.cfg.DefaultCalendar}
 	now := d.now
 	if now == nil {
 		now = time.Now
 	}
-	events := &app.Events{Deadline: deadline, Backend: adapter, DefaultZone: p.cfg.DefaultZone, Now: now}
+	events := &app.Events{Deadline: deadline, Backend: adapter, DefaultZone: p.cfg.DefaultZone, Now: now, DefaultCalendar: p.cfg.DefaultCalendar}
 	if err := mcp.RegisterAll(reg, map[string]mcp.Handler{
 		mcp.HealthTool:        mcp.Bind(health.Run),
 		app.CalendarsListTool: mcp.Bind(calendars.List),
 		app.CalendarGetTool:   mcp.Bind(calendars.Get),
 		app.EventsListTool:    mcp.Bind(events.List),
+		app.EventGetTool:      mcp.Bind(events.Get),
 	}); err != nil {
 		_, _ = fmt.Fprintln(stderr, "serve: the Tools could not be registered")
 		return nil, exitFailure

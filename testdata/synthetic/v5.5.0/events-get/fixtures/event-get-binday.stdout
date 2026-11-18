@@ -1,0 +1,16 @@
+{
+  "id": "fPlvMhfV-WDaOFTdrGFFzokd-DwHgCgVwIRBKVmwZ27xToxawYTRngPEWwjRYOa2P_nxrx3ZXcDbMpOFmcB3xg==",
+  "calendar_id": "9Fim1H3WPL1JBHSqtTlr2Ecx9z2JJqHVVBvamFcErLmVTU75zeb6h3GuuVv6KTKLtKyRElR1kW-Xn170ugRHrg==",
+  "title": "Synthetic Bin day",
+  "start": "2026-11-12T00:00:00+01:00",
+  "end": "2026-11-13T00:00:00+01:00",
+  "all_day": true,
+  "uid": "6fhexEYKTG__HfFCcGuwDPDkE9aH@example.test",
+  "rrule": "FREQ=WEEKLY",
+  "occurrence": "2026-11-12",
+  "occurrence_number": 2,
+  "reminders": [],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

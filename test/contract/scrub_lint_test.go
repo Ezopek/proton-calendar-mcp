@@ -28,7 +28,7 @@ func TestCommittedFixturesAreScrubbed(t *testing.T) {
 	if _, sets, _ := fixturerecord.LintTree("../../tools/fixturerecord/testdata"); sets == 0 {
 		t.Fatal("the lint found no fixture set in the synthetic sample: it is not looking at anything")
 	}
-	if _, sets, _ := fixturerecord.LintTree("../../testdata/synthetic"); sets != 7 {
-		t.Fatalf("the lint found %d synthetic set(s), want 7", sets)
+	if _, sets, _ := fixturerecord.LintTree("../../testdata/synthetic"); sets != 8 {
+		t.Fatalf("the lint found %d synthetic set(s), want 8", sets)
 	}
 }
