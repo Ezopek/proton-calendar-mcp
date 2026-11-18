@@ -1,0 +1,36 @@
+# Architecture
+
+This page records the adopted design in one page. It describes what the repository is meant to be; [README.md](README.md) says what works today.
+
+## Shape
+
+One Go MCP server, `proton-calendar-manager`, speaking MCP over stdio. A later, thin Hermes Agent package will live in this repository as well and will only configure and start that same Server; it will not reimplement any Calendar logic. There is one place that decides what a Tool does.
+
+## Backend
+
+The Server does not speak Proton's protocols. It runs the official `proton-cli` (`roman-16/proton-cli`, version 5.2 or later) as a child process and reads its JSON output. `backend.lock.json` pins one release and its checksums; the Server checks the installed Backend against the lock at every start and refuses to use any other build. A fork of `proton-cli` is acceptable only for a patch that is shown to be missing upstream; there is none today. Moving the pin is a reviewed change ([docs/backend.md](docs/backend.md)).
+
+Layers, from the outside in, each importing only inward (enforced by `test/layering`): `cmd` (commands, configuration, state directory) and `internal/mcp` (the MCP wrapper and its redacting transport) over `internal/registry` (the one declaration of each Tool) and `internal/app` (the use cases), over `internal/domain` (Calendars, Events, references, errors) and the `internal/backend` port, whose one implementation is `internal/backend/protoncli`, which starts the Backend through `internal/runner`.
+
+## Mode
+
+`mode` in the configuration is `read-only` (the default) or `read-write`. There is no preview, confirmation or approval step in either mode. In `read-only` no Tool that changes anything is registered, and the runner refuses every Backend command that is not a read before it starts the Backend; a second check, not a convention. `read-write` is where the write Tools will be served. Stage 1 has none, so both modes serve the same five read Tools today.
+
+## Calendars
+
+A Tool that acts on a Calendar takes an explicit `calendar` argument (an ID, or else an exact name). When the call names none, the configured `default_calendar` is used. The explicit argument always wins and is never replaced by the default; with neither, a Tool answers `validation` rather than choosing a Calendar. `events_list` is the one Tool that can span all Calendars, and only when no default is set. Details: [docs/configuration.md](docs/configuration.md).
+
+## Sessions and secrets
+
+`login` and `logout` are the operator's own commands, run in a terminal, and nothing a Tool does can start them. The Backend asks for credentials itself; this program never reads, keeps or prints them. Each profile has its own Backend home under the Server's state directory, guarded by a lock so that concurrent refreshes cannot invalidate the session. Everything the Server prints passes through one redactor.
+
+## Testing
+
+Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`testdata/`); CI runs them on Linux and Windows. Anything that touches a real Proton account uses only the development profile `calendar-dev`, never a personal account, and is opt-in (`test/live`).
+
+## Deferred
+
+- Writes (create, update, delete, respond) are stage 2; they arrive with the write Tools in `read-write` mode.
+- Moving an Event to another Calendar is deferred.
+- Reminders for all-day Events, which would need a clock time, are deferred.
+- The Hermes Agent package, releases and Windows live use are not part of stage 1.
