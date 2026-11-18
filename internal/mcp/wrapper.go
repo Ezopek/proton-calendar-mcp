@@ -82,11 +82,17 @@ type Handler func(ctx context.Context, input any) Outcome
 // Registrar is the one registration wrapper: every Tool reaches the server
 // through Register, which uses the SDK's low-level Server.AddTool.
 type Registrar struct {
-	server   *sdk.Server
-	names    map[string]bool
-	gate     func() *domain.Error
-	recovery string
+	server      *sdk.Server
+	names       map[string]bool
+	gate        func() *domain.Error
+	recovery    string
+	allowWrites bool
 }
+
+// SetAllowWrites turns read-write mode on or off. Off, the default, is
+// read-only mode: Register serves no Tool whose Descriptor says it mutates.
+// Set it before the Tools are registered.
+func (r *Registrar) SetAllowWrites(on bool) { r.allowWrites = on }
 
 // SetRecoveryCommand tells the wrapper the one command the Server itself computed
 // for the Operator to run to sign in. An authentication error that names
@@ -112,7 +118,8 @@ func NewRegistrar(s *sdk.Server) *Registrar { return &Registrar{server: s, names
 // runs h on the decoded input and answers every outcome, including a failure
 // to validate, as an envelope with isError: the handler it gives the SDK never
 // returns a Go error, so nothing becomes a protocol error. Nothing is
-// registered if any check fails.
+// registered if any check fails. In read-only mode a Tool that mutates is
+// checked and then left out: it is not listed and a call to it is an unknown tool.
 func (r *Registrar) Register(d registry.Descriptor, h Handler) (err error) {
 	if h == nil {
 		return fmt.Errorf("tool %s has no handler", d.Name)
@@ -122,6 +129,9 @@ func (r *Registrar) Register(d registry.Descriptor, h Handler) (err error) {
 	}
 	if err := d.Check(); err != nil {
 		return err
+	}
+	if d.Effect == registry.EffectMutating && !r.allowWrites {
+		return nil
 	}
 	in, err := d.InputSchema()
 	if err != nil {
@@ -176,7 +186,10 @@ func (r *Registrar) Register(d registry.Descriptor, h Handler) (err error) {
 			err = fmt.Errorf("the SDK refused tool %s: %v", d.Name, p)
 		}
 	}()
-	r.server.AddTool(&sdk.Tool{Name: d.Name, Description: d.Description, InputSchema: in, OutputSchema: out}, call)
+	r.server.AddTool(&sdk.Tool{
+		Name: d.Name, Description: d.Description, InputSchema: in, OutputSchema: out,
+		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: d.Effect == registry.EffectRead},
+	}, call)
 	r.names[d.Name] = true
 	return nil
 }

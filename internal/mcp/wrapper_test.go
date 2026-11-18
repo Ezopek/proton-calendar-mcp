@@ -39,7 +39,7 @@ type otherResult struct {
 }
 
 func descriptor() registry.Descriptor {
-	return registry.Descriptor{Name: "events_list", Description: "List events.", Input: listInput{}, Output: listResult{}}
+	return registry.Descriptor{Name: "events_list", Description: "List events.", Effect: registry.EffectRead, Input: listInput{}, Output: listResult{}}
 }
 
 func ctxT(t *testing.T) context.Context {
@@ -263,7 +263,7 @@ func TestANumberTheFieldCannotHoldIsStillAValidationError(t *testing.T) {
 		N int8 `json:"n"`
 	}
 	cs := session(t, func(r *Registrar) {
-		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Input: small{}}, never(t)))
+		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Effect: registry.EffectRead, Input: small{}}, never(t)))
 	})
 	for raw, reason := range map[string]string{
 		`300`:                  "invalid_input", // above the derived maximum of 127
@@ -448,7 +448,7 @@ func TestAToolWithoutAResultTypeReturnsOKAlone(t *testing.T) {
 func TestAToolWithNoInputsTakesAnEmptyObject(t *testing.T) {
 	type none struct{}
 	cs := session(t, func(r *Registrar) {
-		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Input: none{}, Output: listResult{}},
+		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Effect: registry.EffectRead, Input: none{}, Output: listResult{}},
 			func(context.Context, any) Outcome { return OK(listResult{Count: 1}) }))
 	})
 	if res := call(t, cs, map[string]any{}); res.IsError {
@@ -760,7 +760,7 @@ type titled struct {
 func TestResultsAreNotRedacted(t *testing.T) {
 	want := "bearer " + sAccess
 	cs := session(t, func(r *Registrar) {
-		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Input: listInput{}, Output: titled{}},
+		must(t, r.Register(registry.Descriptor{Name: "events_list", Description: "d", Effect: registry.EffectRead, Input: listInput{}, Output: titled{}},
 			func(context.Context, any) Outcome { return OK(titled{Title: want}) }))
 	})
 	res := call(t, cs, map[string]any{"calendar": "c"})

@@ -15,6 +15,7 @@ var CalendarsList = Descriptor{
 		"colour, name, description, owner and access level (the last two for a shared Calendar, otherwise null) and its Calendar " +
 		"defaults: default duration, default reminders for timed and all-day Events, and whether Events show the Operator as busy. " +
 		"An account with no Calendars returns an empty list. The ID is what every other Tool takes as a Calendar reference. " + untrustedCalendarText,
+	Effect: EffectRead,
 	Input:  app.CalendarsListInput{},
 	Output: app.CalendarsListResult{},
 }
@@ -25,6 +26,7 @@ var CalendarGet = Descriptor{
 	Description: "Get one Calendar, with its Calendar defaults, by Calendar reference. The reference is the Calendar's ID, or else its " +
 		"exact name (case-sensitive). A name that several Calendars share returns ambiguous with the candidates, whose IDs the caller " +
 		"can use instead; a reference that matches no ID and no name returns not_found. " + untrustedCalendarText,
+	Effect: EffectRead,
 	Input:  app.CalendarGetInput{},
 	Output: app.CalendarResult{},
 }

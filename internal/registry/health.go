@@ -22,6 +22,7 @@ var Health = Descriptor{
 		"and whether the checksum matches, any gate override with its expiry, the Profile and whether its Backend session " +
 		"is usable (one authenticated read), the audit state, the mode (read-only or read-write) " +
 		"and the active Release phase. An expired session is reported here, not as an error.",
+	Effect: EffectRead,
 	Input:  app.HealthInput{},
 	Output: app.HealthReport{},
 }

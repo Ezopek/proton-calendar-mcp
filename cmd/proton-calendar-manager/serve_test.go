@@ -75,14 +75,14 @@ func helperServe() int {
 	if s == nil {
 		return code
 	}
-	extra := registry.Descriptor{Name: "extra_tool", Description: "A test Tool.", Input: extraIn{}, Output: extraOut{}}
+	extra := registry.Descriptor{Name: "extra_tool", Description: "A test Tool.", Effect: registry.EffectRead, Input: extraIn{}, Output: extraOut{}}
 	if err := s.reg.Register(extra, func(context.Context, any) mcp.Outcome { return mcp.OK(extraOut{N: 7}) }); err != nil {
 		fmt.Fprintln(os.Stderr, "helper:", err)
 		return 70
 	}
 	// a Tool that needs the Backend session, as the Tools will: it checks the
 	// session and answers with the authentication error when it is not usable
-	needs := registry.Descriptor{Name: "needs_session", Description: "A test Tool that needs the Backend session.", Input: extraIn{}, Output: extraOut{}}
+	needs := registry.Descriptor{Name: "needs_session", Description: "A test Tool that needs the Backend session.", Effect: registry.EffectRead, Input: extraIn{}, Output: extraOut{}}
 	if err := s.reg.Register(needs, func(ctx context.Context, _ any) mcp.Outcome {
 		sess, err := s.adapter.Begin(ctx, backend.CallSpec{Tool: "needs_session", Budget: 1, Deadline: 20 * time.Second})
 		if err != nil {

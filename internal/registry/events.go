@@ -23,6 +23,7 @@ var EventsList = Descriptor{
 		"the next page: a cursor is valid only for the query that issued it. A page can hold fewer rows than page_size and still carry a " +
 		"next_cursor when the call's Backend budget (8 reads) ran out; ask again with the cursor. If it cannot advance, the call is " +
 		"validation with details.reason page_budget; ask for a larger page_size or a narrower range. " + untrustedEventText,
+	Effect: EffectRead,
 	Input:  app.EventsListInput{},
 	Output: app.EventsListResult{},
 }
