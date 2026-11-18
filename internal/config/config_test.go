@@ -268,14 +268,14 @@ func TestRemovedKeysAreRefusedAndNamed(t *testing.T) {
 	for key, line := range removed {
 		t.Run("file/"+key, func(t *testing.T) {
 			msg := refused(t, minimal+line+"\n", env{})
-			if !strings.Contains(msg, `"`+key+`"`) && !strings.Contains(msg, `"policies"`) || !strings.Contains(msg, "no longer supported") {
+			if !strings.Contains(msg, `"`+key+`"`) || !strings.Contains(msg, "no longer supported") {
 				t.Fatalf("the refusal does not name %q as no longer supported: %s", key, msg)
 			}
 		})
 		t.Run("opt-in/"+key, func(t *testing.T) {
 			msg := refused(t, minimal+"allow_env_overrides = [\""+key+"\"]\n", env{})
-			if !strings.Contains(msg, `"allow_env_overrides"`) || !strings.Contains(msg, "no longer supported") {
-				t.Fatalf("the refusal does not say the entry is no longer supported: %s", msg)
+			if !strings.Contains(msg, `"allow_env_overrides"`) || !strings.Contains(msg, key) || !strings.Contains(msg, "no longer supported") {
+				t.Fatalf("the refusal does not name %q as no longer supported: %s", key, msg)
 			}
 		})
 		if key == "policies" {

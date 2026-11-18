@@ -201,6 +201,16 @@ func fileKeys(raw map[string]any, vals map[string]any, src map[string]string, fa
 	add := func(key, msg string) { fail.Problems = append(fail.Problems, Problem{Key: key, Message: msg}) }
 	for _, key := range sortedKeys(raw) {
 		v := raw[key]
+		if key == "policies" {
+			// name each removed policies.<class> the file sets, not only the table
+			table, _ := v.(map[string]any)
+			for _, class := range sortedKeys(table) {
+				add("policies."+class, removedMessage)
+			}
+			if len(table) > 0 {
+				continue
+			}
+		}
 		if removedKeys[key] {
 			add(key, removedMessage)
 			continue
@@ -299,7 +309,7 @@ func optInList(vals map[string]any, fail *Error) []string {
 	for i, key := range list {
 		switch {
 		case removedKeys[key]:
-			fail.Problems = append(fail.Problems, Problem{Key: "allow_env_overrides", Message: fmt.Sprintf("entry %d names a key that is %s", i+1, removedMessage)})
+			fail.Problems = append(fail.Problems, Problem{Key: "allow_env_overrides", Message: fmt.Sprintf("entry %d, %s, names a key that is %s", i+1, key, removedMessage)})
 		case !overridable(key):
 			fail.Problems = append(fail.Problems, Problem{Key: "allow_env_overrides", Message: fmt.Sprintf("entry %d is not a key an environment variable may override", i+1)})
 		case seen[key]:
