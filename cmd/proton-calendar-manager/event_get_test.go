@@ -75,7 +75,7 @@ func TestEventGetReadsAnOccurrenceByItsOriginalStartInTheRequestZone(t *testing.
 	f := newFixture(t, fixtureOpts{})
 	f.useSet("events-get")
 	cs := f.connect()
-	// 15:00 in Warsaw is 14:00 UTC; the Series lives in another zone and does not matter
+	// the key is the original start in UTC, which is what the Backend is told; the Series' own zone does not matter
 	isErr, env := callTool(t, cs, "event_get", map[string]any{"ref": ref(standupID, "20261112T140000Z"), "calendar": homeID})
 	if isErr || env["ok"] != true {
 		t.Fatalf("%v", env)
@@ -92,7 +92,7 @@ func TestEventGetReadsAnOccurrenceByItsOriginalStartInTheRequestZone(t *testing.
 	if ev = obj(t, obj(t, env, "result"), "event"); ev["all_day"] != true || ev["start"] != "2026-11-12" || ev["zone"] != nil {
 		t.Fatalf("%v", ev)
 	}
-	want := []string{getArgv(f, homeID+"/"+standupID+"@2026-11-12T15:00"), getArgv(f, homeID+"/"+binDayID+"@2026-11-12")}
+	want := []string{getArgv(f, homeID+"/"+standupID+"@2026-11-12T14:00:00Z"), getArgv(f, homeID+"/"+binDayID+"@2026-11-12")}
 	var got []string
 	for _, a := range f.eventGets() {
 		got = append(got, strings.Join(a, " "))
