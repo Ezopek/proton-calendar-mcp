@@ -238,3 +238,25 @@ func TestEventsListKeywordGoesToTheBackendAndNoMatchIsAnEmptyList(t *testing.T) 
 		t.Fatalf("%v", env)
 	}
 }
+
+func TestDefaultCalendarNarrowsEventsListAndAnExplicitCalendarOverridesIt(t *testing.T) {
+	f := newFixture(t, fixtureOpts{extraConfig: "default_calendar = \"Synthetic Work\"\n"})
+	f.useSet("events-two-calendars") // answers the listing of the Work Calendar, and of all, by their exact argv
+	f.now = mondayMorning
+	cs := f.connect()
+	isErr, env := callTool(t, cs, "events_list", nil)
+	if isErr || env["ok"] != true || len(eventsOf(t, env)) != 3 { // the Work Calendar has three Events
+		t.Fatalf("%v", env)
+	}
+	starts := f.eventStarts()
+	if len(starts) != 1 || !slices.ContainsFunc(starts[0], func(a string) bool { return strings.HasPrefix(a, "--calendar=bN8Cv6") }) {
+		t.Fatalf("%v", starts)
+	}
+	isErr, env = callTool(t, cs, "events_list", map[string]any{"calendar": "Synthetic Home"})
+	if isErr == (env["ok"] == true) {
+		t.Fatalf("%v", env)
+	}
+	if got := f.eventStarts(); len(got) < 2 || !slices.ContainsFunc(got[1], func(a string) bool { return strings.HasPrefix(a, "--calendar=9Fim1H") }) {
+		t.Fatalf("%v", got)
+	}
+}

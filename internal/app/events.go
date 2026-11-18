@@ -86,8 +86,8 @@ type Events struct {
 	// Now is the clock; it decides what "today" is.
 	Now func() time.Time
 	// DefaultCalendar is the configured default_calendar (a Calendar reference),
-	// or "". event_get reads from it when the call names no Calendar; events_list
-	// does not use it: it lists every Calendar unless one is named.
+	// or "". A call that names no Calendar uses it; events_list without one lists
+	// every Calendar.
 	DefaultCalendar string
 }
 
@@ -148,10 +148,15 @@ func (c *Events) List(ctx context.Context, in EventsListInput) (EventsListResult
 			return EventsListResult{}, refuse("page_size", domain.ReasonInvalidInput, "the page size must be between 1 and 200")
 		}
 	}
+	// the Calendar of the listing: the one named, else the configured default, else every Calendar
+	listedCalendar := in.Calendar
+	if listedCalendar == "" {
+		listedCalendar = c.DefaultCalendar
+	}
 	if e := checkKeyword(in.Keyword); e != nil {
 		return EventsListResult{}, e
 	}
-	q := domain.QueryHash(EventsListTool, zone.String(), rng.From.String(), rng.To.String(), in.Calendar, in.Keyword)
+	q := domain.QueryHash(EventsListTool, zone.String(), rng.From.String(), rng.To.String(), listedCalendar, in.Keyword)
 	result := EventsListResult{Range: EventsRange{From: rng.From.String(), To: rng.To.String(), Zone: zone.String()}, Events: []domain.Event{}}
 
 	// A resume narrows --after to the date of the cursor's key, never before the window.
@@ -189,8 +194,8 @@ func (c *Events) List(ctx context.Context, in EventsListInput) (EventsListResult
 		names[l.ID] = l.Name
 	}
 	calendarID := ""
-	if in.Calendar != "" {
-		found, e := resolveCalendar(in.Calendar, cals)
+	if listedCalendar != "" {
+		found, e := resolveSelected(in.Calendar, c.DefaultCalendar, cals)
 		if e != nil {
 			return EventsListResult{}, e
 		}

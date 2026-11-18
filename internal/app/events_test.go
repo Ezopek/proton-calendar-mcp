@@ -836,3 +836,61 @@ func TestAKeywordSearchWhoseBackendRepeatsARowIsAContractFailure(t *testing.T) {
 	_, err := e.List(context.Background(), EventsListInput{Keyword: "t-a"})
 	wantEventsError(t, err, domain.CodeBackendContract, "", "")
 }
+
+func twoCalendarRows() []backend.Event {
+	home, feed := row("h", "2026-11-09T10:00"), row("f", "2026-11-10T10:00")
+	feed.CalendarID = "id-feed"
+	return []backend.Event{home, feed}
+}
+
+func TestEventsListUsesTheDefaultCalendarWhenNoneIsNamedAndAnExplicitOneOverridesIt(t *testing.T) {
+	p := &evPort{rows: twoCalendarRows()}
+	e := newEvents(p, nowMonday)
+	if res := okList(t, e, EventsListInput{}); len(res.Events) != 2 || p.queries[0].CalendarID != "" { // no default: every Calendar
+		t.Fatalf("%v %+v", refsOf(res), p.queries[0])
+	}
+	e.DefaultCalendar = "Feed"
+	res := okList(t, e, EventsListInput{})
+	if !slices.Equal(refsOf(res), []string{R("f")}) || p.queries[1].CalendarID != "id-feed" {
+		t.Fatalf("the default: %v %+v", refsOf(res), p.queries[1])
+	}
+	res = okList(t, e, EventsListInput{Calendar: "Home"})
+	if !slices.Equal(refsOf(res), []string{R("h")}) || p.queries[2].CalendarID != "id-home" {
+		t.Fatalf("the alternate: %v %+v", refsOf(res), p.queries[2])
+	}
+}
+
+func TestEventsListWithAnUnknownOrAmbiguousDefaultFailsHonestlyAndNamesTheKeyOnly(t *testing.T) {
+	for def, code := range map[string]domain.ErrorCode{"Secret Plans": domain.CodeNotFound, "Team": domain.CodeAmbiguous} {
+		p := &evPort{rows: twoCalendarRows()}
+		e := newEvents(p, nowMonday)
+		e.DefaultCalendar = def
+		_, err := e.List(context.Background(), EventsListInput{})
+		if err == nil || err.Code != code || !strings.Contains(err.Message, "default_calendar") || strings.Contains(err.Message, def) || len(p.queries) != 0 {
+			t.Fatalf("%s: %+v", def, err)
+		}
+		// naming a Calendar sidesteps a bad default
+		if res := okList(t, e, EventsListInput{Calendar: "Home"}); len(res.Events) != 1 {
+			t.Fatalf("%+v", res)
+		}
+	}
+}
+
+func TestACursorBelongsToTheCalendarItWasIssuedFor(t *testing.T) {
+	var rows []backend.Event
+	for i := 0; i < 4; i++ {
+		rows = append(rows, rowAt(string(rune('a'+i)), at("2026-11-09T10:00").Add(time.Duration(i)*time.Hour)))
+	}
+	p := &evPort{rows: rows}
+	e := newEvents(p, nowMonday)
+	e.DefaultCalendar = "Home"
+	first := okList(t, e, EventsListInput{PageSize: ipt(2)})
+	if first.NextCursor == nil {
+		t.Fatal("no cursor")
+	}
+	// the same Calendar, named or by default, resumes; another does not
+	okList(t, e, EventsListInput{PageSize: ipt(2), Cursor: *first.NextCursor})
+	okList(t, e, EventsListInput{PageSize: ipt(2), Cursor: *first.NextCursor, Calendar: "Home"})
+	_, err := e.List(context.Background(), EventsListInput{PageSize: ipt(2), Cursor: *first.NextCursor, Calendar: "Feed"})
+	wantEventsError(t, err, domain.CodeValidation, "cursor", domain.ReasonInvalidInput)
+}

@@ -40,10 +40,10 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 |---|---|---|
 | `calendar_get` | the default Calendar | that Calendar |
 | `event_get` | looks for the Event in the default Calendar (the Event reference does not say which Calendar holds the Event: pass the `calendar_id` of the row you got the reference from) | looks in that Calendar |
-| `events_list` | every Calendar; `default_calendar` does not narrow it | that Calendar only |
+| `events_list` | the default Calendar; every Calendar only when `default_calendar` is not set | that Calendar only |
 | `calendars_list`, `health` | take no Calendar | take no Calendar |
 
-When a call names no Calendar and `default_calendar` is not set, a Tool that needs one answers `validation` on `calendar` (reason `required`); it never picks a Calendar. A `default_calendar` that matches no Calendar answers `not_found`, and one that is the name of several Calendars answers `ambiguous` with the candidates; both name the key `default_calendar` and never its value, and both are fixed by correcting the key (an ID is never ambiguous) or by passing `calendar`. An explicit `calendar` that does not resolve is an error of its own and is never replaced by the default.
+While `default_calendar` is set, `events_list` cannot list every Calendar: pass `calendar` once per Calendar instead. When a call names no Calendar and `default_calendar` is not set, `events_list` lists every Calendar, and a Tool that acts on one Calendar answers `validation` on `calendar` (reason `required`); it never picks a Calendar. A `default_calendar` that matches no Calendar answers `not_found`, and one that is the name of several Calendars answers `ambiguous` with the candidates; both name the key `default_calendar` and never its value, and both are fixed by correcting the key (an ID is never ambiguous) or by passing `calendar`. An explicit `calendar` that does not resolve is an error of its own and is never replaced by the default.
 
 **Removed keys.** The earlier design of mutation policies is gone, and so are its keys: `policies` (and `policies.simple`, `.irreversible`, `.bulk`, `.outward`), `allow_loosen_gated_classes`, `write_allowlist`, `global_writes` and `preview_ttl_min`. A file that still has one, an `allow_env_overrides` list that names one, or an environment variable of one (`PROTON_CALENDAR_MANAGER_` plus the key) refuses start with an error that names it as no longer supported. Delete it, and set `mode` if the Server should write.
 
