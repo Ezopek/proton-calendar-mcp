@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Onboarding baseline for agents working in this repository. Read `README.md` first, then this file.
+Onboarding baseline for agents working in this repository. Read `README.md` first, then this file; `ARCHITECTURE.md` records the adopted design.
 
 ## Project state
 
