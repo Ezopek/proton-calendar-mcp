@@ -144,6 +144,8 @@ func failureOf(err error) error {
 			return &port.Failure{Code: string(domain.CodeTimeout), Message: "the Backend did not finish in time", Retryable: true}
 		case runner.FailExit:
 			return &port.Failure{Code: string(domain.CodeBackendError), Message: fmt.Sprintf("the Backend exited with status %d", f.ExitCode)}
+		case runner.FailOutput:
+			return &port.Failure{Code: string(domain.CodeBackendError), Message: fmt.Sprintf("the Backend printed more than the Server reads (%d KiB), or its output did not end: ask for a shorter date range or a more specific keyword", runner.OutputLimit>>10)}
 		}
 	}
 	return &port.Failure{Code: string(domain.CodeBackendError), Message: "the Backend could not be run"}
