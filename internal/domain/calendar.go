@@ -1,5 +1,10 @@
 package domain
 
+import (
+	"regexp"
+	"strconv"
+)
+
 // CalendarKind is the kind of a Calendar: the four the Backend tells apart.
 type CalendarKind string
 
@@ -54,6 +59,33 @@ const (
 type Reminder struct {
 	Channel ReminderChannel `json:"channel"`
 	Before  string          `json:"before"`
+}
+
+var (
+	beforeDays  = regexp.MustCompile(`^P([1-9]\d{0,2})D$`)
+	beforeClock = regexp.MustCompile(`^PT(?:([1-9]\d{0,2})H)?(?:([1-9]\d{0,4})M)?$`)
+)
+
+// ParseReminderBefore reads the offset of a Reminder that a client may write: P<n>D,
+// PT<n>H, PT<n>M or PT<h>H<m>M (m below 60), with no leading zeros, and nothing
+// else (no weeks, no seconds, no fractions). These are the forms the Backend
+// stores and prints as they are, so what was asked for is what reads back. It
+// returns the offset in whole days, hours and minutes as written.
+func ParseReminderBefore(s string) (days, hours, minutes int, ok bool) {
+	if m := beforeDays.FindStringSubmatch(s); m != nil {
+		days, _ = strconv.Atoi(m[1])
+		return days, 0, 0, true
+	}
+	m := beforeClock.FindStringSubmatch(s)
+	if m == nil || m[1] == "" && m[2] == "" {
+		return 0, 0, 0, false
+	}
+	hours, _ = strconv.Atoi("0" + m[1])
+	minutes, _ = strconv.Atoi("0" + m[2])
+	if m[1] != "" && m[2] != "" && minutes >= 60 {
+		return 0, 0, 0, false
+	}
+	return 0, hours, minutes, true
 }
 
 // CalendarDefaults are the settings a Calendar applies to Events made in it.

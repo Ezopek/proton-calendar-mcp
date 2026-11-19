@@ -258,7 +258,7 @@ func answerFor(kind Kind, spawned bool, cancelled bool) *Refusal {
 		why = "the call was cancelled"
 	}
 	if spawned && kind == KindExecution {
-		return refuse(domain.NewError(domain.CodeOutcomeUnknown, why+" while the Backend was executing; the outcome is unknown", nil))
+		return refuse(domain.NewError(domain.CodeOutcomeUnknown, why+" while the Backend was executing; the outcome is unknown: "+domain.OutcomeUnknownAdvice, nil))
 	}
 	if kind == KindRead {
 		return refuse(domain.NewError(domain.CodeTimeout, why+" before the read finished", nil))

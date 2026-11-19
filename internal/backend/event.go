@@ -68,3 +68,29 @@ type EventQuery struct {
 	CalendarID, ID, Key string
 	Zone                string // an IANA zone name
 }
+
+// EventCreate is one Event to create. The application has validated it: the
+// Calendar is an ID from the account's listing, the times are in the zone
+// named, and every text is within its bounds.
+//
+// A timed Event has Start and End as RFC 3339 instants; an all-day Event has
+// dates, End being the last day covered (the Backend takes it the same way).
+// End is always given. Description, Location and RRule are empty when the Event
+// has none. Reminders carry no default: none given means none.
+type EventCreate struct {
+	CalendarID string
+	Zone       string // an IANA zone name: the Event's own zone, and the frame the Backend reads the times in
+	Title      string
+	AllDay     bool
+	Start, End string
+	Description, Location,
+	RRule string
+	Reminders []Reminder
+}
+
+// EventCreated is what the Backend confirmed: the Event's reference, built the
+// way every Tool builds it, and the Calendar that holds it.
+type EventCreated struct {
+	Ref        string
+	CalendarID string
+}

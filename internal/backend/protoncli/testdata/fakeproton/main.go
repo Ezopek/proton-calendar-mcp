@@ -5,6 +5,7 @@
 //
 //	version                          prints the version block
 //	calendar settings calendars list the authenticated read behind health
+//	calendar events create           the creation of an Event, answered by <exe>.create
 //	account login | account logout   the Operator's sign-in and sign-out
 //
 // What it does is chosen by files next to it, named after its own path:
@@ -13,6 +14,8 @@
 //	<exe>.mode      for the read: ok (default) | expired | unsigned | hv | hv-refused |
 //	                hv-browser | exit2 | exit:N | notjson | sleep:MS
 //	<exe>.signin    for account login/logout: ok (default) | fail:N | pinned-interrupt
+//	<exe>.create    for calendar events create: ok (default; one Event in the Calendar of --calendar=) |
+//	                dryrun | two | other-calendar | bad-id | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.fixtures  the path of a fixture set written by tools/fixturerecord. When it is
 //	                there, every command except version is answered from the manifest:
 //	                the recorded stdout, stderr and exit status for that argv (the
@@ -91,6 +94,8 @@ func main() {
 		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.5.0"))
 	case read(exe+".fixtures", "") != "":
 		replay(read(exe+".fixtures", ""), args)
+	case len(args) >= 3 && strings.Join(args[:3], " ") == "calendar events create":
+		create(exe, args)
 	case len(args) >= 4 && strings.Join(args[:4], " ") == "calendar settings calendars list":
 		mode := read(exe+".mode", "ok")
 		switch {
@@ -191,5 +196,52 @@ func signIn(exe, cwd string, names []string, args []string) {
 		code, _ := strconv.Atoi(n)
 		fmt.Fprintln(os.Stderr, "Error: the fake sign-in failed")
 		os.Exit(code)
+	}
+}
+
+// create is `calendar events create` as the Backend prints it on success (recorded
+// from v5.5.0: action, count, dry_run, ids as <calendar>/<event>, kind, name), or one of the
+// ways it can end otherwise. The exit statuses are the Backend's (internal/cli/exit.go).
+func create(exe string, args []string) {
+	cal, title := "", ""
+	for _, a := range args {
+		if v, ok := strings.CutPrefix(a, "--calendar="); ok {
+			cal = v
+		}
+		if v, ok := strings.CutPrefix(a, "--title="); ok {
+			title = v
+		}
+	}
+	mode := read(exe+".create", "ok")
+	out := func(dry bool, count int, ids ...string) {
+		b, _ := json.Marshal(map[string]any{"action": "created", "count": count, "dry_run": dry, "ids": ids, "kind": "event", "name": title})
+		fmt.Println(string(b))
+	}
+	switch {
+	case mode == "ok":
+		out(false, 1, cal+"/FakeEventId0123456789_-==")
+	case mode == "dryrun":
+		out(true, 1)
+	case mode == "two":
+		out(false, 2, cal+"/FakeEventId1==", cal+"/FakeEventId2==")
+	case mode == "other-calendar":
+		out(false, 1, "some-other-calendar/FakeEventId0123456789_-==")
+	case mode == "bad-id":
+		out(false, 1, cal+"/not an id")
+	case mode == "notjson":
+		fmt.Println("created")
+	case mode == "empty":
+	case mode == "huge":
+		fmt.Println(strings.Repeat("x", 100<<10))
+	case strings.HasPrefix(mode, "exit:"):
+		n, _ := strconv.Atoi(strings.TrimPrefix(mode, "exit:"))
+		fmt.Fprintln(os.Stderr, "Error: the fake refused it (sk-0123456789abcdef)")
+		os.Exit(n)
+	case strings.HasPrefix(mode, "sleep:"):
+		ms, _ := strconv.Atoi(strings.TrimPrefix(mode, "sleep:"))
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+		out(false, 1, cal+"/FakeEventId0123456789_-==")
+	default:
+		os.Exit(66)
 	}
 }

@@ -5,8 +5,11 @@
 // its error code as a string; the application maps it onto the domain error.
 //
 // The typed commands so far: the authenticated read behind `health`, the
-// Calendar reads, the Event listing and the read of one Event. Later work that
-// reads and writes more Events adds theirs here.
+// Calendar reads, the Event listing, the read of one Event and the creation of
+// one Event, which is the first write. A write is one Backend invocation that
+// is never repeated; a failure of it either says that nothing happened or
+// carries the code outcome_unknown. Later work that writes more adds its
+// commands here.
 package backend
 
 import (
@@ -47,6 +50,9 @@ type Session interface {
 	// named in the query. An Event the Calendar does not hold is a *Failure with
 	// the code not_found. It is one Backend invocation.
 	Event(ctx context.Context, q EventQuery) (Event, error)
+	// CreateEvent creates one Event. It is one Backend invocation and is never
+	// repeated. Its failure either says nothing was created or is outcome_unknown.
+	CreateEvent(ctx context.Context, c EventCreate) (EventCreated, error)
 	Close()
 }
 

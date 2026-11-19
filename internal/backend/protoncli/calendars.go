@@ -35,6 +35,17 @@ func (s *session) read(ctx context.Context, command []string, positional, zone s
 
 // invoke runs the read and returns what the runner reported, unmapped.
 func (s *session) invoke(ctx context.Context, command []string, positional, zone string, tail ...string) (runner.Result, error) {
+	return s.run(ctx, runner.KindRead, command, positional, zone, tail...)
+}
+
+// execute runs one write in the same frame as a read: the same common flags in
+// the same order (a recorded fixture is found by its exact argv), the kind's own
+// flags last. It is never called twice for one request.
+func (s *session) execute(ctx context.Context, command []string, positional, zone string, tail ...string) (runner.Result, error) {
+	return s.run(ctx, runner.KindExecution, command, positional, zone, tail...)
+}
+
+func (s *session) run(ctx context.Context, kind runner.Kind, command []string, positional, zone string, tail ...string) (runner.Result, error) {
 	var args []string
 	if positional != "" {
 		args = append(args, positional)
@@ -48,7 +59,7 @@ func (s *session) invoke(ctx context.Context, command []string, positional, zone
 		args = append(args, "--zone="+zone)
 	}
 	args = append(args, tail...)
-	return s.s.Invoke(ctx, runner.Invocation{Kind: runner.KindRead, Command: command, Args: args})
+	return s.s.Invoke(ctx, runner.Invocation{Kind: kind, Command: command, Args: args})
 }
 
 // readFailure is the port's answer to a failed read: the authentication failure
