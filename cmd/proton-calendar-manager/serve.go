@@ -85,7 +85,7 @@ func runServeMain(args []string, in io.ReadCloser, out io.WriteCloser, stderr io
 }
 
 // runServe implements `serve`: it reads the configuration, runs the startup
-// gate, registers health, the Calendar Tools and the Event Tools behind the serving gate and
+// gate, registers health, the Calendar Tools, the Event Tools and, in read-write mode, event_create behind the serving gate and
 // serves MCP over in and out until the input ends or a termination signal
 // arrives. Diagnostics go to stderr through the one redactor; stdout carries
 // only the protocol.
@@ -222,6 +222,7 @@ func newServing(args []string, stderr io.Writer, d serveDeps) (*serving, int) {
 		app.CalendarGetTool:   mcp.Bind(calendars.Get),
 		app.EventsListTool:    mcp.Bind(events.List),
 		app.EventGetTool:      mcp.Bind(events.Get),
+		app.EventCreateTool:   mcp.Bind(events.Create),
 	}); err != nil {
 		_, _ = fmt.Fprintln(stderr, "serve: the Tools could not be registered")
 		return nil, exitFailure

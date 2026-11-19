@@ -49,3 +49,32 @@ var EventGet = Descriptor{
 	Input:  app.EventGetInput{},
 	Output: app.EventResult{},
 }
+
+// EventCreate is the declaration of event_create, the first Tool that changes a
+// Calendar. It is served only in read-write mode.
+var EventCreate = Descriptor{
+	Name: app.EventCreateTool,
+	Description: "Create one Event in a Calendar (calendar: a Calendar reference; without it the Calendar configured as default_calendar is used, " +
+		"and a call that names none when none is configured is validation, field calendar, reason required; an unknown or ambiguous Calendar " +
+		"returns not_found or ambiguous and nothing is created). Offered only when the Server runs in read-write mode. " +
+		"title is required (at most 255 bytes, one line); description (at most 10000 bytes, line feeds allowed) and location (at most 255 bytes) are optional. " +
+		"A timed Event has start as YYYY-MM-DDTHH:MM[:SS] read as wall-clock time in zone (an IANA name; without it the configured default zone applies), " +
+		"or as RFC 3339 with an offset, and one of end (the same forms, after start) or duration (such as 90m, 1h30m, 2h or 1d, between a minute and 31 days); " +
+		"times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time): give an offset. " +
+		"An all-day Event has all_day true and dates only: start and optionally end, the last day it covers (the start day by default); it takes no duration. " +
+		"reminders is a list of up to 10 offsets before the start, each {channel: push (default) or email, before: an ISO 8601 duration " +
+		"of the form P<n>D, PT<n>H, PT<n>M or PT<h>H<m>M, as event_get returns it}; no two alike. Without reminders the Event has none: the Calendar's default reminders are not applied. " +
+		"On an all-day Event an offset counts back from 00:00 of its first day (P1D is midnight at the start of the day before, PT15H is 09:00 the day before); " +
+		"a reminder at a clock time on the day itself is not offered. A form the Backend would read back differently (PT60M, PT90M for 1h30m) is refused, never shifted. " +
+		"rrule is a recurrence rule without the RRULE: prefix, such as FREQ=YEARLY (also for an all-day Event: a birthday), FREQ=WEEKLY;COUNT=10;BYDAY=MO; it reads back unchanged. " +
+		"Attendees, Meet links, a colour of its own and moving an Event to another Calendar are not offered. " +
+		"The result is ref, the Event's reference, which event_get takes unchanged (with calendar set to the calendar_id returned), and calendar_id. " +
+		"The creation is a single attempt that the Server never repeats, and it is not idempotent: creating again makes another Event. " +
+		"A refusal before anything is sent (validation, not_found, ambiguous, write_not_allowed, auth_required) means nothing was created, and so does a Backend that refuses the Event (validation) or the Calendar (not_found). " +
+		"outcome_unknown means the Event may or may not exist, because the deadline passed, the Backend was killed or its answer could not be read: " +
+		"call events_list for the date and look for the Event before trying again, or you may create it twice. " +
+		"Event titles and the other text you send are stored as given. " + untrustedEventText,
+	Effect: EffectMutating,
+	Input:  app.EventCreateInput{},
+	Output: app.EventCreateResult{},
+}

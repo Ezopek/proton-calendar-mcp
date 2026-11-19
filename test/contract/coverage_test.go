@@ -29,13 +29,14 @@ var toolCommands = map[string][]string{
 	"calendars_list": {"calendar settings calendars list", "calendar settings calendars get"},
 	"calendar_get":   {"calendar settings calendars get"},
 	"events_list":    {"calendar events list"},
+	"event_create":   {"calendar events create"},
 }
 
 // baselineCeiling is how many commands contract/coverage-baseline.json lists.
 // The baseline only shrinks: whoever maps a command to a Tool, an exclusion or
 // a gap removes it from the baseline and lowers this number, and a larger
 // number is a change for the reviewer to refuse.
-const baselineCeiling = 35
+const baselineCeiling = 34
 
 // commandsIn returns the names listed in the "Commands:" block of a help text.
 // A leaf command has no such block.
