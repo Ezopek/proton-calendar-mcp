@@ -6,6 +6,7 @@
 //	version                          prints the version block
 //	calendar settings calendars list the authenticated read behind health
 //	calendar events create           the creation of an Event, answered by <exe>.create
+//	calendar events update           the change of an Event, answered by <exe>.update
 //	account login | account logout   the Operator's sign-in and sign-out
 //
 // What it does is chosen by files next to it, named after its own path:
@@ -16,6 +17,8 @@
 //	<exe>.signin    for account login/logout: ok (default) | fail:N | pinned-interrupt
 //	<exe>.create    for calendar events create: ok (default; one Event in the Calendar of --calendar=) |
 //	                dryrun | two | other-calendar | bad-id | notjson | empty | huge | exit:N | sleep:MS
+//	<exe>.update    for calendar events update: ok (default; the target as it was given) |
+//	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.fixtures  the path of a fixture set written by tools/fixturerecord. When it is
 //	                there, every command except version is answered from the manifest:
 //	                the recorded stdout, stderr and exit status for that argv (the
@@ -96,6 +99,8 @@ func main() {
 		replay(read(exe+".fixtures", ""), args)
 	case len(args) >= 3 && strings.Join(args[:3], " ") == "calendar events create":
 		create(exe, args)
+	case len(args) >= 4 && strings.Join(args[:3], " ") == "calendar events update":
+		update(exe, args)
 	case len(args) >= 4 && strings.Join(args[:4], " ") == "calendar settings calendars list":
 		mode := read(exe+".mode", "ok")
 		switch {
@@ -241,6 +246,49 @@ func create(exe string, args []string) {
 		ms, _ := strconv.Atoi(strings.TrimPrefix(mode, "sleep:"))
 		time.Sleep(time.Duration(ms) * time.Millisecond)
 		out(false, 1, cal+"/FakeEventId0123456789_-==")
+	default:
+		os.Exit(66)
+	}
+}
+
+// update is `calendar events update` as the Backend prints it on success (recorded from
+// v5.5.0: the same confirmation as a creation, with the action updated and the target
+// as it was given), or one of the ways it can end otherwise. The target is the first
+// argument after the command.
+func update(exe string, args []string) {
+	target, title := args[3], ""
+	for _, a := range args {
+		if v, ok := strings.CutPrefix(a, "--title="); ok {
+			title = v
+		}
+	}
+	mode := read(exe+".update", "ok")
+	out := func(dry bool, count int, ids ...string) {
+		b, _ := json.Marshal(map[string]any{"action": "updated", "count": count, "dry_run": dry, "ids": ids, "kind": "event", "name": title})
+		fmt.Println(string(b))
+	}
+	switch {
+	case mode == "ok":
+		out(false, 1, target)
+	case mode == "dryrun":
+		out(true, 1, target)
+	case mode == "two":
+		out(false, 2, target, target)
+	case mode == "other-event":
+		out(false, 1, "some-other-calendar/FakeEventId0123456789_-==")
+	case mode == "notjson":
+		fmt.Println("updated")
+	case mode == "empty":
+	case mode == "huge":
+		fmt.Println(strings.Repeat("x", 100<<10))
+	case strings.HasPrefix(mode, "exit:"):
+		n, _ := strconv.Atoi(strings.TrimPrefix(mode, "exit:"))
+		fmt.Fprintln(os.Stderr, "Error: the fake refused it (sk-0123456789abcdef)")
+		os.Exit(n)
+	case strings.HasPrefix(mode, "sleep:"):
+		ms, _ := strconv.Atoi(strings.TrimPrefix(mode, "sleep:"))
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+		out(false, 1, target)
 	default:
 		os.Exit(66)
 	}

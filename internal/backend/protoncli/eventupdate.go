@@ -82,7 +82,7 @@ func updateArgs(u port.EventUpdate) (target string, tail []string, err error) {
 	}
 	if u.Reminders != nil {
 		if len(*u.Reminders) == 0 {
-			tail = append(tail, "--no-remind")
+			tail = append(tail, "--no-remind=true")
 		}
 		for _, r := range *u.Reminders {
 			text, ok := reminderText(r)
@@ -93,7 +93,7 @@ func updateArgs(u port.EventUpdate) (target string, tail []string, err error) {
 		}
 	}
 	if u.Following {
-		tail = append(tail, "--onwards")
+		tail = append(tail, "--onwards=true")
 	}
 	if len(tail) == 0 {
 		return bad("the change names nothing to change")
