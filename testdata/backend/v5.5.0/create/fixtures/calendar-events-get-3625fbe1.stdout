@@ -1,0 +1,16 @@
+{
+  "id": "zZmSJ7l66wzpv_x8SPElodYTKKKGgCoNN5iTb_DH0U9zBRqmq4OSO_wMV6CdFG5f90DhTmNsAWRcJbDsjglJqt==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "jcx-ajya-pbksat",
+  "start": "2027-03-03T00:00:00+01:00",
+  "end": "2027-03-04T00:00:00+01:00",
+  "all_day": true,
+  "uid": "D5FQA6DQFQEE80F1OXEIQONIHM@wsfzjz-fqd",
+  "rrule": "FREQ=YEARLY",
+  "reminders": [
+    "1d"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

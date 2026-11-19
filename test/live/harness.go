@@ -51,6 +51,8 @@ func kindFlags(k runner.Kind) []string {
 	switch k {
 	case runner.KindRead:
 		return []string{"--confirm=mutations=deny"}
+	case runner.KindExecution:
+		return []string{"--confirm=default", "--yes"}
 	}
 	return nil
 }
