@@ -60,7 +60,7 @@ var EventCreate = Descriptor{
 		"title is required (at most 255 bytes, one line); description (at most 10000 bytes, line feeds allowed) and location (at most 255 bytes) are optional. " +
 		"A timed Event has start as YYYY-MM-DDTHH:MM[:SS] read as wall-clock time in zone (an IANA name; without it the configured default zone applies), " +
 		"or as RFC 3339 with an offset, and one of end (the same forms, after start) or duration (such as 90m, 1h30m, 2h or 1d, between a minute and 31 days); " +
-		"times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time): give an offset. " +
+		"times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time); an offset does not help for the repeated hour, because the Backend stores a zoned time without it, so any start or end (also one a duration leads to) in that hour is refused: choose a time outside it. " +
 		"An all-day Event has all_day true and dates only: start and optionally end, the last day it covers (the start day by default); it takes no duration. " +
 		"reminders is a list of up to 10 offsets before the start, each {channel: push (default) or email, before: an ISO 8601 duration " +
 		"in its canonical form, as event_get returns it: P<n>D, PT<h>H (up to 23), PT<m>M (up to 59) or PT<h>H<m>M}; no two alike. Without reminders the Event has none: the Calendar's default reminders are not applied. " +

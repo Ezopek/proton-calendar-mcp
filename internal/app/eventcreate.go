@@ -106,6 +106,12 @@ func (c *Events) Create(ctx context.Context, in EventCreateInput) (EventCreateRe
 	if cal.Kind == domain.CalendarSubscribed || cal.Kind == domain.CalendarHolidays || cal.Access != nil && *cal.Access == domain.AccessViewer {
 		return EventCreateResult{}, refuse("calendar", domain.ReasonInvalidInput, "the Calendar takes no new Events: it is subscribed, a holiday Calendar or shared view-only")
 	}
+	if strings.HasPrefix(cal.ID, "-") {
+		// The Server passes a reference to the Backend as an argument and refuses one that
+		// starts with a dash (as calendar_get does), so the reference of the Event could
+		// never be read back: create nothing.
+		return EventCreateResult{}, refuse("calendar", domain.ReasonInvalidInput, "the Calendar's ID starts with a dash, which the Server cannot pass to the Backend as an argument; nothing was created")
+	}
 	create.CalendarID = cal.ID
 	made, err := sess.CreateEvent(ctx, create)
 	if err != nil {
@@ -188,22 +194,46 @@ func timedTimes(in EventCreateInput, zone *time.Location) (start, end string, e 
 		if !ok {
 			return "", "", refuse("duration", domain.ReasonInvalidInput, "the duration must be an amount such as 90m, 1h30m, 2h or 1d, at least a minute and at most 31 days")
 		}
-		if t, e = checkedEnd(zone, s.Add(d)); e != nil {
+		if t, e = checkedEnd("duration", zone, s.Add(d)); e != nil {
 			return "", "", e
 		}
 	}
 	if !t.After(s) {
 		return "", "", refuse("end", domain.ReasonInvalidInput, "the Event must end after it starts")
 	}
+	if e := storable("start", zone, s); e != nil {
+		return "", "", e
+	}
+	endField := "end"
+	if in.Duration != "" {
+		endField = "duration"
+	}
+	if e := storable(endField, zone, t); e != nil {
+		return "", "", e
+	}
 	return s.Format(time.RFC3339), t.Format(time.RFC3339), nil
 }
 
-func checkedEnd(zone *time.Location, t time.Time) (time.Time, *domain.Error) {
+func checkedEnd(field string, zone *time.Location, t time.Time) (time.Time, *domain.Error) {
 	t = t.In(zone)
 	if d := t.Format("2006-01-02"); d > domain.MaxDate {
-		return time.Time{}, refuse("duration", domain.ReasonInvalidInput, "the Event would end after "+domain.MaxDate)
+		return time.Time{}, refuse(field, domain.ReasonInvalidInput, "the Event would end after "+domain.MaxDate)
 	}
 	return t, nil
+}
+
+// storable refuses an instant whose wall-clock time the zone shows twice (the hour a
+// daylight-saving change repeats), even when it is given with an offset: the Backend
+// stores a zoned time as its wall-clock value without the offset (recorded on v5.5.0:
+// 02:30+01:00 and 02:30+02:00 on 2026-10-25 in Warsaw are read back as the same,
+// earlier, instant), so the later one would read back an hour wrong.
+func storable(field string, zone *time.Location, t time.Time) *domain.Error {
+	c := t.In(zone)
+	wall := time.Date(c.Year(), c.Month(), c.Day(), c.Hour(), c.Minute(), c.Second(), 0, time.UTC)
+	if len(domain.WallInstants(zone, wall)) > 1 {
+		return refuse(field, domain.ReasonAmbiguousLocalTime, "the time falls in the hour that a daylight-saving change repeats, which cannot be stored unambiguously; choose a time outside it")
+	}
+	return nil
 }
 
 // wholeMinute reads a time by the one rule (which refuses a time that a daylight-saving
