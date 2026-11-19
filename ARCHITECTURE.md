@@ -14,7 +14,9 @@ Layers, from the outside in, each importing only inward (enforced by `test/layer
 
 ## Mode
 
-`mode` in the configuration is `read-only` (the default) or `read-write`. There is no preview, confirmation or approval step in either mode. In `read-only` no Tool that changes anything is registered, and the runner refuses every Backend command that is not a read before it starts the Backend; a second check, not a convention. `read-write` is where the write Tools will be served. Stage 1 has none, so both modes serve the same five read Tools today.
+`mode` in the configuration is `read-only` (the default) or `read-write`. There is no preview, confirmation or approval step in either mode. In `read-only` no Tool that changes anything is registered, and the runner refuses every Backend command that is not a read before it starts the Backend; a second check, not a convention. `read-write` is where the write Tools are served. So far there is one, `event_create`; both modes serve the same five read Tools.
+
+A write is one Backend invocation of its own kind. The runner runs it only in `read-write` mode, adds the flags that stop the Backend asking anything, and never repeats it. A failure says either that nothing was created (a refusal before the process starts, and the exit statuses the Backend raises before it sends anything) or `outcome_unknown`, never retryable, telling the client to check with `events_list` before trying again. That covers a deadline, a stopped process, too much output, an exit status the Server does not know and an answer it cannot read. The Server claims no idempotency.
 
 ## Calendars
 
@@ -30,7 +32,7 @@ Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`
 
 ## Deferred
 
-- Writes (create, update, delete, respond) are stage 2; they arrive with the write Tools in `read-write` mode.
+- Update, delete and respond are stage 2; like `event_create` they arrive as write Tools in `read-write` mode.
 - Moving an Event to another Calendar is deferred.
 - Reminders for all-day Events, which would need a clock time, are deferred.
 - The Hermes Agent package, releases and Windows live use are not part of stage 1.
