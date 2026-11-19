@@ -11,7 +11,7 @@
 //
 // Every Backend invocation goes through internal/runner: a runner.Host
 // with a closed list of commands (Allowed), one call Session per invocation, the
-// read kind for reads and the preview_dryrun kind for the one dry-run probe. The
-// execution kind is never used. Raw Backend output is held in memory only and
+// read kind for reads. No other kind is used: the harness records nothing that
+// writes, not even a dry run. Raw Backend output is held in memory only and
 // reaches disk through tools/fixturerecord, scrubbed.
 package live

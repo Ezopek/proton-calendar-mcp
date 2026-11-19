@@ -3,7 +3,9 @@ package live
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
+	"time"
 )
 
 // objects lists every JSON object in doc, each before the objects inside it,
@@ -47,9 +49,9 @@ func str(o map[string]any, key string) string {
 
 // CheckCalendars is the check that the test Calendar ID really is the MCP Test
 // Calendar, made on the first account-wide read before anything else is run. The
-// dev Profile's only Calendar is "MCP Test", so the list must hold
-// exactly one Calendar, with the test Calendar's ID and that name; any other Calendar
-// (Main or not) means the account-wide reads could record someone else's data.
+// dev Profile's Calendars are "MCP Test" and any further test Calendars the
+// Operator made on the dev account, never the Operator's own: the list must hold
+// the test Calendar, with that ID and that name, and no Calendar named Main.
 // The errors never repeat an ID or a name from the account.
 func CheckCalendars(list []byte, id string) error {
 	var cals []map[string]any
@@ -58,72 +60,128 @@ func CheckCalendars(list []byte, id string) error {
 			cals = append(cals, o)
 		}
 	}
-	switch {
-	case len(cals) == 0:
+	if len(cals) == 0 {
 		return errors.New("the Calendar list holds no Calendar, so the test Calendar is not on this account")
-	case len(cals) > 1:
-		return errors.New("the account has more than one Calendar: the dev Profile's only Calendar must be " + TestCalendarName + " (an account with " + MainCalendarName + " or any other Calendar is not the dev account)")
-	case str(cals[0], "id") != id:
-		return errors.New("the account's only Calendar is not the test Calendar")
-	case str(cals[0], "name") != TestCalendarName:
+	}
+	var test map[string]any
+	for _, c := range cals {
+		switch {
+		case str(c, "name") == MainCalendarName:
+			return errors.New("the account holds a Calendar named " + MainCalendarName + ": that is not the dev account")
+		case str(c, "id") == id:
+			test = c
+		}
+	}
+	switch {
+	case test == nil:
+		return errors.New("the test Calendar is not on the account")
+	case str(test, "name") != TestCalendarName:
 		return errors.New("the test Calendar is not named " + TestCalendarName)
 	}
 	return nil
 }
 
-// getRef is a reference to hand to `events get`: the Calendar-scoped form
-// `<calendar>/<event>[@<occurrence>]` (what the Backend's tables print), or the
-// bare form `<event>[@<occurrence>]`, which the Backend resolves across every
-// Calendar and so is account-wide.
-type getRef struct {
-	scope Scope
-	ref   string
-}
-
-// getRefs picks, from a listing of the test Calendar, the references
-// worth recording an `events get` for: the first one-off Event and the
-// first Occurrence of a Series, each in both forms, and the stored_id form of
-// the first Event that has a stored_id different from its id. It never picks an
-// Event of another Calendar. seen is the number of Events of the Calendar in the
-// listing.
-func getRefs(list []byte, calendarID string) (refs []getRef, seen int) {
-	var oneOff, series, stored map[string]any
+// getRefs picks, from a listing of the test Calendar, the references worth
+// recording an `events get` for, each in the Calendar-scoped form
+// `<calendar>/<event>[@<occurrence>]` that the adapter sends: the first one-off
+// Event; the first generated Occurrence of a Series; the first exception (a
+// moved Occurrence), named by its original start; and the first Occurrence of a
+// Series that the listing lacks between two others, a deleted one. An Occurrence
+// is named as the adapter names it (internal/backend/protoncli, occurrenceArg):
+// its original start as a UTC instant, or the date for an all-day Series. It
+// never picks an Event of another Calendar. seen is the number of Events of the
+// Calendar in the listing.
+func getRefs(list []byte, calendarID string, loc *time.Location) (refs []string, seen int) {
+	var oneOff, series, moved map[string]any
+	rows := map[string][]string{} // a Series' ID -> the original starts of its rows, as the listing writes them
 	for _, o := range objects(list) {
 		if str(o, "id") == "" || str(o, "calendar_id") != calendarID {
 			continue
 		}
 		seen++
-		switch occ := str(o, "occurrence"); {
+		occ := str(o, "occurrence")
+		switch {
 		case occ == "" && oneOff == nil:
 			oneOff = o
-		case occ != "" && series == nil:
-			series = o
-		}
-		if sid := str(o, "stored_id"); sid != "" && sid != str(o, "id") && stored == nil {
-			stored = o
+		case occ != "":
+			rows[str(o, "id")] = append(rows[str(o, "id")], occ)
+			isException := str(o, "stored_id") != "" && str(o, "stored_id") != str(o, "id")
+			if isException && moved == nil {
+				moved = o
+			} else if !isException && series == nil {
+				series = o
+			}
 		}
 	}
 	dup := map[string]bool{}
-	add := func(scope Scope, ref string) {
-		if !dup[ref] {
+	add := func(ref string) {
+		if ref != "" && !dup[ref] {
 			dup[ref] = true
-			refs = append(refs, getRef{scope, ref})
+			refs = append(refs, ref)
 		}
 	}
-	tail := func(o map[string]any) string {
-		if occ := str(o, "occurrence"); occ != "" {
-			return "@" + occ
+	target := func(o map[string]any, occ string) string {
+		arg, ok := occurrenceArg(occ, loc)
+		if !ok {
+			return ""
 		}
-		return ""
+		return calendarID + "/" + str(o, "id") + "@" + arg
 	}
-	for _, o := range []map[string]any{oneOff, series} {
+	if oneOff != nil {
+		add(calendarID + "/" + str(oneOff, "id"))
+	}
+	for _, o := range []map[string]any{series, moved} {
 		if o != nil {
-			add(CalendarScoped, calendarID+"/"+str(o, "id")+tail(o))
-			add(AccountWide, str(o, "id")+tail(o))
+			add(target(o, str(o, "occurrence")))
 		}
 	}
-	if stored != nil {
-		add(CalendarScoped, calendarID+"/"+str(stored, "stored_id")+tail(stored))
+	if series != nil {
+		if missing := firstGap(rows[str(series, "id")], loc); missing != "" {
+			add(target(series, missing))
+		}
 	}
 	return refs, seen
+}
+
+const wallLayout = "2006-01-02T15:04" // how the listing writes an `occurrence`
+
+// occurrenceArg is an `occurrence` of the listing as the Backend is asked for it.
+func occurrenceArg(occ string, loc *time.Location) (string, bool) {
+	if _, err := time.Parse("2006-01-02", occ); err == nil {
+		return occ, true
+	}
+	t, err := time.ParseInLocation(wallLayout, occ, loc)
+	if err != nil {
+		return "", false
+	}
+	return t.UTC().Format(time.RFC3339), true
+}
+
+// firstGap finds, among the original starts of one Series' rows, the first
+// place where the distance between two neighbours is more than the shortest
+// distance there is, and returns the start that is missing there (the earlier
+// of the two plus that shortest distance). It is "" when no row is missing.
+func firstGap(occs []string, loc *time.Location) string {
+	var times []time.Time
+	for _, o := range occs {
+		t, err := time.ParseInLocation(wallLayout, o, loc)
+		if err != nil {
+			return "" // an all-day Series has no wall clock to read here
+		}
+		times = append(times, t)
+	}
+	slices.SortFunc(times, time.Time.Compare)
+	if len(times) < 3 {
+		return ""
+	}
+	step := times[1].Sub(times[0])
+	for i := 2; i < len(times); i++ {
+		step = min(step, times[i].Sub(times[i-1]))
+	}
+	for i := 1; i < len(times); i++ {
+		if times[i].Sub(times[i-1]) > step {
+			return times[i-1].Add(step).Format(wallLayout)
+		}
+	}
+	return ""
 }

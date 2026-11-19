@@ -95,22 +95,19 @@ type Step struct {
 	Args    []string
 }
 
-// reads are the commands the Server will use that read; probes is the one
-// command whose --dry-run is recorded. Nothing else is ever run (the live tier bans
-// Calendar create, subscribe and holiday add in every live tier, all of which
-// are `calendar settings calendars create`).
-var (
-	reads = map[string]bool{
-		"calendar settings calendars list": true,
-		"calendar settings calendars get":  true,
-		"calendar events list":             true,
-		"calendar events get":              true,
-		"calendar reminders list":          true,
-		"calendar settings list":           true,
-		"calendar settings get":            true,
-	}
-	probes = map[string]bool{"calendar events create": true}
-)
+// reads are the commands the Server will use that read. Nothing else is ever
+// run: not a write, and not a dry run of one (the live tier bans Calendar
+// create, subscribe and holiday add in every live tier, all of which are
+// `calendar settings calendars create`).
+var reads = map[string]bool{
+	"calendar settings calendars list": true,
+	"calendar settings calendars get":  true,
+	"calendar events list":             true,
+	"calendar events get":              true,
+	"calendar reminders list":          true,
+	"calendar settings list":           true,
+	"calendar settings get":            true,
+}
 
 // Allowed is the set of command paths the harness's Host may run.
 func Allowed() map[string]bool {
@@ -118,23 +115,17 @@ func Allowed() map[string]bool {
 	for c := range reads {
 		out[c] = true
 	}
-	for c := range probes {
-		out[c] = true
-	}
 	return out
 }
 
-// CheckStep is the last look before a step is run: the kind and the command
-// must belong together and be on the short list, an account-wide step needs the
+// CheckStep is the last look before a step is run: it must be a read on the
+// short list, an account-wide step needs the
 // dev Profile, and a Calendar-scoped step must name the test Calendar and
 // no other. It runs before every Backend invocation.
 func CheckStep(s Settings, st Step) error {
 	cmd := strings.Join(st.Command, " ")
-	switch {
-	case st.Kind == runner.KindRead && reads[cmd]:
-	case st.Kind == runner.KindPreviewDryRun && probes[cmd]:
-	default:
-		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and the dry-run probe, are ever run", cmd)
+	if st.Kind != runner.KindRead || !reads[cmd] {
+		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads are ever run", cmd)
 	}
 	id, ok := s.testCalendar()
 	if !ok {
@@ -159,9 +150,6 @@ func CheckStep(s Settings, st Step) error {
 	case CalendarScoped:
 		if len(named) != 1 && !positionalIn(st.Args, id) {
 			return fmt.Errorf("refusing to run %q: it does not name the test Calendar with --calendar=<ID>", cmd)
-		}
-		if st.Kind == runner.KindPreviewDryRun && len(named) != 1 {
-			return fmt.Errorf("refusing to run %q: a dry run must carry --calendar=<test Calendar ID>", cmd)
 		}
 	default:
 		return fmt.Errorf("refusing to run %q: the step has no scope", cmd)

@@ -62,7 +62,7 @@ func TestRecordFirstFixtures(t *testing.T) {
 	}
 	host := &runner.Host{
 		Profile: s.Profile, StateDir: s.StateDir, BackendPath: s.BackendPath,
-		Gate: gate, Accepted: res, Allowed: Allowed(), Reads: reads, AllowWrites: true, // the dry-run probe is not a read
+		Gate: gate, Accepted: res, Allowed: Allowed(), Reads: reads,
 	}
 	t.Cleanup(func() {
 		wctx, wcancel := context.WithTimeout(context.Background(), 30*time.Second)
