@@ -52,7 +52,7 @@ func synthetic(command []string) string {
 	case "calendar events list":
 		return eventsJSON("")
 	case "calendar events get":
-		return `{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `"}`
+		return `{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","start":"2026-11-10T09:00:00+01:00"}`
 	}
 	return `[]`
 }
@@ -155,9 +155,20 @@ func TestRunRecordsAScrubbedSetInTwoStages(t *testing.T) {
 			t.Fatalf("call %d is %q, want %q (order %v)", i, order[i], w, order)
 		}
 	}
-	// the references for `get`, each once: the one-off, an Occurrence, the moved exception and the deleted Occurrence
-	if n := f.count("calendar events get"); n != 4 {
+	// the references for `get`, each once: the one-off, an Occurrence, the moved exception and the deleted Occurrence,
+	// then the two that find nothing (an Occurrence of the one-off, an ID no Event has)
+	if n := f.count("calendar events get"); n != 6 {
 		t.Errorf("want 4 Event gets, got %d", n)
+	}
+	// an Occurrence's get is followed by the listing of the day it starts on, as event_get reads it
+	days := 0
+	for _, c := range f.calls {
+		if j := strings.Join(c.args, " "); strings.Join(c.command, " ") == "calendar events list" && strings.Contains(j, "--after=2026-11-10 --before=2026-11-10 --limit=0 --page=0 --calendar=") {
+			days++
+		}
+	}
+	if days != 1 {
+		t.Errorf("want one day listing (the same day once), got %d", days)
 	}
 	for _, s := range []string{"stage 1:", "stage 2:"} {
 		if !strings.Contains(log.String(), s) {
@@ -536,7 +547,7 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 	}
 	sum := sha256.Sum256(bin)
 	lock := &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.5.0", Version: "5.5.0",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: hex.EncodeToString(sum[:]),
 		}},
@@ -626,5 +637,17 @@ func TestAFurtherTestCalendarOnTheAccountIsAccepted(t *testing.T) {
 				t.Fatalf("the other Calendar was named to the Backend: %v", c.args)
 			}
 		}
+	}
+}
+
+func TestAnUnknownEventDiffersFromTheOneItIsMadeFrom(t *testing.T) {
+	for _, ref := range []string{testID + "/" + evOne, testID + "/" + evDaily} {
+		got := unknownEvent(ref)
+		if got == ref || len(got) != len(ref) || !strings.HasPrefix(got, testID+"/") {
+			t.Errorf("%q from %q", got, ref)
+		}
+	}
+	if a := unknownEvent("x/yyyyyyAyyyyy"); a != "x/yyyyyyByyyyy" {
+		t.Errorf("a character that is already A must still change: %q", a)
 	}
 }
