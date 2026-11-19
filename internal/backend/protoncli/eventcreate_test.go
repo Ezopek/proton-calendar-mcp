@@ -207,7 +207,6 @@ func TestReminderTextIsTheBackendsOwnSpelling(t *testing.T) {
 		{port.Reminder{Channel: "push", Before: "P1D"}, "1d"},
 		{port.Reminder{Channel: "email", Before: "P3D"}, "3d:email"},
 		{port.Reminder{Channel: "email", Before: "PT45M"}, "45m:email"},
-		{port.Reminder{Channel: "push", Before: "PT90M"}, "90m"},
 	} {
 		if got, ok := reminderText(c.r); !ok || got != c.want {
 			t.Errorf("%+v: %q %v", c.r, got, ok)
@@ -216,6 +215,7 @@ func TestReminderTextIsTheBackendsOwnSpelling(t *testing.T) {
 	for _, r := range []port.Reminder{
 		{Channel: "push", Before: "PT0M"}, {Channel: "push", Before: "P1W"}, {Channel: "push", Before: "PT30S"},
 		{Channel: "push", Before: "15m"}, {Channel: "push", Before: ""}, {Channel: "push", Before: "PT1H60M"},
+		{Channel: "push", Before: "PT90M"}, {Channel: "push", Before: "PT60M"}, {Channel: "push", Before: "PT24H"},
 		{Channel: "sms", Before: "PT5M"}, {Channel: "", Before: "PT5M"}, {Channel: "push", Before: "PT05M"},
 	} {
 		if got, ok := reminderText(r); ok {

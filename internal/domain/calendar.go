@@ -63,14 +63,16 @@ type Reminder struct {
 
 var (
 	beforeDays  = regexp.MustCompile(`^P([1-9]\d{0,2})D$`)
-	beforeClock = regexp.MustCompile(`^PT(?:([1-9]\d{0,2})H)?(?:([1-9]\d{0,4})M)?$`)
+	beforeClock = regexp.MustCompile(`^PT(?:([1-9]|1\d|2[0-3])H)?(?:([1-9]|[1-5]\d)M)?$`)
 )
 
-// ParseReminderBefore reads the offset of a Reminder that a client may write: P<n>D,
-// PT<n>H, PT<n>M or PT<h>H<m>M (m below 60), with no leading zeros, and nothing
-// else (no weeks, no seconds, no fractions). These are the forms the Backend
-// stores and prints as they are, so what was asked for is what reads back. It
-// returns the offset in whole days, hours and minutes as written.
+// ParseReminderBefore reads the offset of a Reminder that a client may write, in the
+// one canonical form each amount has: P<n>D, PT<h>H (1 to 23), PT<m>M (1 to 59) or
+// PT<h>H<m>M, with no leading zeros, and nothing else (no weeks, no seconds, no
+// fractions, no PT60M for an hour, no PT24H for a day). The Backend rewrites any other
+// spelling when it stores it (recorded on v5.5.0: 60m reads back as 1h, 90m as 1h30m,
+// 24h as 1d), so only the canonical one reads back as it was written. It returns the
+// offset in whole days, hours and minutes as written.
 func ParseReminderBefore(s string) (days, hours, minutes int, ok bool) {
 	if m := beforeDays.FindStringSubmatch(s); m != nil {
 		days, _ = strconv.Atoi(m[1])
@@ -82,9 +84,6 @@ func ParseReminderBefore(s string) (days, hours, minutes int, ok bool) {
 	}
 	hours, _ = strconv.Atoi("0" + m[1])
 	minutes, _ = strconv.Atoi("0" + m[2])
-	if m[1] != "" && m[2] != "" && minutes >= 60 {
-		return 0, 0, 0, false
-	}
 	return 0, hours, minutes, true
 }
 
