@@ -4,9 +4,9 @@ An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) se
 
 ## Status
 
-Stage 1 is read-only. The Server offers five Tools, all read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. No Tool that changes a Calendar exists yet; writes are stage 2 (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers the first write Tool, `event_create`; the other writes (update, delete, respond) are not there yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures. The checklist below is how you perform that acceptance yourself.
+Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures, among them a recording of `event_create` and the reads that follow it, made on a development account. The checklist below is how you perform that acceptance yourself.
 
 | Platform | State |
 |---|---|
@@ -56,7 +56,7 @@ Create the file at `$PCM_CONFIG`:
 profile = "calendar-dev"
 default_zone = "Europe/Warsaw"
 
-# "read-only" is the default and the only mode with Tools in stage 1.
+# "read-only" is the default. "read-write" also serves event_create, which creates Events.
 mode = "read-only"
 
 # The Calendar a Tool uses when a call names none: a Calendar ID or its exact name.
@@ -98,14 +98,20 @@ If you raise `tool_deadline_s`, raise Claude Code's own MCP tool timeout with it
 
 Start `claude` in the project from step 5, approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
 
-1. **The server is connected.** In the Claude Code session, `/mcp` shows `proton-calendar` as connected. It advertises exactly five Tools, `calendar_get`, `calendars_list`, `event_get`, `events_list` and `health`, each annotated read-only (`readOnlyHint`).
+1. **The server is connected.** In the Claude Code session, `/mcp` shows `proton-calendar` as connected. In `read-only` mode it advertises exactly five Tools, `calendar_get`, `calendars_list`, `event_get`, `events_list` and `health`, each annotated read-only (`readOnlyHint`).
 2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.5.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
 3. **`health`, after `login`.** Same, with `session.usable` `true`.
 4. **`calendars_list`.** Every Calendar of the account with its ID, kind, name and colour. The Calendar you set as `default_calendar` is among them.
 5. **`calendar_get` with no arguments.** The `default_calendar`. If the account has a second Calendar, call it once more with `calendar` set to that Calendar's ID: that one is returned. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.
 6. **`events_list` with no arguments.** (The Server cannot create Events: if the `default_calendar` has none in the next seven days, add one in Proton Calendar first, or widen the range with `from` and `to`.) The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
 7. **`event_get`** (needs an Event from step 6) with the `ref` of a row and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
-8. **Nothing changes.** No Tool in the list creates, changes or deletes anything. Asking Claude to change an Event can only fail because no such Tool exists.
+8. **Nothing changes.** In `read-only` mode no Tool in the list creates, changes or deletes anything: asking Claude to change an Event can only fail because no such Tool exists, and the Backend is never started for a write.
+
+## Creating Events (read-write mode)
+
+Set `mode = "read-write"` and restart the Server, and `event_create` is listed, not annotated read-only. It creates one Event in a Calendar: a title, a start and an end (or a duration), or an all-day Event with dates only, an optional description and location, reminders as offsets before the start, and a recurrence rule (`FREQ=YEARLY` works, also on an all-day Event, for a birthday). Attendees, Meet links, a colour of its own and moving an Event to another Calendar are not offered. It returns the Event's reference, which `event_get` takes unchanged, with the Calendar's ID.
+
+There is no preview and no confirmation: a call that passes its checks creates the Event. The creation is one attempt that the Server never repeats, and it is not idempotent: a second call makes a second Event. If the answer is `outcome_unknown` (the deadline passed, the Backend was stopped or its answer could not be read), the Event may or may not exist: look for it with `events_list` before creating it again. The Tool's description says the same to the client. The rest of the write Tools, and the acceptance checklist for them, come later.
 
 Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
 
