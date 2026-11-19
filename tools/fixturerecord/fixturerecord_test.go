@@ -363,6 +363,86 @@ func TestFlagValuesAndReferencesInArgvKeepTheirShape(t *testing.T) {
 	}
 }
 
+// A value that the scrubber learns only from a later run (here the description, which a
+// write sends and a later read prints) is scrubbed in the earlier run's argv when that
+// run is recorded again. The run is then in the set once, scrubbed, and never also with
+// the spelling it had before the value was known.
+func TestRecordingARunAgainReplacesItEvenWhenItsArgvIsScrubbedDifferently(t *testing.T) {
+	r := NewRecorder()
+	const desc = "synthetic plain words"
+	create := []string{"calendar", "events", "create", "--calendar=" + synthID1, "--description=" + desc}
+	get := []string{"calendar", "events", "get", synthID1 + "/" + synthID2}
+	made := `{"action":"created","ids":["` + synthID1 + `/` + synthID2 + `"]}`
+	read := `{"id":"` + synthID2 + `","calendar_id":"` + synthID1 + `","description":"` + desc + `"}`
+	for pass := 0; pass < 2; pass++ {
+		if err := r.Record(create, []byte(made), nil, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Record(get, []byte(read), nil, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := writeSet(t, r)
+	set, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(set.Entries()); n != 2 {
+		t.Fatalf("%d entries, want 2: %v", n, set.Entries())
+	}
+	for _, argv := range set.Entries() {
+		if strings.Contains(strings.Join(argv, " "), desc) {
+			t.Errorf("the first spelling is still there: %v", argv)
+		}
+	}
+}
+
+// What a write makes is named `<calendar>/<event>` under ids. Each part must get the
+// placeholder it has everywhere else, so that a Server asked with the recorded
+// arguments finds the Calendar it listed in the answer to its creation.
+func TestACompositeIDOfAWriteKeepsThePlaceholdersOfItsParts(t *testing.T) {
+	r := NewRecorder()
+	created := `{"action":"created","count":1,"dry_run":false,"ids":["` + synthID1 + `/` + synthID2 + `"],"kind":"event","name":"` + synthName + `"}`
+	list := `[{"id":"` + synthID1 + `","name":"` + synthName + `"}]`
+	for _, c := range []struct {
+		argv   []string
+		stdout string
+	}{
+		{[]string{"calendar", "settings", "calendars", "list", "--limit=0"}, list},
+		{[]string{"calendar", "events", "create", "--calendar=" + synthID1, "--title=" + synthName}, created},
+	} {
+		if err := r.Record(c.argv, []byte(c.stdout), nil, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := writeSet(t, r)
+	set, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cal := r.sc.placeholder(KindID, synthID1)
+	evt := r.sc.placeholder(KindID, synthID2)
+	var got Result
+	for _, argv := range set.Entries() {
+		if argv[1] == "events" {
+			res, ok := set.Lookup(argv)
+			if !ok {
+				t.Fatal("the creation is not in the set")
+			}
+			got = res
+		}
+	}
+	if !strings.Contains(string(got.Stdout), `"`+cal+`/`+evt+`"`) {
+		t.Errorf("the composite ID does not keep the placeholders of its parts:\n%s", got.Stdout)
+	}
+	if strings.Contains(string(got.Stdout), synthID1) || strings.Contains(string(got.Stdout), synthID2) {
+		t.Error("an original ID was kept")
+	}
+	if findings, err := LintSet(dir); err != nil || len(findings) != 0 {
+		t.Errorf("lint: %v %v", findings, err)
+	}
+}
+
 // Looking past a flag's name must not stop the lint seeing the value behind it.
 func TestTheLintStillFlagsAnUnscrubbedValueInAFlagArgument(t *testing.T) {
 	for _, arg := range []string{"--calendar=" + synthID1, "-c=" + synthID1, "--owner=" + synthMail} {
