@@ -169,6 +169,7 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 		app.CalendarGetTool:   mcp.Bind(calendars.Get),
 		app.EventsListTool:    mcp.Bind(events.List),
 		app.EventGetTool:      mcp.Bind(events.Get),
+		app.EventCreateTool:   mcp.Bind(events.Create), // the smoke Server is read-only, so the Tool is registered and never served
 	}); err != nil {
 		return nil, nil, errors.New("the registry's Tools could not be registered")
 	}

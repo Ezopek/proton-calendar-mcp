@@ -3,12 +3,14 @@ package protoncli
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
 )
 
 // withWrites turns the rig's Adapter into one in read-write mode.
@@ -221,5 +223,52 @@ func TestReminderTextIsTheBackendsOwnSpelling(t *testing.T) {
 		if got, ok := reminderText(r); ok {
 			t.Errorf("%+v was accepted as %q", r, got)
 		}
+	}
+}
+
+// The recorded creation of an Event with a recurrence rule that is none: v5.5.0 words it
+// as an invalid rule and exits with status 7, the one it calls a bug of its own. The
+// Server cannot tell that nothing was created from that status, so it says what it
+// does not know.
+func TestTheRecordedRefusalOfAnInvalidRuleIsAnUnknownOutcome(t *testing.T) {
+	r := newRig(t, "ok").withWrites(t)
+	dir, err := filepath.Abs("../../../testdata/backend/v5.5.0/create/fixtures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(r.exe+".fixtures", []byte(dir), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	set, err := fixturerecord.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the argv of the recorded refusal gives what to ask for: the Calendar's ID, the title and the times
+	var argv []string
+	for _, a := range set.Entries() {
+		if res, _ := set.Lookup(a); len(a) > 3 && strings.Join(a[:3], " ") == "calendar events create" && res.Exit == 7 {
+			argv = a
+		}
+	}
+	if argv == nil {
+		t.Fatal("no recorded refusal in the set")
+	}
+	flag := func(name string) string {
+		for _, a := range argv {
+			if v, ok := strings.CutPrefix(a, "--"+name+"="); ok {
+				return v
+			}
+		}
+		return ""
+	}
+	_, err = r.create(t, 30*time.Second, port.EventCreate{
+		CalendarID: flag("calendar"), Zone: flag("zone"), Title: flag("title"), Start: flag("start"), End: flag("end"), RRule: flag("rrule"),
+	})
+	f := failure(t, err)
+	if f.Code != string(domain.CodeOutcomeUnknown) || f.Retryable || !strings.Contains(f.Message, "events_list") || strings.Contains(f.Message, "recurrence") {
+		t.Fatalf("%+v", f)
+	}
+	if n := len(r.creates(t)); n != 1 {
+		t.Errorf("started %d times", n)
 	}
 }

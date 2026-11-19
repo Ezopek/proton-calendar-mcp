@@ -309,8 +309,8 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 			t.Errorf("%s has no output schema", tl.Name)
 		}
 	}
-	// health, the two Calendar Tools, the two Event Tools, and the test Tools the helper added
-	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 7 {
+	// health, the two Calendar Tools, the two Event reads, event_create (the mode is read-write), and the test Tools the helper added
+	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["event_create"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 8 {
 		t.Fatalf("tools: %v", names)
 	}
 
