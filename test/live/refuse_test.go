@@ -74,7 +74,6 @@ func TestACalendarScopedStepNeedsTheTestCalendar(t *testing.T) {
 		step(runner.KindRead, CalendarScoped, list, "--calendar="+testID, "--after=2026-01-01"),
 		step(runner.KindRead, CalendarScoped, "calendar settings calendars get", testID, "--output=json"),
 		step(runner.KindRead, CalendarScoped, "calendar events get", testID+"/evt@2026-01-02T10:00", "--output=json"),
-		step(runner.KindPreviewDryRun, CalendarScoped, "calendar events create", "--calendar="+testID, "--title=[MCP-TEST] x"),
 	}
 	for _, st := range ok {
 		if err := CheckStep(good(), st); err != nil {
@@ -90,7 +89,7 @@ func TestACalendarScopedStepNeedsTheTestCalendar(t *testing.T) {
 		"ref into another calendar": step(runner.KindRead, CalendarScoped, "calendar events get", otherID+"/evt"),
 		"bare ref as scoped":        step(runner.KindRead, CalendarScoped, "calendar events get", "evt"),
 		"the ID as a prefix only":   step(runner.KindRead, CalendarScoped, "calendar events get", testID+"x/evt"),
-		"dry run without calendar":  step(runner.KindPreviewDryRun, CalendarScoped, "calendar events create", "--title=x"),
+		"a dry run of create":       step(runner.KindPreviewDryRun, CalendarScoped, "calendar events create", "--calendar="+testID, "--title=x"),
 		"account-wide with another": step(runner.KindRead, AccountWide, list, "--calendar="+otherID),
 	}
 	for name, st := range bad {
@@ -149,9 +148,6 @@ func TestTheHostMayRunNoMutationAndNoCalendarCreate(t *testing.T) {
 	if len(allowed) == 0 {
 		t.Fatal("nothing is allowed")
 	}
-	if !allowed["calendar events create"] {
-		t.Fatal("the dry-run probe is not allowed")
-	}
 	for cmd := range allowed {
 		switch cmd {
 		case "calendar settings calendars create", "calendar settings holidays create", "calendar settings set",
@@ -162,11 +158,8 @@ func TestTheHostMayRunNoMutationAndNoCalendarCreate(t *testing.T) {
 			t.Errorf("the live Host may run %q", cmd)
 		}
 	}
-	// every command other than the probe is a read verb
+	// every command is a read verb
 	for cmd := range allowed {
-		if cmd == "calendar events create" {
-			continue
-		}
 		words := strings.Fields(cmd)
 		if v := words[len(words)-1]; v != "list" && v != "get" {
 			t.Errorf("%q is not a list or get", cmd)

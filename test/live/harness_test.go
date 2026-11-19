@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -26,13 +27,20 @@ const (
 	evOne    = "c3ludGgtZXZlbnQtb25lLTAwMDEteHl6d3V2YWJjZA"
 	evSeries = "c3ludGgtZXZlbnQtc2VyaWVzLTAwMDIteHl6d3V2"
 	evStored = "c3ludGgtZXZlbnQtc3RvcmVkLTAwMDMteHl6d3V2"
+	evDaily  = "c3ludGgtZXZlbnQtZGFpbHktMDAwNC14eXp3dXZhYg"
 	synthCal = testID
 	titleOne = "Synthetic Standup"
 )
 
+// eventsJSON is a listing of the test Calendar: a one-off Event, a moved
+// exception, and a daily Series whose Occurrence of the 12th was deleted.
 func eventsJSON(extra string) string {
+	daily := func(day string) string {
+		return `{"id":"` + evDaily + `","calendar_id":"` + synthCal + `","title":"Synthetic Daily","occurrence":"2026-11-` + day + `T09:00","all_day":false}`
+	}
 	return `[{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","all_day":false},` +
-		`{"id":"` + evSeries + `","stored_id":"` + evStored + `","calendar_id":"` + synthCal + `","title":"Synthetic Series","occurrence":"2026-11-10T09:00","all_day":true}` + extra + `]`
+		`{"id":"` + evSeries + `","stored_id":"` + evStored + `","calendar_id":"` + synthCal + `","title":"Synthetic Series","occurrence":"2026-11-10T09:00","all_day":true},` +
+		daily("10") + `,` + daily("11") + `,` + daily("13") + extra + `]`
 }
 
 // synthetic answers a Backend command the way a Backend with one calendar and a
@@ -45,8 +53,6 @@ func synthetic(command []string) string {
 		return eventsJSON("")
 	case "calendar events get":
 		return `{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `"}`
-	case "calendar events create":
-		return `{"dry_run":true,"action":"create"}`
 	}
 	return `[]`
 }
@@ -116,7 +122,7 @@ func readAll(t *testing.T, dir string) string {
 	return sb.String()
 }
 
-func TestRunRecordsAScrubbedSetInThreeStages(t *testing.T) {
+func TestRunRecordsAScrubbedSetInTwoStages(t *testing.T) {
 	f := &fake{}
 	o, log := opts(t, f)
 	if err := Run(context.Background(), o); err != nil {
@@ -127,27 +133,16 @@ func TestRunRecordsAScrubbedSetInThreeStages(t *testing.T) {
 		t.Fatalf("lint: %v %v", findings, err)
 	}
 	all := readAll(t, o.OutDir)
-	for _, raw := range []string{synthCal, evOne, evSeries, evStored, titleOne, "Synthetic Series"} {
+	for _, raw := range []string{synthCal, evOne, evSeries, evStored, evDaily, titleOne, "Synthetic Series", "Synthetic Daily"} {
 		if strings.Contains(all, raw) {
 			t.Errorf("the set holds an unscrubbed original (%d bytes)", len(raw))
 		}
 	}
-	// every run is a read, except the one dry-run probe; there is no execution
-	probes := 0
+	// every run is a read: no write and no dry run of one
 	for _, c := range f.calls {
-		switch c.kind {
-		case runner.KindRead:
-		case runner.KindPreviewDryRun:
-			probes++
-			if strings.Join(c.command, " ") != "calendar events create" {
-				t.Errorf("a dry run of %v", c.command)
-			}
-		default:
+		if c.kind != runner.KindRead {
 			t.Errorf("a %v invocation of %v", c.kind, c.command)
 		}
-	}
-	if probes != 1 {
-		t.Errorf("want one dry-run probe, got %d", probes)
 	}
 	// the incremental order: Calendar list, Event list, Event get come first
 	var order []string
@@ -160,11 +155,11 @@ func TestRunRecordsAScrubbedSetInThreeStages(t *testing.T) {
 			t.Fatalf("call %d is %q, want %q (order %v)", i, order[i], w, order)
 		}
 	}
-	// the references for `get`: both forms of a one-off and of an Occurrence, and the stored_id form
-	if n := f.count("calendar events get"); n != 5 {
-		t.Errorf("want 5 Event gets, got %d", n)
+	// the references for `get`, each once: the one-off, an Occurrence, the moved exception and the deleted Occurrence
+	if n := f.count("calendar events get"); n != 4 {
+		t.Errorf("want 4 Event gets, got %d", n)
 	}
-	for _, s := range []string{"stage 1:", "stage 2:", "stage 3:", "identical before and after"} {
+	for _, s := range []string{"stage 1:", "stage 2:"} {
 		if !strings.Contains(log.String(), s) {
 			t.Errorf("the log lacks %q:\n%s", s, log)
 		}
@@ -174,31 +169,33 @@ func TestRunRecordsAScrubbedSetInThreeStages(t *testing.T) {
 			t.Errorf("the log repeats an original (%d bytes)", len(raw))
 		}
 	}
-	// the manifest knows the dry run by its kind flag, and no execution flag exists
+	// no execution or dry-run flag exists in the manifest; the keyword read asks for every row
 	set, err := fixturerecord.Load(o.OutDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	dry, scoped := 0, 0
+	scoped, keyword := 0, 0
 	for _, argv := range set.Entries() {
 		j := strings.Join(argv, " ")
 		if strings.Contains(j, "--calendar=") {
 			scoped++
 		}
-		if strings.Contains(j, "--yes") || strings.Contains(j, "--confirm=default") {
-			t.Errorf("an execution flag in %q", j)
+		for _, bad := range []string{"--yes", "--confirm=default", "--dry-run"} {
+			if strings.Contains(j, bad) {
+				t.Errorf("%s in %q", bad, j)
+			}
 		}
-		if strings.Contains(j, "--dry-run") {
-			dry++
-			if !strings.HasPrefix(j, "calendar events create ") {
-				t.Errorf("--dry-run on %q", j)
+		if strings.Contains(j, "--keyword="+testKeyword) {
+			keyword++
+			if !strings.Contains(j, "--limit=0 --page=0") {
+				t.Errorf("a keyword read must ask for every row: %q", j)
 			}
 		}
 	}
-	if dry != 1 {
-		t.Errorf("want one dry-run entry, got %d", dry)
+	if keyword != 1 {
+		t.Errorf("want one keyword read, got %d", keyword)
 	}
-	if scoped < 4 { // the flag's name survives the scrub (Calendar-scoped listings, reminders, the probe)
+	if scoped < 4 { // the flag's name survives the scrub (Calendar-scoped listings, reminders)
 		t.Errorf("only %d runs kept their --calendar= flag", scoped)
 	}
 }
@@ -217,8 +214,8 @@ func TestAReferenceStartingWithADashIsSkippedNotFatal(t *testing.T) {
 	if !strings.Contains(log.String(), "starts with a dash") {
 		t.Fatalf("no word about the skip:\n%s", log)
 	}
-	// the one-off's and the Occurrence's bare references are still fetched
-	if n := f.count("calendar events get"); n != 2 {
+	// every reference starts with the Calendar's ID, so none can be fetched
+	if n := f.count("calendar events get"); n != 0 {
 		t.Fatalf("%d gets", n)
 	}
 }
@@ -296,25 +293,44 @@ func TestTheTestCalendarIDMustBeTheMCPTestCalendar(t *testing.T) {
 }
 
 func TestAnEventOfAnotherCalendarIsNeverFetched(t *testing.T) {
+	loc, _ := time.LoadLocation("Europe/Warsaw")
 	other := `{"id":"` + evStored + `","calendar_id":"` + otherID + `","title":"x"}`
-	refs, _ := getRefs([]byte(`[`+other+`]`), testID)
+	refs, _ := getRefs([]byte(`[`+other+`]`), testID, loc)
 	if len(refs) != 0 {
 		t.Fatalf("picked %v", refs)
 	}
-	refs, seen := getRefs([]byte(eventsJSON(","+other)), testID)
-	if seen != 2 {
-		t.Fatalf("saw %d Events of the Calendar, want 2", seen)
+	refs, seen := getRefs([]byte(eventsJSON(","+other)), testID, loc)
+	if seen != 5 {
+		t.Fatalf("saw %d Events of the Calendar, want 5", seen)
 	}
 	for _, r := range refs {
-		if strings.Contains(r.ref, otherID) {
+		if strings.Contains(r, otherID) || !strings.HasPrefix(r, testID+"/") {
 			t.Fatalf("picked %v", r)
 		}
-		if r.scope == CalendarScoped && !strings.HasPrefix(r.ref, testID+"/") {
-			t.Fatalf("a Calendar-scoped reference outside the Calendar: %v", r)
-		}
 	}
-	if len(refs) != 5 {
-		t.Fatalf("want 5, got %v", refs)
+}
+
+// The references are the ones the adapter sends: an Occurrence by its original
+// start as a UTC instant, and the one the listing lacks between two others.
+func TestTheReferencesToGetAreTheAdaptersOwn(t *testing.T) {
+	loc, _ := time.LoadLocation("Europe/Warsaw")
+	refs, _ := getRefs([]byte(eventsJSON("")), testID, loc)
+	want := []string{
+		testID + "/" + evOne,
+		testID + "/" + evDaily + "@2026-11-10T08:00:00Z",  // the first generated Occurrence
+		testID + "/" + evSeries + "@2026-11-10T08:00:00Z", // the moved exception, by its original start
+		testID + "/" + evDaily + "@2026-11-12T08:00:00Z",  // the deleted one
+	}
+	if !slices.Equal(refs, want) {
+		t.Fatalf("got  %v\nwant %v", refs, want)
+	}
+	// an all-day Series is named by its date, and has no gap to find
+	allDay := `[{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-10","all_day":true},` +
+		`{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-11","all_day":true},` +
+		`{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-13","all_day":true}]`
+	refs, _ = getRefs([]byte(allDay), testID, loc)
+	if !slices.Equal(refs, []string{testID + "/" + evDaily + "@2026-11-10"}) {
+		t.Fatalf("%v", refs)
 	}
 }
 
@@ -367,27 +383,6 @@ func TestANonZeroExitOfARecordedCommandIsEvidence(t *testing.T) {
 	}
 	if exits != 1 {
 		t.Fatal("the failing command was not recorded")
-	}
-}
-
-func TestADryRunThatChangesTheListIsReported(t *testing.T) {
-	probed := false
-	f := &fake{answer: func(c call) (string, int, error) {
-		if c.kind == runner.KindPreviewDryRun {
-			probed = true
-		}
-		if probed && strings.Join(c.command, " ") == "calendar events list" {
-			return eventsJSON(`,{"id":"` + evStored + `","calendar_id":"` + synthCal + `","title":"[MCP-TEST] dry-run probe"}`), 0, nil
-		}
-		return synthetic(c.command), 0, nil
-	}}
-	o, _ := opts(t, f)
-	err := Run(context.Background(), o)
-	if err == nil || !strings.Contains(err.Error(), "differs before and after the dry run") {
-		t.Fatalf("want the difference reported, got %v", err)
-	}
-	if _, lerr := fixturerecord.Load(o.OutDir); lerr != nil {
-		t.Fatalf("the evidence should still be written: %v", lerr)
 	}
 }
 
@@ -552,7 +547,7 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 		t.Fatalf("the gate did not pass: %+v %v", res, err)
 	}
 	host := &runner.Host{
-		Profile: DevProfile, StateDir: t.TempDir(), BackendPath: exe, Gate: gate, Accepted: res, Allowed: Allowed(), Reads: reads, AllowWrites: true, // the dry-run probe is not a read
+		Profile: DevProfile, StateDir: t.TempDir(), BackendPath: exe, Gate: gate, Accepted: res, Allowed: Allowed(), Reads: reads,
 	}
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -599,67 +594,37 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 			t.Errorf("the fake was started with %s", bad)
 		}
 	}
-	for _, want := range []string{"--confirm=mutations=deny", `"--dry-run"`, "--profile=" + DevProfile, "--no-log=true"} {
+	for _, want := range []string{"--confirm=mutations=deny", "--profile=" + DevProfile, "--no-log=true"} {
 		if !strings.Contains(logged, want) {
 			t.Errorf("no start carried %s", want)
 		}
 	}
-	if !strings.Contains(log.String(), "stage 3") {
-		t.Error("the run did not reach stage 3")
+	if !strings.Contains(log.String(), "stage 2") {
+		t.Error("the run did not reach stage 2")
+	}
+	if strings.Contains(logged, "--dry-run") {
+		t.Error("the fake was started with --dry-run")
 	}
 }
 
-// fix-01: the dev Profile's only Calendar is MCP Test.
-func TestAnExtraCalendarOnTheAccountIsRefused(t *testing.T) {
-	list := `[{"id":"` + testID + `","name":"` + TestCalendarName + `"},{"id":"` + otherID + `","name":"Family"}]`
-	f := &fake{answer: func(call) (string, int, error) { return list, 0, nil }}
-	o, _ := opts(t, f)
-	err := Run(context.Background(), o)
-	if err == nil {
-		t.Fatal("not refused")
-	}
-	for _, s := range []string{testID, otherID, "Family"} { // the convention name "MCP Test" is not account data
-		if strings.Contains(err.Error(), s) {
-			t.Fatalf("the refusal repeats %q: %v", s, err)
+// The dev account may hold further test Calendars next to MCP Test, but never Main.
+func TestAFurtherTestCalendarOnTheAccountIsAccepted(t *testing.T) {
+	list := `[{"id":"` + testID + `","name":"` + TestCalendarName + `"},{"id":"` + otherID + `","name":"Secondary calendar"}]`
+	f := &fake{answer: func(c call) (string, int, error) {
+		if strings.Join(c.command, " ") == "calendar settings calendars list" {
+			return list, 0, nil
 		}
+		return synthetic(c.command), 0, nil
+	}}
+	o, _ := opts(t, f)
+	if err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
 	}
-	if len(f.calls) != 1 {
-		t.Fatalf("%d calls", len(f.calls))
-	}
-	if _, err := os.Stat(o.OutDir); err == nil {
-		t.Fatal("something was written")
-	}
-}
-
-// fix-01: a failed read before or after the dry run proves nothing.
-func TestFailedListsAreNotReportedAsWriteFree(t *testing.T) {
-	for name, failAt := range map[string]string{"before": "before", "after": "after", "probe": "probe"} {
-		t.Run(name, func(t *testing.T) {
-			probed := false
-			f := &fake{answer: func(c call) (string, int, error) {
-				cmd := strings.Join(c.command, " ")
-				switch {
-				case c.kind == runner.KindPreviewDryRun:
-					probed = true
-					if failAt == "probe" {
-						return "", 1, nil
-					}
-				case cmd == "calendar events list" && len(c.args) > 0 && strings.Contains(strings.Join(c.args, " "), "--calendar=") &&
-					!strings.Contains(strings.Join(c.args, " "), "--keyword"):
-					if (!probed && failAt == "before") || (probed && failAt == "after") {
-						return "", 3, nil
-					}
-				}
-				return synthetic(c.command), 0, nil
-			}}
-			o, log := opts(t, f)
-			err := Run(context.Background(), o)
-			if err == nil || !strings.Contains(err.Error(), "nothing is claimed") {
-				t.Fatalf("want an error claiming nothing, got %v", err)
+	for _, c := range f.calls {
+		for _, a := range c.args {
+			if strings.Contains(a, otherID) {
+				t.Fatalf("the other Calendar was named to the Backend: %v", c.args)
 			}
-			if strings.Contains(log.String(), "identical before and after") {
-				t.Fatalf("reported as write-free:\n%s", log)
-			}
-		})
+		}
 	}
 }

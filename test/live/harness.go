@@ -1,7 +1,6 @@
 package live
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -51,8 +50,6 @@ func kindFlags(k runner.Kind) []string {
 	switch k {
 	case runner.KindRead:
 		return []string{"--confirm=mutations=deny"}
-	case runner.KindPreviewDryRun:
-		return []string{"--dry-run"}
 	}
 	return nil
 }
@@ -83,14 +80,20 @@ type recording struct {
 	base  []string
 	rec   *fixturerecord.Recorder
 	kept  []kept
+	got   map[string]bool // the positionals already run: an Event get is recorded once
 	stage int
 }
 
-// Run records the fixtures in three stages, writing the set after each so that
+// testKeyword is the title of the one-off Event on the dev account that the
+// keyword read looks for.
+const testKeyword = "pcmkeyword"
+
+// Run records the fixtures in two stages, writing the set after each so that
 // what is recorded survives a later failure: (1) the Calendar list, the Event
-// list and an Event get, so the Calendar and Event reads can start; (2) the rest of the
-// reads the Server will use; (3) the dry-run probe of `events create`, with the
-// Event list read before and after to see that the dry run wrote nothing.
+// list and an Event get, so the Calendar and Event reads can start; (2) the rest of
+// the reads the Server will use, among them a wider window that holds a moved
+// and a deleted Occurrence of a Series, whose Event gets are recorded too.
+// Every run is a read: nothing that changes data is ever started.
 //
 // It refuses first (Refuse), and checks every step before it runs (CheckStep).
 // Raw Backend output is kept in memory only and reaches disk through the
@@ -106,19 +109,20 @@ func Run(ctx context.Context, o Options) error {
 		return errors.New("default_zone is not a known zone")
 	}
 	r := &recording{
-		o: o, id: id, rec: fixturerecord.NewRecorder(),
+		o: o, id: id, rec: fixturerecord.NewRecorder(), got: map[string]bool{},
 		base: []string{"--profile=" + s.Profile, "--output=json", "--quiet=true", "--no-input=true", "--no-log=true", "--zone=" + s.DefaultZone},
 	}
 	today := o.Now.In(loc)
 	day := func(add int) string { return today.AddDate(0, 0, add).Format("2006-01-02") }
 	week := []string{"--after=" + day(0), "--before=" + day(6)}
+	wide := []string{"--after=" + day(0), "--before=" + day(29)}
 	page := []string{"--limit=50", "--page=0"}
 	calFlag := "--calendar=" + id
 	cal := []string{calFlag}
 
 	// Stage 1.
 	r.begin("1: Calendar list, Event list, Event get")
-	list, err := r.do(ctx, AccountWide, runner.KindRead, "calendar settings calendars list", "--limit=0")
+	list, err := r.do(ctx, AccountWide, "calendar settings calendars list", "--limit=0")
 	if err != nil {
 		return err
 	}
@@ -128,20 +132,20 @@ func Run(ctx context.Context, o Options) error {
 	if err := CheckCalendars(list.stdout, id); err != nil {
 		return fmt.Errorf("%w (nothing was written)", err)
 	}
-	events, err := r.do(ctx, CalendarScoped, runner.KindRead, "calendar events list", concat(week, page, cal)...)
+	events, err := r.do(ctx, CalendarScoped, "calendar events list", concat(week, page, cal)...)
 	if err != nil {
 		return err
 	}
-	if _, err := r.do(ctx, AccountWide, runner.KindRead, "calendar events list", concat(week, page)...); err != nil {
+	if _, err := r.do(ctx, AccountWide, "calendar events list", concat(week, page)...); err != nil {
 		return err
 	}
-	refs, seen := getRefs(events.stdout, id)
+	refs, seen := getRefs(events.stdout, id, loc)
 	r.logf("  Events of MCP Test in %s..%s: %d", day(0), day(6), seen)
 	if len(refs) == 0 {
 		r.logf("  WARNING: no Event get can be recorded; add Events to MCP Test for that week and run again")
 	}
-	for _, g := range refs {
-		if err := r.positional(ctx, g.scope, "calendar events get", g.ref); err != nil {
+	for _, ref := range refs {
+		if err := r.positional(ctx, "calendar events get", ref); err != nil {
 			return err
 		}
 	}
@@ -151,15 +155,27 @@ func Run(ctx context.Context, o Options) error {
 
 	// Stage 2.
 	r.begin("2: the other reads")
-	if err := r.positional(ctx, CalendarScoped, "calendar settings calendars get", id); err != nil {
+	if err := r.positional(ctx, "calendar settings calendars get", id); err != nil {
 		return err
+	}
+	long, err := r.do(ctx, CalendarScoped, "calendar events list", concat(wide, page, cal)...)
+	if err != nil {
+		return err
+	}
+	longRefs, seen := getRefs(long.stdout, id, loc)
+	r.logf("  Events of MCP Test in %s..%s: %d", day(0), day(29), seen)
+	for _, ref := range longRefs {
+		if err := r.positional(ctx, "calendar events get", ref); err != nil {
+			return err
+		}
 	}
 	for _, st := range []struct {
 		scope   Scope
 		command string
 		args    []string
 	}{
-		{CalendarScoped, "calendar events list", concat([]string{"--after=" + day(0), "--before=" + day(29)}, page, cal, []string{"--keyword=MCP-TEST"})},
+		// a keyword read asks for every row (--limit=0), with the keyword after the Calendar
+		{CalendarScoped, "calendar events list", concat(wide, []string{"--limit=0", "--page=0"}, cal, []string{"--keyword=" + testKeyword})},
 		{AccountWide, "calendar events list", concat(week, []string{"--limit=1", "--page=0"})},
 		{AccountWide, "calendar events list", concat(week, []string{"--limit=1", "--page=1"})},
 		{CalendarScoped, "calendar reminders list", concat(week, page, cal)},
@@ -167,38 +183,11 @@ func Run(ctx context.Context, o Options) error {
 		{AccountWide, "calendar settings list", nil},
 		{AccountWide, "calendar settings get", nil},
 	} {
-		if _, err := r.do(ctx, st.scope, runner.KindRead, st.command, st.args...); err != nil {
+		if _, err := r.do(ctx, st.scope, st.command, st.args...); err != nil {
 			return err
 		}
 	}
-	if err := r.flush(); err != nil {
-		return err
-	}
-
-	// Stage 3.
-	r.begin("3: the dry-run probe")
-	probe, err := r.do(ctx, CalendarScoped, runner.KindPreviewDryRun, "calendar events create",
-		calFlag, "--title=[MCP-TEST] dry-run probe", "--start="+day(1)+"T10:00", "--duration=30m")
-	if err != nil {
-		return err
-	}
-	after, err := r.do(ctx, CalendarScoped, runner.KindRead, "calendar events list", concat(week, page, cal)...)
-	if err != nil {
-		return err
-	}
-	if err := r.flush(); err != nil {
-		return err
-	}
-	r.logf("  dry run exited with status %d", probe.exit)
-	if events.exit != 0 || after.exit != 0 || probe.exit != 0 {
-		return fmt.Errorf("the dry run is not shown to be write-free: the Event list exited %d before and %d after and the dry run exited %d, and all three must be 0; nothing is claimed (the outputs are recorded as they are)",
-			events.exit, after.exit, probe.exit)
-	}
-	if !bytes.Equal(after.stdout, events.stdout) {
-		return errors.New("the Event list of MCP Test differs before and after the dry run: the dry run may have written something; look for an [MCP-TEST] Event in MCP Test, and report it")
-	}
-	r.logf("  the Event list is identical before and after the dry run")
-	return nil
+	return r.flush()
 }
 
 func concat(parts ...[]string) []string {
@@ -220,24 +209,30 @@ func (r *recording) begin(name string) {
 	r.logf("stage %s", name)
 }
 
-// positional runs a step whose one argument is a reference. The runner refuses
+// positional runs a Calendar-scoped step whose one argument is a reference
+// (`<calendar>/<event>[@<occurrence>]`, or a Calendar's ID). The runner refuses
 // an argument that starts with a dash (IDs may), which is a finding to report and
-// not a reason to stop the run.
-func (r *recording) positional(ctx context.Context, scope Scope, command, ref string) error {
+// not a reason to stop the run. A reference that was already run is not run again.
+func (r *recording) positional(ctx context.Context, command, ref string) error {
 	if strings.HasPrefix(ref, "-") {
 		r.logf("  skipped one %s: its reference starts with a dash and the runner refuses such an argument", command)
 		return nil
 	}
-	_, err := r.do(ctx, scope, runner.KindRead, command, ref)
+	key := command + " " + ref
+	if r.got[key] {
+		return nil
+	}
+	r.got[key] = true
+	_, err := r.do(ctx, CalendarScoped, command, ref)
 	return err
 }
 
-// do checks and runs one step and keeps its scrubbed result in memory. A
+// do checks and runs one read and keeps its scrubbed result in memory. A
 // non-zero exit status of the Backend is an answer and is recorded; anything
 // else that goes wrong (a refusal, a timeout, too much output) is an error and
 // records nothing.
-func (r *recording) do(ctx context.Context, scope Scope, kind runner.Kind, command string, args ...string) (kept, error) {
-	st := Step{Kind: kind, Scope: scope, Command: strings.Fields(command), Args: args}
+func (r *recording) do(ctx context.Context, scope Scope, command string, args ...string) (kept, error) {
+	st := Step{Kind: runner.KindRead, Scope: scope, Command: strings.Fields(command), Args: args}
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		// a positional goes first, then the common flags
 		st.Args = concat(args[:1], r.base, args[1:])
