@@ -215,10 +215,16 @@ type recorded struct {
 type Recorder struct {
 	sc      *Scrubber
 	entries map[string]recorded
+	// byRaw is, for the key of each argv as it was given, the key its entry has: the
+	// entry is keyed by the scrubbed argv, which can change between two recordings of the
+	// same run when a later run teaches the scrubber a value.
+	byRaw map[string]string
 }
 
 // NewRecorder returns an empty Recorder.
-func NewRecorder() *Recorder { return &Recorder{sc: newScrubber(), entries: map[string]recorded{}} }
+func NewRecorder() *Recorder {
+	return &Recorder{sc: newScrubber(), entries: map[string]recorded{}, byRaw: map[string]string{}}
+}
 
 // Record scrubs one run of the Backend, given as the raw bytes it produced, and
 // keeps the scrubbed result. It touches no file. Recording an argv again
@@ -260,6 +266,13 @@ func (r *Recorder) Record(argv []string, stdout, stderr []byte, exit int) error 
 	for p, k := range r.sc.pending {
 		r.sc.placeholders[p] = k
 	}
+	// Recording a run again replaces the earlier one, even when this time the scrub
+	// gave its argv another spelling: the first spelling may still hold, unscrubbed,
+	// a value that was learned only afterwards.
+	if old, ok := r.byRaw[keyOf(argv)]; ok {
+		delete(r.entries, old)
+	}
+	r.byRaw[keyOf(argv)] = keyOf(rec.argv)
 	r.entries[keyOf(rec.argv)] = rec
 	return nil
 }

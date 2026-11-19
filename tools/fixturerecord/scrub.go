@@ -206,9 +206,25 @@ func detectIn(s string, m mode) []span {
 	var all []span
 	if m == modeJSON {
 		for _, js := range jsonValues(s) {
-			if k := keyKind(js.key); k != "" && js.end > js.start {
-				all = append(all, span{js.start, js.end, k, 0})
+			k := keyKind(js.key)
+			if k == "" || js.end <= js.start {
+				continue
 			}
+			if k == KindID && strings.Contains(s[js.start:js.end], "/") {
+				// A write names what it made as `<calendar>/<event>`. An ID never holds
+				// a slash, so each part is an ID of its own and gets the placeholder it
+				// has everywhere else (the Calendar's, in the listing and in the
+				// arguments), and the composite keeps its shape.
+				at := js.start
+				for _, part := range strings.Split(s[js.start:js.end], "/") {
+					if part != "" {
+						all = append(all, span{at, at + len(part), k, 0})
+					}
+					at += len(part) + 1
+				}
+				continue
+			}
+			all = append(all, span{js.start, js.end, k, 0})
 		}
 	}
 	for _, l := range urlRe.FindAllStringIndex(s, -1) {
