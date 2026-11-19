@@ -24,6 +24,9 @@ type calPort struct {
 	beginErr error
 	listErr  error
 	getErr   map[string]error
+	// creates are the Events asked to be created; createErr is what the creation answers.
+	creates   []backend.EventCreate
+	createErr error
 }
 
 func (p *calPort) Begin(_ context.Context, spec backend.CallSpec) (backend.Session, error) {
@@ -72,6 +75,14 @@ func (s *calSession) Events(context.Context, backend.EventsQuery) (backend.Event
 
 func (s *calSession) Event(context.Context, backend.EventQuery) (backend.Event, error) {
 	return backend.Event{}, nil // the single-Event read is evPort's (events_test.go)
+}
+
+func (s *calSession) CreateEvent(_ context.Context, c backend.EventCreate) (backend.EventCreated, error) {
+	s.p.creates = append(s.p.creates, c)
+	if s.p.createErr != nil {
+		return backend.EventCreated{}, s.p.createErr
+	}
+	return backend.EventCreated{Ref: "ev1.created", CalendarID: c.CalendarID}, nil
 }
 
 func (s *calSession) Close() { s.p.closed++ }

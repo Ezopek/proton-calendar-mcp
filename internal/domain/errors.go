@@ -51,6 +51,11 @@ func (c ErrorCode) Valid() bool {
 // retries nothing; the flag only tells the caller what it may do.
 func (c ErrorCode) Retryable() bool { return c == CodeRateLimited || c == CodeTimeout }
 
+// OutcomeUnknownAdvice is what every outcome_unknown answer tells the caller to
+// do. It is written once, here, so that no path that does not know whether a
+// write happened can leave it out.
+const OutcomeUnknownAdvice = "check with events_list whether the change was made before trying again; the Server never retries a write"
+
 // ValidationReason is the closed details.reason set of the validation code.
 type ValidationReason string
 

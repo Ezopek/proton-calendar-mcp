@@ -47,6 +47,10 @@ func (s *fakeSession) Events(context.Context, backend.EventsQuery) (backend.Even
 func (s *fakeSession) Event(context.Context, backend.EventQuery) (backend.Event, error) {
 	return backend.Event{}, nil
 }
+func (s *fakeSession) CreateEvent(context.Context, backend.EventCreate) (backend.EventCreated, error) {
+	return backend.EventCreated{}, nil // health writes nothing
+}
+
 func (s *fakeSession) Close() { s.p.closed++ }
 
 func goodGate() GateState {
