@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -115,7 +116,7 @@ func Run(ctx context.Context, o Options) error {
 	today := o.Now.In(loc)
 	day := func(add int) string { return today.AddDate(0, 0, add).Format("2006-01-02") }
 	week := []string{"--after=" + day(0), "--before=" + day(6)}
-	wide := []string{"--after=" + day(0), "--before=" + day(29)}
+	wide := []string{"--after=" + day(0), "--before=" + day(40)}
 	page := []string{"--limit=50", "--page=0"}
 	calFlag := "--calendar=" + id
 	cal := []string{calFlag}
@@ -145,7 +146,7 @@ func Run(ctx context.Context, o Options) error {
 		r.logf("  WARNING: no Event get can be recorded; add Events to MCP Test for that week and run again")
 	}
 	for _, ref := range refs {
-		if err := r.positional(ctx, "calendar events get", ref); err != nil {
+		if err := r.event(ctx, ref); err != nil {
 			return err
 		}
 	}
@@ -155,7 +156,7 @@ func Run(ctx context.Context, o Options) error {
 
 	// Stage 2.
 	r.begin("2: the other reads")
-	if err := r.positional(ctx, "calendar settings calendars get", id); err != nil {
+	if _, err := r.positional(ctx, "calendar settings calendars get", id); err != nil {
 		return err
 	}
 	long, err := r.do(ctx, CalendarScoped, "calendar events list", concat(wide, page, cal)...)
@@ -163,10 +164,19 @@ func Run(ctx context.Context, o Options) error {
 		return err
 	}
 	longRefs, seen := getRefs(long.stdout, id, loc)
-	r.logf("  Events of MCP Test in %s..%s: %d", day(0), day(29), seen)
+	r.logf("  Events of MCP Test in %s..%s: %d", day(0), day(40), seen)
 	for _, ref := range longRefs {
-		if err := r.positional(ctx, "calendar events get", ref); err != nil {
+		if err := r.event(ctx, ref); err != nil {
 			return err
+		}
+	}
+	// two gets that find nothing: an Occurrence asked of the one-off Event (the
+	// Backend answers that it is not a recurring one) and an ID that no Event has
+	if len(refs) > 0 && !strings.Contains(refs[0], "@") {
+		for _, ref := range []string{refs[0] + "@2000-01-01T00:00:00Z", unknownEvent(refs[0])} {
+			if _, err := r.positional(ctx, "calendar events get", ref); err != nil {
+				return err
+			}
 		}
 	}
 	for _, st := range []struct {
@@ -209,22 +219,46 @@ func (r *recording) begin(name string) {
 	r.logf("stage %s", name)
 }
 
+// event runs an Event get. For an Occurrence the Backend answers also for one
+// that was deleted, so event_get then reads the listing of the day the Occurrence
+// starts on, in its Calendar and with no page (--limit=0), and looks for the
+// reference there (internal/app, Events.Get): that listing is recorded too.
+func (r *recording) event(ctx context.Context, ref string) error {
+	k, err := r.positional(ctx, "calendar events get", ref)
+	if err != nil || !strings.Contains(ref, "@") || k.exit != 0 {
+		return err
+	}
+	var e struct {
+		Start string `json:"start"`
+	}
+	if json.Unmarshal(k.stdout, &e) != nil || len(e.Start) < len("2006-01-02") {
+		return nil
+	}
+	day := e.Start[:len("2006-01-02")]
+	_, err = r.once(ctx, "calendar events list", "--after="+day, "--before="+day, "--limit=0", "--page=0", "--calendar="+r.id)
+	return err
+}
+
+// once runs a step that has not been run before.
+func (r *recording) once(ctx context.Context, command string, args ...string) (kept, error) {
+	key := command + " " + strings.Join(args, " ")
+	if r.got[key] {
+		return kept{}, nil
+	}
+	r.got[key] = true
+	return r.do(ctx, CalendarScoped, command, args...)
+}
+
 // positional runs a Calendar-scoped step whose one argument is a reference
 // (`<calendar>/<event>[@<occurrence>]`, or a Calendar's ID). The runner refuses
 // an argument that starts with a dash (IDs may), which is a finding to report and
 // not a reason to stop the run. A reference that was already run is not run again.
-func (r *recording) positional(ctx context.Context, command, ref string) error {
+func (r *recording) positional(ctx context.Context, command, ref string) (kept, error) {
 	if strings.HasPrefix(ref, "-") {
 		r.logf("  skipped one %s: its reference starts with a dash and the runner refuses such an argument", command)
-		return nil
+		return kept{}, nil
 	}
-	key := command + " " + ref
-	if r.got[key] {
-		return nil
-	}
-	r.got[key] = true
-	_, err := r.do(ctx, CalendarScoped, command, ref)
-	return err
+	return r.once(ctx, command, ref)
 }
 
 // do checks and runs one read and keeps its scrubbed result in memory. A

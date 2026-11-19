@@ -185,3 +185,14 @@ func firstGap(occs []string, loc *time.Location) string {
 	}
 	return ""
 }
+
+// unknownEvent is a reference like ref that names no Event: the same Calendar
+// and an ID with one character changed.
+func unknownEvent(ref string) string {
+	i := len(ref) - 6
+	c := byte('A')
+	if ref[i] == c {
+		c = 'B'
+	}
+	return ref[:i] + string(c) + ref[i+1:]
+}
