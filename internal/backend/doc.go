@@ -53,6 +53,10 @@ type Session interface {
 	// CreateEvent creates one Event. It is one Backend invocation and is never
 	// repeated. Its failure either says nothing was created or is outcome_unknown.
 	CreateEvent(ctx context.Context, c EventCreate) (EventCreated, error)
+	// UpdateEvent changes one Event, one Occurrence or a Series and the Occurrences
+	// after one. It is one Backend invocation and is never repeated. Its failure
+	// either says nothing was changed or is outcome_unknown.
+	UpdateEvent(ctx context.Context, u EventUpdate) (EventUpdated, error)
 	Close()
 }
 

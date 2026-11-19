@@ -498,10 +498,10 @@ func TestEveryToolDeclaresWhetherItMutates(t *testing.T) {
 			t.Errorf("%s declares no effect", d.Name)
 		}
 	}
-	// the Tools are reads, except event_create, the first write Tool
+	// the Tools are reads, except the write Tools
 	for _, d := range All() {
-		if d.Effect != EffectRead && d.Name != "event_create" {
-			t.Errorf("%s is declared as mutating, but only event_create is a write Tool so far", d.Name)
+		if d.Effect != EffectRead && d.Name != "event_create" && d.Name != "event_update" {
+			t.Errorf("%s is declared as mutating, but only event_create and event_update are write Tools so far", d.Name)
 		}
 	}
 	// a Descriptor that says nothing is refused, never served as a read

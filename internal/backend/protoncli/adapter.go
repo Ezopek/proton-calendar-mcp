@@ -58,7 +58,7 @@ func New(c Config) *Adapter {
 	reads := map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true, "calendar events get": true}
 	// Allowed holds the writes in both modes; it is the runner's AllowWrites that
 	// refuses them in read-only mode, before a process is started.
-	allowed := map[string]bool{"calendar events create": true}
+	allowed := map[string]bool{"calendar events create": true, "calendar events update": true}
 	for c := range reads {
 		allowed[c] = true
 	}

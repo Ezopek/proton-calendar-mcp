@@ -320,26 +320,37 @@ func (c *Events) Get(ctx context.Context, in EventGetInput) (EventResult, *domai
 	if e != nil {
 		return EventResult{}, e
 	}
-	b, err := sess.Event(ctx, backend.EventQuery{CalendarID: cal.ID, ID: ref.ID, Key: ref.Key, Zone: zone.String()})
+	b, e := readEvent(ctx, sess, cal.ID, ref, zone.String())
+	if e != nil {
+		return EventResult{}, e
+	}
+	return EventResult{Event: eventOf(b, zone.String(), names)}, nil
+}
+
+// readEvent reads one Event or Occurrence from a Calendar by its reference and, for an
+// Occurrence, checks that the listing still shows it: the Backend finds an Occurrence
+// by its rule and so also one that was cancelled since the reference was issued. Only an
+// Occurrence the listing shows is current, so read the day it starts on (a moved
+// exception is listed on its new day) and look for the reference there. It is two
+// Backend invocations for an Occurrence and one for an Event; not_found for anything
+// the Calendar does not hold.
+func readEvent(ctx context.Context, sess backend.Session, calendarID string, ref domain.EventRef, zone string) (backend.Event, *domain.Error) {
+	b, err := sess.Event(ctx, backend.EventQuery{CalendarID: calendarID, ID: ref.ID, Key: ref.Key, Zone: zone})
 	if err != nil {
-		return EventResult{}, toDomain(err)
+		return backend.Event{}, toDomain(err)
 	}
 	if ref.IsOccurrence() {
-		// The Backend finds an Occurrence by its rule and so also one that was
-		// cancelled since the reference was issued. Only an Occurrence the listing
-		// shows is current: read the day it starts on (a moved exception is listed on
-		// its new day) and look for the reference there.
 		day := b.Start[:len(dateLayout)]
-		pg, err := sess.Events(ctx, backend.EventsQuery{Zone: zone.String(), After: day, Before: day, CalendarID: cal.ID})
+		pg, err := sess.Events(ctx, backend.EventsQuery{Zone: zone, After: day, Before: day, CalendarID: calendarID})
 		if err != nil {
-			return EventResult{}, toDomain(err)
+			return backend.Event{}, toDomain(err)
 		}
 		if !slices.ContainsFunc(pg.Events, func(e backend.Event) bool { return e.Ref == b.Ref }) {
 			e := domain.NewError(domain.CodeNotFound, "the Calendar holds no such Event", nil)
-			return EventResult{}, &e
+			return backend.Event{}, &e
 		}
 	}
-	return EventResult{Event: eventOf(b, zone.String(), names)}, nil
+	return b, nil
 }
 
 // eventRows are the rows read from the Backend, in its order.

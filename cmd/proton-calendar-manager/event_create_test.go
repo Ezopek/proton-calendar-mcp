@@ -44,7 +44,7 @@ func TestEventCreateIsListedAsAWriteInReadWriteModeAndNotListedInReadOnlyMode(t 
 	}{
 		{"read-only by default", "", []string{"calendar_get", "calendars_list", "event_get", "events_list", "health"}},
 		{"read-only, said so", "mode = \"read-only\"\n", []string{"calendar_get", "calendars_list", "event_get", "events_list", "health"}},
-		{"read-write", readWrite, []string{"calendar_get", "calendars_list", "event_create", "event_get", "events_list", "health"}},
+		{"read-write", readWrite, []string{"calendar_get", "calendars_list", "event_create", "event_get", "event_update", "events_list", "health"}},
 	} {
 		f := newFixture(t, fixtureOpts{extraConfig: c.extra})
 		cs := f.connect()
@@ -57,7 +57,7 @@ func TestEventCreateIsListedAsAWriteInReadWriteModeAndNotListedInReadOnlyMode(t 
 			}
 			names = append(names, tl.Name)
 			readOnly := tl.Annotations != nil && tl.Annotations.ReadOnlyHint
-			if readOnly == (tl.Name == "event_create") {
+			if readOnly == (tl.Name == "event_create" || tl.Name == "event_update") {
 				t.Errorf("%s: %s is annotated read-only: %v", c.name, tl.Name, readOnly)
 			}
 		}

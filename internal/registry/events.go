@@ -78,3 +78,37 @@ var EventCreate = Descriptor{
 	Input:  app.EventCreateInput{},
 	Output: app.EventCreateResult{},
 }
+
+// EventUpdate is the declaration of event_update. It is served only in read-write mode.
+var EventUpdate = Descriptor{
+	Name: app.EventUpdateTool,
+	Description: "Change one existing Event, one Occurrence of a repeating Event, or a Series: edit its title, description, location, reminders or recurrence rule, " +
+		"or reschedule it (start, end or duration, zone, all-day on or off). Offered only when the Server runs in read-write mode. " +
+		"ref is an Event reference exactly as events_list or event_get returned it; calendar is a Calendar reference as in event_get (without it the Calendar " +
+		"configured as default_calendar is used, a call that names none when none is configured is validation, field calendar, reason required; an unknown or ambiguous Calendar " +
+		"returns not_found or ambiguous, and so does an Event or Occurrence the Calendar does not hold, or an Occurrence cancelled since the reference was issued; nothing is changed). " +
+		"Only the fields the call names change; every other one, reminders and recurrence included, stays as it is. A call that names no field, or only values the Event has already, is validation. " +
+		"title (not blank, at most 255 bytes, one line), description (at most 10000 bytes, line feeds allowed) and location (at most 255 bytes) replace the value; an empty description or location takes it away. " +
+		"reminders replaces every reminder (a list of up to 10 {channel: push (default) or email, before: an ISO 8601 duration in its canonical form, as event_create takes them}); an empty list removes all of them. " +
+		"rrule replaces the recurrence rule (such as FREQ=WEEKLY;COUNT=10, as event_create takes it); an empty rrule makes the Event one that does not repeat; it changes the whole Series, so it needs scope series (or no scope for an Event that does not repeat). " +
+		"scope says what a change to a repeating Event applies to: occurrence changes only the Occurrence the reference names, and never the Series; following changes that Occurrence and every later one " +
+		"(the first Occurrence of a Series cannot be changed this way: use series), and the Backend then splits the Series, so the result's ref is that of the first Occurrence of the Series the later ones now make; " +
+		"series changes every Occurrence, from a reference of any of them. A repeating Event needs a scope (validation otherwise, field scope, reason required), and so does the reference of an Occurrence; " +
+		"occurrence and following need the reference of an Occurrence, as events_list returns it (validation otherwise); an Event that does not repeat takes no scope, or series. " +
+		"A move needs start: a timed Event takes start as YYYY-MM-DDTHH:MM[:SS] read as wall-clock time in its own zone, or as RFC 3339 with an offset, and keeps its length unless end (after start, the same forms) or duration " +
+		"(such as 90m, 1h30m, 2h or 1d, between a minute and 31 days) is given; end and duration need start, and give one of them. An all-day Event takes dates only: start, and optionally end, the last day it covers. " +
+		"zone (an IANA name) needs start and gives the Event that zone; without it a timed Event keeps the zone it has (an event_get result's event_zone), and the wall-clock time is read in it. " +
+		"Times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time); an offset does not help for the repeated hour, because the Backend stores a zoned time without it. " +
+		"all_day true turns the Event into an all-day one (start, if given, is a date); all_day false turns it into a timed one, and then needs start with a time and one of end or duration. Turning an Event into the other kind, " +
+		"like a new rrule, changes the whole Series, so it needs scope series or an Event that does not repeat. " +
+		"Attendees, Meet links, a colour and moving an Event to another Calendar are not offered. " +
+		"The result is ref, the reference of the changed Event, which event_get takes unchanged (with calendar set to the calendar_id returned), and calendar_id. " +
+		"The change is a single attempt that the Server never repeats. A refusal before anything is sent (validation, not_found, ambiguous, write_not_allowed, auth_required) means nothing was changed, and so does a Backend that refuses the change (validation) or the Event (not_found). " +
+		"outcome_unknown means the change may or may not have been made, because the deadline passed, the Backend was killed or its answer could not be read: " +
+		"read the Event with event_get or call events_list before trying again. " +
+		"A backend_error that says the change was made but the Series of the later Occurrences was not found means exactly that: the change is done, do not repeat it, and call events_list for the days concerned. " +
+		untrustedEventText,
+	Effect: EffectMutating,
+	Input:  app.EventUpdateInput{},
+	Output: app.EventUpdateResult{},
+}

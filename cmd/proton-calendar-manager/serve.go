@@ -223,6 +223,7 @@ func newServing(args []string, stderr io.Writer, d serveDeps) (*serving, int) {
 		app.EventsListTool:    mcp.Bind(events.List),
 		app.EventGetTool:      mcp.Bind(events.Get),
 		app.EventCreateTool:   mcp.Bind(events.Create),
+		app.EventUpdateTool:   mcp.Bind(events.Update),
 	}); err != nil {
 		_, _ = fmt.Fprintln(stderr, "serve: the Tools could not be registered")
 		return nil, exitFailure

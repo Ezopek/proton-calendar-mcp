@@ -94,3 +94,37 @@ type EventCreated struct {
 	Ref        string
 	CalendarID string
 }
+
+// EventUpdate is one change to an existing Event. The application has validated
+// it: the Calendar is an ID from the account's listing, ID and Key name the Event
+// or Occurrence the Server issued a reference for, and every text is within its
+// bounds. A field that is nil or empty is not named and the Backend leaves it
+// alone.
+//
+// Start and End are RFC 3339 instants for an Event that is timed after the change and
+// dates for one that is all-day (End being the last day covered). End is given only
+// with Start. Zone is the zone the Backend is called with: the Event's own zone for
+// a change that names no zone, because the Backend gives an Event the zone of a
+// call that sets its start.
+type EventUpdate struct {
+	CalendarID string
+	ID, Key    string // Key is empty for a one-off Event and for a whole Series
+	Following  bool   // Key names the first Occurrence to change, and every later one changes too
+	Zone       string
+	Title      *string
+	// Description, Location and RRule are replaced; the empty text takes the value away.
+	Description, Location, RRule *string
+	AllDay                       *bool
+	Start, End                   string
+	// Reminders replaces every reminder; a non-nil empty list removes them all.
+	Reminders *[]Reminder
+}
+
+// EventUpdated is what the Backend confirmed: the reference the change was made
+// to, which for a change to a Series and later Occurrences may no longer name an
+// Event the listing shows (the Backend gives the later Occurrences a Series of
+// their own).
+type EventUpdated struct {
+	Ref        string
+	CalendarID string
+}

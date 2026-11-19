@@ -31,7 +31,7 @@ func (s *session) CreateEvent(ctx context.Context, c port.EventCreate) (port.Eve
 	}
 	res, err := s.execute(ctx, eventCreateCommand, "", c.Zone, tail...)
 	if err != nil {
-		return port.EventCreated{}, s.writeFailure(res, err)
+		return port.EventCreated{}, s.writeFailure(res, err, createWords)
 	}
 	return decodeCreated(res.Stdout, c.CalendarID)
 }
@@ -134,6 +134,16 @@ func unknownOutcome(why string) *port.Failure {
 	return &port.Failure{Code: string(domain.CodeOutcomeUnknown), Message: why + ": " + domain.OutcomeUnknownAdvice}
 }
 
+// writeWords are the words of a write's definite failures: what each Tool says when
+// the Backend never sent anything.
+type writeWords struct{ nothing, notFound, invalid string }
+
+var createWords = writeWords{
+	nothing:  "nothing was created",
+	notFound: "the Backend found no such Calendar; nothing was created",
+	invalid:  "the Backend refused the Event as invalid; nothing was created",
+}
+
 // writeFailure is the port's answer to a failed write. The runner's refusals
 // already say what they are (read-only mode, a lock wait, a deadline before the
 // start, a deadline after it); a failure before a process started says nothing
@@ -141,7 +151,7 @@ func unknownOutcome(why string) *port.Failure {
 // refused), 2 (authentication) and 3 (no such Calendar) are raised before anything
 // is sent. Everything else, including a status 5 that may come after the request
 // was sent, is an unknown outcome.
-func (s *session) writeFailure(res runner.Result, err error) error {
+func (s *session) writeFailure(res runner.Result, err error, w writeWords) error {
 	var r *runner.Refusal
 	if errors.As(err, &r) {
 		return failureOf(err)
@@ -150,14 +160,14 @@ func (s *session) writeFailure(res runner.Result, err error) error {
 	if errors.As(err, &f) {
 		switch {
 		case f.Kind == runner.FailInvalid:
-			return &port.Failure{Code: string(domain.CodeBackendError), Message: "the Backend could not be run; nothing was created"}
+			return &port.Failure{Code: string(domain.CodeBackendError), Message: "the Backend could not be run; " + w.nothing}
 		case f.Kind == runner.FailExit && f.ExitCode == exitAuth:
 			return s.a.authFailure(res.Stderr)
 		case f.Kind == runner.FailExit && f.ExitCode == exitNotFound:
-			return &port.Failure{Code: string(domain.CodeNotFound), Message: "the Backend found no such Calendar; nothing was created"}
+			return &port.Failure{Code: string(domain.CodeNotFound), Message: w.notFound}
 		case f.Kind == runner.FailExit && f.ExitCode == exitUserError:
 			return &port.Failure{
-				Code: string(domain.CodeValidation), Message: "the Backend refused the Event as invalid; nothing was created",
+				Code: string(domain.CodeValidation), Message: w.invalid,
 				Details: domain.ValidationDetails{Reason: domain.ReasonInvalidInput},
 			}
 		}

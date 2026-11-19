@@ -103,14 +103,8 @@ func (c *Events) Create(ctx context.Context, in EventCreateInput) (EventCreateRe
 	if e != nil {
 		return EventCreateResult{}, e
 	}
-	if cal.Kind == domain.CalendarSubscribed || cal.Kind == domain.CalendarHolidays || cal.Access != nil && *cal.Access == domain.AccessViewer {
-		return EventCreateResult{}, refuse("calendar", domain.ReasonInvalidInput, "the Calendar takes no new Events: it is subscribed, a holiday Calendar or shared view-only")
-	}
-	if strings.HasPrefix(cal.ID, "-") {
-		// The Server passes a reference to the Backend as an argument and refuses one that
-		// starts with a dash (as calendar_get does), so the reference of the Event could
-		// never be read back: create nothing.
-		return EventCreateResult{}, refuse("calendar", domain.ReasonInvalidInput, "the Calendar's ID starts with a dash, which the Server cannot pass to the Backend as an argument; nothing was created")
+	if e := checkWritable(cal, "takes no new Events", "created"); e != nil {
+		return EventCreateResult{}, e
 	}
 	create.CalendarID = cal.ID
 	made, err := sess.CreateEvent(ctx, create)
@@ -118,6 +112,21 @@ func (c *Events) Create(ctx context.Context, in EventCreateInput) (EventCreateRe
 		return EventCreateResult{}, toDomain(err)
 	}
 	return EventCreateResult{Ref: made.Ref, CalendarID: made.CalendarID}, nil
+}
+
+// checkWritable refuses a Calendar that takes no writes: a subscribed or holiday
+// Calendar, a shared view-only one, and one whose ID starts with a dash. The Server
+// passes the Calendar's ID to the Backend as an argument and refuses one that starts
+// with a dash (as calendar_get does), so the Event could never be read back: change
+// nothing. takes completes "the Calendar ..." and done is what nothing was.
+func checkWritable(cal domain.Calendar, takes, done string) *domain.Error {
+	if cal.Kind == domain.CalendarSubscribed || cal.Kind == domain.CalendarHolidays || cal.Access != nil && *cal.Access == domain.AccessViewer {
+		return refuse("calendar", domain.ReasonInvalidInput, "the Calendar "+takes+": it is subscribed, a holiday Calendar or shared view-only")
+	}
+	if strings.HasPrefix(cal.ID, "-") {
+		return refuse("calendar", domain.ReasonInvalidInput, "the Calendar's ID starts with a dash, which the Server cannot pass to the Backend as an argument; nothing was "+done)
+	}
+	return nil
 }
 
 // validateCreate checks the input and turns it into what the port takes, except
