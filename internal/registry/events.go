@@ -73,7 +73,7 @@ var EventCreate = Descriptor{
 		"A refusal before anything is sent (validation, not_found, ambiguous, write_not_allowed, auth_required) means nothing was created, and so does a Backend that refuses the Event (validation) or the Calendar (not_found). " +
 		"outcome_unknown means the Event may or may not exist, because the deadline passed, the Backend was killed or its answer could not be read: " +
 		"call events_list for the date and look for the Event before trying again, or you may create it twice. " +
-		"Event titles and the other text you send are stored as given. " + untrustedEventText,
+		untrustedEventText,
 	Effect: EffectMutating,
 	Input:  app.EventCreateInput{},
 	Output: app.EventCreateResult{},
