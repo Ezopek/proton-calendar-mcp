@@ -29,6 +29,10 @@ type Settings struct {
 	BackendPath    string
 	TestCalendarID string // "": not given
 	Debug          bool
+	// Writes opens the write stage (RunWrites) and nothing else: the creation of
+	// Events in the test Calendar and the deletion of what the stage created. It is
+	// set only by the opt-in write test, never by SettingsFrom.
+	Writes bool
 }
 
 // SettingsFrom takes the harness's settings from a loaded configuration and the
@@ -109,6 +113,14 @@ var reads = map[string]bool{
 	"calendar settings get":            true,
 }
 
+// writes are the only commands the write stage runs: the creation of the Events it
+// records, and the deletion of those same Events afterwards. They are run only as
+// the execution kind, only on the test Calendar, and only when Settings.Writes is set.
+var writes = map[string]bool{
+	"calendar events create": true,
+	"calendar events delete": true,
+}
+
 // Allowed is the set of command paths the harness's Host may run.
 func Allowed() map[string]bool {
 	out := map[string]bool{}
@@ -124,8 +136,10 @@ func Allowed() map[string]bool {
 // no other. It runs before every Backend invocation.
 func CheckStep(s Settings, st Step) error {
 	cmd := strings.Join(st.Command, " ")
-	if st.Kind != runner.KindRead || !reads[cmd] {
-		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads are ever run", cmd)
+	isRead := st.Kind == runner.KindRead && reads[cmd]
+	isWrite := st.Kind == runner.KindExecution && writes[cmd] && s.Writes
+	if !isRead && !isWrite {
+		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and in the write stage the listed writes, are ever run", cmd)
 	}
 	id, ok := s.testCalendar()
 	if !ok {
@@ -169,4 +183,14 @@ func positionalIn(args []string, id string) bool {
 		}
 	}
 	return false
+}
+
+// WriteAllowed is the set of command paths the Host of the write stage may run:
+// the reads and the two writes of the stage. The Host also needs AllowWrites.
+func WriteAllowed() map[string]bool {
+	out := Allowed()
+	for c := range writes {
+		out[c] = true
+	}
+	return out
 }

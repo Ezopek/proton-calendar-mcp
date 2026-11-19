@@ -1,0 +1,19 @@
+{
+  "id": "Q2Io6JFEM51gx_XNkKN5WFRHy8WreAOPzZp1en2bnhEh4dWwh_fd4vnz4Im6uHhPn8QOFtT6eHMXMLhHvB21aB==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "dfn-unhm-xapbo",
+  "start": "2027-03-09T10:00:00+01:00",
+  "end": "2027-03-09T11:00:00+01:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "YQNRKAVO13O6SXUEKJUT0DBPZO@wyssvz-vck",
+  "reminders": [
+    "30m:email",
+    "1d",
+    "1h30m",
+    "1h"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

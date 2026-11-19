@@ -1,0 +1,18 @@
+{
+  "id": "-uKDpOQGrST2gWzKsl2FZZWBajzFwX-qa-ioHasb5ivj_J2eZ3etb2_DSy8cG7M1hJJ4uoEU90Q2CE_z5gD5oV==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "kua-jbsk-ettiql",
+  "start": "2027-03-04T15:00:00+01:00",
+  "end": "2027-03-04T16:30:00+01:00",
+  "all_day": false,
+  "zone": "America/New_York",
+  "uid": "MBNHI0M3WEDHIWPDYCPGF9B0AY@jpbcts-wja",
+  "rrule": "FREQ=WEEKLY;COUNT=3;BYDAY=TH",
+  "occurrence_count": 3,
+  "reminders": [
+    "1h30m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

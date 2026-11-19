@@ -1,0 +1,18 @@
+{
+  "calendars": [
+    {
+      "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "name": "XOH Cngq",
+      "color": "#8080FF",
+      "kind": "personal"
+    },
+    {
+      "id": "bhyz5QEibirj6KQcsGnzG1DSuTkDF3vtjp4R6EjIBYfPwHrb972HT6_BBYtxlqhQTCg_jWTBCUn0G8uGtdLcTN==",
+      "name": "Lkeualfgc tyeoqofv",
+      "color": "#EC3E7C",
+      "kind": "personal"
+    }
+  ],
+  "count": 2,
+  "total": 2
+}
