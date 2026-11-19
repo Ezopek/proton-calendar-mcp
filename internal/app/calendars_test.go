@@ -27,6 +27,9 @@ type calPort struct {
 	// creates are the Events asked to be created; createErr is what the creation answers.
 	creates   []backend.EventCreate
 	createErr error
+	// updates are the changes asked for; updateErr is what the change answers.
+	updates   []backend.EventUpdate
+	updateErr error
 }
 
 func (p *calPort) Begin(_ context.Context, spec backend.CallSpec) (backend.Session, error) {
@@ -83,6 +86,18 @@ func (s *calSession) CreateEvent(_ context.Context, c backend.EventCreate) (back
 		return backend.EventCreated{}, s.p.createErr
 	}
 	return backend.EventCreated{Ref: "ev1.created", CalendarID: c.CalendarID}, nil
+}
+
+func (s *calSession) UpdateEvent(_ context.Context, u backend.EventUpdate) (backend.EventUpdated, error) {
+	s.p.updates = append(s.p.updates, u)
+	if s.p.updateErr != nil {
+		return backend.EventUpdated{}, s.p.updateErr
+	}
+	ref, err := domain.EncodeEventRef(u.ID, u.Key)
+	if err != nil {
+		panic(err)
+	}
+	return backend.EventUpdated{Ref: ref, CalendarID: u.CalendarID}, nil
 }
 
 func (s *calSession) Close() { s.p.closed++ }
