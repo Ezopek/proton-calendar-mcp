@@ -34,8 +34,8 @@ const (
 
 // EventReminderInput is one Reminder to give the new Event, shaped as event_get
 // returns it: the channel (push, or email; push when left out) and how long before
-// the start it goes off, an ISO 8601 duration of one of the forms P<n>D, PT<n>H,
-// PT<n>M or PT<h>H<m>M. For an all-day Event the offset counts back from 00:00 of
+// the start it goes off, an ISO 8601 duration in its canonical form: P<n>D, PT<h>H, PT<m>M
+// or PT<h>H<m>M, with hours below 24 and minutes below 60. For an all-day Event the offset counts back from 00:00 of
 // its first day.
 type EventReminderInput struct {
 	Channel string `json:"channel,omitempty"`
@@ -260,27 +260,37 @@ func checkText(field, s string, max int, multiline, required bool) (string, *dom
 	return s, nil
 }
 
-var (
-	rruleRe   = regexp.MustCompile(`^FREQ=(?:DAILY|WEEKLY|MONTHLY|YEARLY)(?:;[A-Z]+=[A-Z0-9,+-]+)*$`)
-	rruleKeys = map[string]bool{"FREQ": true, "INTERVAL": true, "COUNT": true, "UNTIL": true, "BYDAY": true,
-		"BYMONTHDAY": true, "BYMONTH": true, "BYSETPOS": true, "WKST": true}
-)
+// rruleParts are the parts of a recurrence rule that event_create takes, each with
+// the form of its value. FREQ comes first and the others in any order, each once.
+var rruleParts = map[string]*regexp.Regexp{
+	"FREQ":       regexp.MustCompile(`^(?:DAILY|WEEKLY|MONTHLY|YEARLY)$`),
+	"INTERVAL":   regexp.MustCompile(`^[1-9]\d{0,4}$`),
+	"COUNT":      regexp.MustCompile(`^[1-9]\d{0,4}$`),
+	"UNTIL":      regexp.MustCompile(`^\d{8}(?:T\d{6}Z)?$`),
+	"BYDAY":      regexp.MustCompile(`^(?:[+-]?\d{0,2}(?:MO|TU|WE|TH|FR|SA|SU))(?:,[+-]?\d{0,2}(?:MO|TU|WE|TH|FR|SA|SU))*$`),
+	"BYMONTHDAY": regexp.MustCompile(`^[+-]?\d{1,2}(?:,[+-]?\d{1,2})*$`),
+	"BYMONTH":    regexp.MustCompile(`^\d{1,2}(?:,\d{1,2})*$`),
+	"BYSETPOS":   regexp.MustCompile(`^[+-]?\d{1,3}(?:,[+-]?\d{1,3})*$`),
+	"WKST":       regexp.MustCompile(`^(?:MO|TU|WE|TH|FR|SA|SU)$`),
+}
 
 // checkRRule accepts a recurrence rule of the kind a calendar writes: FREQ first,
-// then parts from a short list. The Backend still has the last word; it
-// refuses what is not a rule.
+// then parts from a short list, each of the form its value has. The Backend still
+// has the last word; it refuses a rule that is none.
 func checkRRule(s string) *domain.Error {
 	if s == "" {
 		return nil
 	}
-	if len(s) > MaxRRuleBytes || !rruleRe.MatchString(s) {
-		return refuse("rrule", domain.ReasonInvalidInput, "the rrule must be a recurrence rule such as FREQ=YEARLY or FREQ=WEEKLY;COUNT=10;BYDAY=MO, without the RRULE: prefix")
+	bad := refuse("rrule", domain.ReasonInvalidInput, "the rrule must be a recurrence rule such as FREQ=YEARLY or FREQ=WEEKLY;COUNT=10;BYDAY=MO, without the RRULE: prefix, using only FREQ, INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS and WKST, each once")
+	if len(s) > MaxRRuleBytes {
+		return bad
 	}
 	seen := map[string]bool{}
-	for _, part := range strings.Split(s, ";") {
-		key, _, _ := strings.Cut(part, "=")
-		if !rruleKeys[key] || seen[key] {
-			return refuse("rrule", domain.ReasonInvalidInput, "the rrule has a part that is not offered or is given twice")
+	for i, part := range strings.Split(s, ";") {
+		key, value, ok := strings.Cut(part, "=")
+		re := rruleParts[key]
+		if !ok || re == nil || seen[key] || !re.MatchString(value) || (i == 0) != (key == "FREQ") {
+			return bad
 		}
 		seen[key] = true
 	}
@@ -288,16 +298,13 @@ func checkRRule(s string) *domain.Error {
 }
 
 // checkReminders reads the Reminders: at most MaxReminders, each a known channel and
-// an offset of the forms domain.ParseReminderBefore takes, no two alike (the same
-// channel and the same amount of time).
+// an offset of the forms domain.ParseReminderBefore takes, no two alike (each amount
+// has one form, so alike means the same channel and the same text).
 func checkReminders(in []EventReminderInput) ([]backend.Reminder, *domain.Error) {
 	if len(in) > MaxReminders {
 		return nil, refuse("reminders", domain.ReasonInvalidInput, fmt.Sprintf("an Event takes at most %d reminders", MaxReminders))
 	}
-	type key struct {
-		channel string
-		minutes int
-	}
+	type key struct{ channel, before string }
 	seen := map[key]bool{}
 	out := make([]backend.Reminder, 0, len(in))
 	for _, r := range in {
@@ -308,11 +315,10 @@ func checkReminders(in []EventReminderInput) ([]backend.Reminder, *domain.Error)
 		if channel != string(domain.ReminderPush) && channel != string(domain.ReminderEmail) {
 			return nil, refuse("reminders[].channel", domain.ReasonInvalidInput, "the channel must be push or email")
 		}
-		d, h, m, ok := domain.ParseReminderBefore(r.Before)
-		if !ok {
-			return nil, refuse("reminders[].before", domain.ReasonInvalidInput, "before must be an ISO 8601 duration of the form P<n>D, PT<n>H, PT<n>M or PT<h>H<m>M")
+		if _, _, _, ok := domain.ParseReminderBefore(r.Before); !ok {
+			return nil, refuse("reminders[].before", domain.ReasonInvalidInput, "before must be an ISO 8601 duration in its canonical form: P<n>D, PT<h>H (up to 23), PT<m>M (up to 59) or PT<h>H<m>M; write 1 hour as PT1H, not PT60M")
 		}
-		k := key{channel, d*24*60 + h*60 + m}
+		k := key{channel, r.Before}
 		if seen[k] {
 			return nil, refuse("reminders", domain.ReasonInvalidInput, "two reminders are alike: the same channel and the same amount of time")
 		}

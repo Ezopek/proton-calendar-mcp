@@ -113,6 +113,20 @@ func TestCreateRefusesACalendarThatTakesNoEvents(t *testing.T) {
 	}
 }
 
+func TestCreateAcceptsTheRulesACalendarWrites(t *testing.T) {
+	for _, rule := range []string{
+		"FREQ=YEARLY", "FREQ=DAILY;INTERVAL=2", "FREQ=WEEKLY;COUNT=10;BYDAY=MO,WE,FR", "FREQ=MONTHLY;BYDAY=2TU", "FREQ=MONTHLY;BYDAY=-1FR;UNTIL=20271231",
+		"FREQ=MONTHLY;BYMONTHDAY=1,15,-1", "FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=2", "FREQ=WEEKLY;UNTIL=20271231T225959Z;WKST=MO", "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1",
+	} {
+		p := &calPort{account: fourKinds()}
+		in := timedIn()
+		in.RRule = rule
+		if _, e := newCreator(p, "").Create(context.Background(), in); e != nil || len(p.creates) != 1 || p.creates[0].RRule != rule {
+			t.Errorf("%s: %+v", rule, e)
+		}
+	}
+}
+
 func TestCreateAllDayTakesDatesOnly(t *testing.T) {
 	p := &calPort{account: fourKinds()}
 	in := EventCreateInput{Calendar: "Home", Title: "Birthday", Start: "2026-12-02", AllDay: true, RRule: "FREQ=YEARLY", Reminders: []EventReminderInput{{Before: "P1D"}, {Before: "PT15H"}}}
@@ -163,14 +177,22 @@ func TestCreateValidationNamesTheFieldAndStartsNothing(t *testing.T) {
 		{"an RRULE without FREQ first", func(i *EventCreateInput) { i.RRule = "COUNT=3;FREQ=DAILY" }, "rrule", domain.ReasonInvalidInput},
 		{"an RRULE part not offered", func(i *EventCreateInput) { i.RRule = "FREQ=DAILY;BYHOUR=3" }, "rrule", domain.ReasonInvalidInput},
 		{"an RRULE part twice", func(i *EventCreateInput) { i.RRule = "FREQ=DAILY;COUNT=3;COUNT=4" }, "rrule", domain.ReasonInvalidInput},
+		{"a zero interval", func(i *EventCreateInput) { i.RRule = "FREQ=DAILY;INTERVAL=0" }, "rrule", domain.ReasonInvalidInput},
+		{"a zero count", func(i *EventCreateInput) { i.RRule = "FREQ=DAILY;COUNT=0" }, "rrule", domain.ReasonInvalidInput},
+		{"an unknown weekday", func(i *EventCreateInput) { i.RRule = "FREQ=WEEKLY;BYDAY=XX" }, "rrule", domain.ReasonInvalidInput},
+		{"an unknown frequency", func(i *EventCreateInput) { i.RRule = "FREQ=BOGUS" }, "rrule", domain.ReasonInvalidInput},
+		{"a lower-case rule", func(i *EventCreateInput) { i.RRule = "freq=daily" }, "rrule", domain.ReasonInvalidInput},
 		{"an RRULE with a space", func(i *EventCreateInput) { i.RRule = "FREQ=DAILY; COUNT=3" }, "rrule", domain.ReasonInvalidInput},
 		{"a reminder channel", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Channel: "sms", Before: "PT5M"}} }, "reminders[].channel", domain.ReasonInvalidInput},
 		{"a reminder before", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "15m"}} }, "reminders[].before", domain.ReasonInvalidInput},
 		{"a reminder in weeks", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "P1W"}} }, "reminders[].before", domain.ReasonInvalidInput},
 		{"a reminder of no time", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "PT0M"}} }, "reminders[].before", domain.ReasonInvalidInput},
 		{"minutes written as an hour and sixty", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "PT1H60M"}} }, "reminders[].before", domain.ReasonInvalidInput},
+		{"an hour written as sixty minutes", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "PT60M"}} }, "reminders[].before", domain.ReasonInvalidInput},
+		{"an hour and a half written as ninety minutes", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "PT90M"}} }, "reminders[].before", domain.ReasonInvalidInput},
+		{"a day written as 24 hours", func(i *EventCreateInput) { i.Reminders = []EventReminderInput{{Before: "PT24H"}} }, "reminders[].before", domain.ReasonInvalidInput},
 		{"two alike", func(i *EventCreateInput) {
-			i.Reminders = []EventReminderInput{{Before: "PT1H"}, {Channel: "push", Before: "PT60M"}}
+			i.Reminders = []EventReminderInput{{Before: "PT1H"}, {Channel: "push", Before: "PT1H"}}
 		}, "reminders", domain.ReasonInvalidInput},
 		{"eleven reminders", func(i *EventCreateInput) {
 			for n := 1; n <= 11; n++ {

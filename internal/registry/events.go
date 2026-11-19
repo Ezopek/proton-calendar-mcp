@@ -63,9 +63,9 @@ var EventCreate = Descriptor{
 		"times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time): give an offset. " +
 		"An all-day Event has all_day true and dates only: start and optionally end, the last day it covers (the start day by default); it takes no duration. " +
 		"reminders is a list of up to 10 offsets before the start, each {channel: push (default) or email, before: an ISO 8601 duration " +
-		"of the form P<n>D, PT<n>H, PT<n>M or PT<h>H<m>M, as event_get returns it}; no two alike. Without reminders the Event has none: the Calendar's default reminders are not applied. " +
+		"in its canonical form, as event_get returns it: P<n>D, PT<h>H (up to 23), PT<m>M (up to 59) or PT<h>H<m>M}; no two alike. Without reminders the Event has none: the Calendar's default reminders are not applied. " +
 		"On an all-day Event an offset counts back from 00:00 of its first day (P1D is midnight at the start of the day before, PT15H is 09:00 the day before); " +
-		"a reminder at a clock time on the day itself is not offered. A form the Backend would read back differently (PT60M, PT90M for 1h30m) is refused, never shifted. " +
+		"a reminder at a clock time on the day itself is not offered. Only the canonical form of an amount is taken, because the Backend rewrites any other (PT60M reads back as PT1H, PT90M as PT1H30M, PT24H as P1D): a reminder is never shifted, and what is accepted reads back as written, though the Backend lists reminders in an order of its own. " +
 		"rrule is a recurrence rule without the RRULE: prefix, such as FREQ=YEARLY (also for an all-day Event: a birthday), FREQ=WEEKLY;COUNT=10;BYDAY=MO; it reads back unchanged. " +
 		"Attendees, Meet links, a colour of its own and moving an Event to another Calendar are not offered. " +
 		"The result is ref, the Event's reference, which event_get takes unchanged (with calendar set to the calendar_id returned), and calendar_id. " +
