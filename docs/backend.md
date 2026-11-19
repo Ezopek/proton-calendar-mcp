@@ -2,8 +2,11 @@
 
 The Server drives the official `proton` command line (`roman-16/proton-cli`, MIT)
 as its Backend. `backend.lock.json` pins one release; the gate refuses any
-other version or any binary whose SHA-256 differs from the lock. Only
-`linux/amd64` and `windows/amd64` are pinned.
+other version, and any binary whose SHA-256 differs from the lock, with one
+exception: the dated `allow_unlocked_backend_until` setting (see
+[configuration.md](configuration.md)) accepts a binary with another checksum
+until the end of the UTC day it names. It relaxes the checksum only, never the
+version check. Only `linux/amd64` and `windows/amd64` are pinned.
 
 Current pin: **v5.5.0** (published 2026-11-13).
 
