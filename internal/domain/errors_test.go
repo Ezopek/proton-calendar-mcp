@@ -141,8 +141,8 @@ func TestTimeoutAndMismatchDetails(t *testing.T) {
 	if string(b) != `{"code":"timeout","message":"late","retryable":true,"details":{"reason":"pre_execution"}}` {
 		t.Fatalf("%s", b)
 	}
-	b, _ = json.Marshal(NewError(CodeBackendVersionMismatch, "no", BackendMismatchDetails{Expected: "5.1.0-ezop.1", Actual: "5.1.0-ezop.1", Reason: "binary_changed"}))
-	if string(b) != `{"code":"backend_version_mismatch","message":"no","retryable":false,"details":{"expected":"5.1.0-ezop.1","actual":"5.1.0-ezop.1","reason":"binary_changed"}}` {
+	b, _ = json.Marshal(NewError(CodeBackendVersionMismatch, "no", BackendMismatchDetails{Expected: "5.5.0", Actual: "5.5.0", Reason: "binary_changed"}))
+	if string(b) != `{"code":"backend_version_mismatch","message":"no","retryable":false,"details":{"expected":"5.5.0","actual":"5.5.0","reason":"binary_changed"}}` {
 		t.Fatalf("%s", b)
 	}
 	if got := []TimeoutReason{TimeoutLockWait, TimeoutPreExecution}; got[0] != "lock_wait" || got[1] != "pre_execution" {

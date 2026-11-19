@@ -5,5 +5,6 @@
   "auto_detect_timezone": "off",
   "show_secondary_timezone": "off",
   "auto_import_invite": "on",
+  "auto_add_meet_links": "off",
   "default_calendar": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l=="
 }

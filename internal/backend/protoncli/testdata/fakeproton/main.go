@@ -9,7 +9,7 @@
 //
 // What it does is chosen by files next to it, named after its own path:
 //
-//	<exe>.version   the version to report (default 5.1.0-ezop.1)
+//	<exe>.version   the version to report (default 5.5.0)
 //	<exe>.mode      for the read: ok (default) | expired | unsigned | hv | hv-refused |
 //	                hv-browser | exit2 | exit:N | notjson | sleep:MS
 //	<exe>.signin    for account login/logout: ok (default) | fail:N | pinned-interrupt
@@ -20,11 +20,12 @@
 //	                when nothing was recorded for it. This is the fake Backend of the
 //	                server tier.
 //
-// The wordings of expired, unsigned, hv and hv-refused are those of the build the
-// recorded fixtures came from (v5.1.0-ezop.1: internal/proton/errors.go,
-// internal/app/app.go, internal/cli/root.go), each with exit status 2 as there.
+// The wordings of expired, unsigned, hv and hv-refused were taken from an earlier
+// build of the Backend, each with exit status 2 as there. They were not
+// re-recorded on v5.5.0 (that needs a signed-out session, and the recording only
+// reads), so they are a model, not a recording.
 //
-// pinned-interrupt models what that same build does at a password prompt when
+// pinned-interrupt models what that earlier build does at a password prompt when
 // interrupted (internal/cli/root.go, Execute; internal/ui/prompt.go, Secret): the
 // prompt reads with the terminal's echo off and does not look at the context, the
 // first interrupt only cancels that context (nothing visible happens), and the
@@ -87,7 +88,7 @@ func main() {
 	record(exe, map[string]any{"argv": args, "cwd": cwd, "env_names": names})
 	switch {
 	case len(args) == 1 && args[0] == "version":
-		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.1.0-ezop.1"))
+		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.5.0"))
 	case read(exe+".fixtures", "") != "":
 		replay(read(exe+".fixtures", ""), args)
 	case len(args) >= 4 && strings.Join(args[:4], " ") == "calendar settings calendars list":

@@ -24,12 +24,16 @@ import (
 // here; the synthetic inputs are in the Backend's recorded shape.
 
 const (
-	recSeries  = "NLa7mBFA8B5x7KaREfQowTkyeWAE9qGhh5eqFDJD7CrJ_TLqs0Pr1-0ABQS70ur0rnBf2KORG4k0tA8SDFh2gq=="
-	recOneOff  = "9avPCCTJev3aX6GFOOYDVIx14OWdoomwMeammdiU-v6AjRXR8iIRABClWDEZz5ryyfpetaa5aRKmRJmea44e5V=="
-	recAllDay  = "2-KL_FwB-of95NZHJFDQnFRJU18zQlRKfEmIJ9CCvHPduFulOu55bPVkkqThf09nXnL-KPgWBhjpf1GIKG6VNF=="
+	recSeries  = "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B=="
+	recOneOff  = "nugqzimxB7MCZNgGW_UYNhrZbnGgiujMPsn2jJp3ukQ632O_dUfTAAbezTTBiXE0_72SVK8B9Tn_qGFnRopHuH=="
+	recUnknown = "havyfabcD8SLHQcES_CJGdcMrjKwsizTNau2qVd0jxT330K_hLyVWJwnmJNWrIP5_42EXC0J2Bl_hIOkRhQEsT=="
 	recCal     = "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l=="
-	recDefault = "calendar events list --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-09 --before=2026-11-15 --limit=50 --page=0"
+	recDefault = "calendar events list --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-19 --before=2026-11-25 --limit=50 --page=0"
+	recWide    = "calendar events list --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-19 --before=2026-12-29 --limit=50 --page=0 --calendar=" + recCal
 )
+
+// qRec is the query whose answer was recorded: the week of the recording.
+var qRec = port.EventsQuery{Zone: "Europe/Warsaw", After: "2026-11-19", Before: "2026-11-25", Limit: 50, Page: 0}
 
 func ref(parts ...string) string {
 	return "ev1." + base64.RawURLEncoding.EncodeToString([]byte(strings.Join(parts, "|")))
@@ -311,16 +315,27 @@ func TestASingleEventIsDecodedLikeAListingRow(t *testing.T) {
 	}
 }
 
-// A recorded `events get` of the old backend (no attendees) still decodes.
-func TestARecordedEventGetStillDecodes(t *testing.T) {
-	out, err := os.ReadFile(recordedSet + "/calendar-events-get-3d310c52.stdout")
+// The recorded `events get` of a one-off Event decodes strictly, and the
+// Backend's v5.5.0 member `attendees` is there (empty on the dev account).
+func TestARecordedEventGetDecodesStrictly(t *testing.T) {
+	set, err := fixturerecord.Load(recordedSet)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := decodeEvent(out, zone(t, "Europe/Warsaw"))
-	if err != nil || got.Ref == "" || len(got.Attendees) != 0 || got.Status != "confirmed" {
+	res, ok := set.Lookup(strings.Fields(eventGetArgv0(recCal + "/" + recOneOff)))
+	if !ok || res.Exit != 0 {
+		t.Fatalf("%+v", res)
+	}
+	got, err := decodeEvent(res.Stdout, zone(t, "Europe/Warsaw"), jsonv2.RejectUnknownMembers(true))
+	if err != nil || got.Ref != ref(recOneOff) || got.Attendees == nil || len(got.Attendees) != 0 || got.Status != "confirmed" || got.Title == "" {
 		t.Fatalf("%+v %v", got, err)
 	}
+}
+
+// eventGetArgv0 is the recorded argv of an `events get`: the one the manifest
+// holds, without the Profile and the configuration path.
+func eventGetArgv0(target string) string {
+	return "calendar events get " + target + " --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --confirm=mutations=deny"
 }
 
 func mustJSON(t *testing.T, v any) []byte {
@@ -423,60 +438,81 @@ func TestTheListingEnvelopeIsCheckedAgainstTheQuery(t *testing.T) {
 	}
 }
 
-func TestTheRecordedListingDecodesStrictlyWithTheReferencesOfTheHandedFacts(t *testing.T) {
+func TestTheRecordedListingsDecodeStrictlyWithTheReferencesOfTheHandedFacts(t *testing.T) {
 	set, err := fixturerecord.Load(recordedSet)
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, ok := set.Lookup(strings.Fields(recDefault + " --confirm=mutations=deny"))
-	if !ok || res.Exit != 0 {
-		t.Fatalf("the recorded default listing: %+v", res)
+	decode := func(argv string, q port.EventsQuery) port.EventsPage {
+		t.Helper()
+		res, ok := set.Lookup(strings.Fields(argv + " --confirm=mutations=deny"))
+		if !ok || res.Exit != 0 {
+			t.Fatalf("the recorded listing: %+v", res)
+		}
+		page, err := decodeEvents(res.Stdout, q, zone(t, "Europe/Warsaw"), jsonv2.RejectUnknownMembers(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page
 	}
-	page, err := decodeEvents(res.Stdout, q50, zone(t, "Europe/Warsaw"), jsonv2.RejectUnknownMembers(true))
-	if err != nil || len(page.Events) != 10 || page.HasMore {
-		t.Fatalf("%d events, more %v: %v", len(page.Events), page.HasMore, err)
+	// the week of the recording: the first Occurrence of the weekly Series and the one-off Event
+	week := decode(recDefault, qRec)
+	if len(week.Events) != 2 || week.HasMore {
+		t.Fatalf("%d events, more %v", len(week.Events), week.HasMore)
 	}
-	var daily, exceptions, allDay, oneOff int
+	if e := week.Events[0]; e.Ref != ref(recSeries, "20261119T110000Z") || e.Start != "2026-11-19T12:00:00+01:00" || e.OccurrenceNumber == nil || *e.OccurrenceNumber != 1 || e.RRule == nil || *e.RRule != "FREQ=WEEKLY" {
+		t.Errorf("the first Occurrence: %+v", e)
+	}
+	if e := week.Events[1]; e.Ref != ref(recOneOff) || e.Start != "2026-11-21T08:00:00+01:00" || e.RRule != nil || e.Title == "" || e.UID == nil {
+		t.Errorf("the one-off Event: %+v", e)
+	}
+
+	// the wider window of the test Calendar: four generated Occurrences, the moved exception and the one-off;
+	// the Occurrence of 2026-12-17 was deleted and is not listed
+	qWide := qRec
+	qWide.Before, qWide.CalendarID = "2026-12-29", recCal
+	wide := decode(recWide, qWide)
+	if len(wide.Events) != 6 || wide.HasMore {
+		t.Fatalf("%d events, more %v", len(wide.Events), wide.HasMore)
+	}
+	var generated, exceptions, oneOff int
 	refs := map[string]bool{}
-	for _, e := range page.Events {
+	for _, e := range wide.Events {
 		if refs[e.Ref] {
 			t.Errorf("two rows share the reference %s", e.Ref)
 		}
 		refs[e.Ref] = true
-		if !e.At.Before(time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)) || e.CalendarID != recCal || e.Status != "confirmed" || e.Signature == nil || *e.Signature != "verified" {
+		if e.At.Before(time.Date(2026, 11, 19, 0, 0, 0, 0, time.UTC)) || e.CalendarID != recCal || e.Status != "confirmed" || e.Signature == nil || *e.Signature != "verified" || e.AllDay {
 			t.Errorf("%+v", e)
 		}
 		switch {
-		case e.AllDay:
-			allDay++
-			if e.EventZone != nil || e.Start != "2026-11-11" || e.End != "2026-11-11" || e.Ref != ref(recAllDay) {
-				t.Errorf("the all-day Event: %+v", e)
-			}
 		case e.RRule != nil && e.OccurrenceNumber != nil:
-			daily++
+			generated++
 			if r := ref(recSeries, e.At.UTC().Format("20060102T150405Z")); e.Ref != r {
 				t.Errorf("Occurrence %d: %s, want %s", *e.OccurrenceNumber, e.Ref, r)
 			}
 		case e.RRule != nil:
-			exceptions++ // the Series' ID with its ORIGINAL start (10:00 local), though it was moved to 11:00
-			if e.Ref != ref(recSeries, "20261112T090000Z") || e.Start != "2026-11-12T11:00:00+01:00" || !e.At.Equal(time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)) {
+			exceptions++ // the Series' ID with its ORIGINAL start (12:00 local), though it was moved to 07:30
+			if e.Ref != ref(recSeries, "20261203T110000Z") || e.Start != "2026-12-03T07:30:00+01:00" || !e.At.Equal(time.Date(2026, 12, 3, 6, 30, 0, 0, time.UTC)) {
 				t.Errorf("the exception: %+v", e)
 			}
 		default:
 			oneOff++
 		}
 	}
-	if daily != 6 || exceptions != 1 || allDay != 1 || oneOff != 2 {
-		t.Errorf("daily %d exceptions %d all-day %d one-off %d", daily, exceptions, allDay, oneOff)
+	if generated != 4 || exceptions != 1 || oneOff != 1 {
+		t.Errorf("generated %d exceptions %d one-off %d", generated, exceptions, oneOff)
 	}
-	for _, e := range page.Events {
-		if e.Ref == ref(recOneOff) && (e.Title == "" || e.UID == nil) {
-			t.Errorf("%+v", e)
-		}
+	if refs[ref(recSeries, "20261217T110000Z")] {
+		t.Error("the deleted Occurrence is listed")
 	}
 	// the Backend's order is by start and the listing keeps it: the Server sorts on its own
-	if !slices.IsSortedFunc(page.Events, func(a, b port.Event) int { return a.At.Compare(b.At) }) {
+	if !slices.IsSortedFunc(wide.Events, func(a, b port.Event) int { return a.At.Compare(b.At) }) {
 		t.Error("the recorded listing is not in start order")
+	}
+	// the rows of the day a deleted Occurrence fell on: none (event_get looks there)
+	if gone := decode(strings.Replace(recWide, "--after=2026-11-19 --before=2026-12-29 --limit=50", "--after=2026-12-17 --before=2026-12-17 --limit=0", 1), port.EventsQuery{Zone: "Europe/Warsaw", After: "2026-12-17", Before: "2026-12-17", CalendarID: recCal}); len(gone.Events) != 0 {
+		t.Errorf("the day of the deleted Occurrence lists %d rows", len(gone.Events))
 	}
 }
 
@@ -494,21 +530,21 @@ func TestTheAdapterBuildsExactlyTheRecordedArgvOfTheListing(t *testing.T) {
 		}
 		return p
 	}
-	all := run(q50)
-	if len(all.Events) != 10 || all.HasMore {
+	all := run(qRec)
+	if len(all.Events) != 2 || all.HasMore {
 		t.Fatalf("%d events, more %v", len(all.Events), all.HasMore)
 	}
-	one := q50
+	one := qRec
 	one.CalendarID = recCal
-	if p := run(one); len(p.Events) != 10 {
+	if p := run(one); len(p.Events) != 2 {
 		t.Fatalf("one Calendar: %d events", len(p.Events))
 	}
-	// the paging shape: limit 1, page 0 and page 1, has_more true
+	// the paging shape: limit 1 over two rows, page 0 (has_more) and page 1 (the last)
 	for page := 0; page < 2; page++ {
-		q := q50
+		q := qRec
 		q.Limit, q.Page = 1, page
 		p := run(q)
-		if len(p.Events) != 1 || !p.HasMore {
+		if len(p.Events) != 1 || p.HasMore != (page == 0) {
 			t.Fatalf("page %d: %d events, more %v", page, len(p.Events), p.HasMore)
 		}
 	}
@@ -579,14 +615,14 @@ func TestAnEventsReadCountsAgainstTheBudgetAndRefusesAZoneItCannotLoad(t *testin
 	r.withZone(t, "Europe/Warsaw")
 	r.useSet(t, recordedSet)
 	s := r.begin(t, 1)
-	if _, err := s.Events(context.Background(), q50); err != nil {
+	if _, err := s.Events(context.Background(), qRec); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Events(context.Background(), q50); failure(t, err).Code != string(domain.CodeValidation) {
+	if _, err := s.Events(context.Background(), qRec); failure(t, err).Code != string(domain.CodeValidation) {
 		t.Fatal("a read beyond the budget")
 	}
 	s.Close() // one call holds the Profile at a time
-	bad := q50
+	bad := qRec
 	bad.Zone = "Mars/Olympus"
 	f := failure(t, func() error { _, err := r.begin(t, 2).Events(context.Background(), bad); return err }())
 	if f.Code != string(domain.CodeBackendError) || strings.Contains(f.Message, "Olympus") {
@@ -669,18 +705,44 @@ func TestTheAdapterBuildsExactlyTheRecordedArgvOfEventGet(t *testing.T) {
 
 // The Occurrence is named to the Backend by its original start as a UTC instant, which
 // is the same instant whatever the zone and is never one of two readings of a wall clock.
-// The recorded answer is the one the Backend gave for the same Occurrence.
-func TestEventGetNamesAnOccurrenceByItsUTCInstant(t *testing.T) {
+// The answers are the ones the Backend gave on the dev account.
+func TestEventGetOnTheRecordedSetNamesAnOccurrenceByItsUTCInstantAndMapsWhatIsNotFound(t *testing.T) {
 	r := newRig(t, "")
 	r.withZone(t, "Europe/Warsaw")
-	body, err := os.ReadFile(recordedSet + "/calendar-events-get-b306ef10.stdout")
-	if err != nil {
-		t.Fatal(err)
+	r.useSet(t, recordedSet) // answers only the argv that was recorded: anything else is exit 67
+	s := r.begin(t, 8)
+	get := func(id, key string) (port.Event, error) {
+		return s.Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: id, Key: key, Zone: "Europe/Warsaw"})
 	}
-	withRawManifest(t, r, fixtureRun{eventGetArgv(r, recCal+"/"+recSeries+"@2026-11-09T09:00:00Z"), string(body), "", 0})
-	occ, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: recCal, ID: recSeries, Key: "20261109T090000Z", Zone: "Europe/Warsaw"})
-	if err != nil || occ.Ref != ref(recSeries, "20261109T090000Z") || occ.OccurrenceNumber == nil || *occ.OccurrenceNumber != 1 {
-		t.Fatalf("%+v %v", occ, err)
+	first, err := get(recSeries, "20261119T110000Z")
+	if err != nil || first.Ref != ref(recSeries, "20261119T110000Z") || first.OccurrenceNumber == nil || *first.OccurrenceNumber != 1 || first.Start != "2026-11-19T12:00:00+01:00" {
+		t.Fatalf("%+v %v", first, err)
+	}
+	// a moved Occurrence is asked for by its original start and answers with its new time
+	moved, err := get(recSeries, "20261203T110000Z")
+	if err != nil || moved.Ref != ref(recSeries, "20261203T110000Z") || moved.Start != "2026-12-03T07:30:00+01:00" || moved.OccurrenceNumber == nil || *moved.OccurrenceNumber != 3 {
+		t.Fatalf("%+v %v", moved, err)
+	}
+	// The Backend finds a deleted Occurrence by its rule and answers as for a live one (it shows no sign of
+	// the deletion); it is event_get, one layer up, that looks the Occurrence up in the listing of its day
+	// and answers not_found (internal/app, Events.Get).
+	gone, err := get(recSeries, "20261217T110000Z")
+	if err != nil || gone.Ref != ref(recSeries, "20261217T110000Z") || gone.Start != "2026-12-17T12:00:00+01:00" {
+		t.Fatalf("%+v %v", gone, err)
+	}
+	// an Occurrence asked of a one-off Event (the Backend: exit 1, "is not a recurring event") and an ID that
+	// no Event has (exit 3) are both not_found
+	for name, ev := range map[string]struct{ id, key string }{
+		"an Occurrence of a one-off Event": {recOneOff, "20000101T000000Z"},
+		"an ID no Event has":               {recUnknown, ""},
+	} {
+		if _, err := get(ev.id, ev.key); failure(t, err).Code != string(domain.CodeNotFound) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// and the one-off itself is a plain get
+	if one, err := get(recOneOff, ""); err != nil || one.Ref != ref(recOneOff) {
+		t.Fatalf("%+v %v", one, err)
 	}
 }
 

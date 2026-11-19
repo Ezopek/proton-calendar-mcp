@@ -17,7 +17,7 @@ import (
 // synthetic sets (testdata/synthetic) cover several Calendars, a
 // Series in another zone, paging and a missing member.
 
-const recordedDir = "../../testdata/backend/v5.1.0-ezop.1/fixtures"
+const recordedDir = "../../testdata/backend/v5.5.0/fixtures"
 
 const mondayMorning = "2026-11-09T08:30:00Z" // 09:30 in Warsaw
 
@@ -70,9 +70,17 @@ func refsOf(evs []map[string]any) (out []string) {
 	return out
 }
 
+const (
+	recordedNow = "2026-11-19T08:30:00Z" // 09:30 in Warsaw, the day of the recording
+	recCal      = "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l=="
+	recSeries   = "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B=="
+	recOneOff   = "nugqzimxB7MCZNgGW_UYNhrZbnGgiujMPsn2jJp3ukQ632O_dUfTAAbezTTBiXE0_72SVK8B9Tn_qGFnRopHuH=="
+	recKeyword  = "xpemamoton" // the title of the one-off Event, as the scrubber wrote it
+)
+
 func TestEventsListWithTheDefaultWindowBuildsExactlyTheRecordedArgv(t *testing.T) {
 	f := newFixture(t, fixtureOpts{})
-	f.now = mondayMorning
+	f.now = recordedNow
 	f.useDir(recordedDir) // answers only the argv that was recorded; anything else exits 67
 	cs := f.connect()
 	isErr, env := callTool(t, cs, "events_list", nil)
@@ -80,11 +88,11 @@ func TestEventsListWithTheDefaultWindowBuildsExactlyTheRecordedArgv(t *testing.T
 		t.Fatalf("%v", env)
 	}
 	res := obj(t, env, "result")
-	if r := obj(t, res, "range"); r["from"] != "2026-11-09" || r["to"] != "2026-11-15" || r["zone"] != "Europe/Warsaw" {
+	if r := obj(t, res, "range"); r["from"] != "2026-11-19" || r["to"] != "2026-11-25" || r["zone"] != "Europe/Warsaw" {
 		t.Errorf("range: %v", r)
 	}
 	if res["next_cursor"] != nil {
-		t.Errorf("a window of ten rows has no next page: %v", res["next_cursor"])
+		t.Errorf("a window of two rows has no next page: %v", res["next_cursor"])
 	}
 	// the Backend: the gate's version, one listing of the Calendars (names), one page
 	starts := f.starts()
@@ -92,52 +100,34 @@ func TestEventsListWithTheDefaultWindowBuildsExactlyTheRecordedArgv(t *testing.T
 		t.Fatalf("starts: %v", starts)
 	}
 	want := "calendar events list --profile=main --config=" + f.backendConfig() +
-		" --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-09 --before=2026-11-15 --limit=50 --page=0 --confirm=mutations=deny"
+		" --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw --after=2026-11-19 --before=2026-11-25 --limit=50 --page=0 --confirm=mutations=deny"
 	if got := strings.Join(starts[2], " "); got != want {
 		t.Errorf("argv\n got %s\nwant %s", got, want)
 	}
 
-	// the reference forms on the recorded rows
-	const series = "NLa7mBFA8B5x7KaREfQowTkyeWAE9qGhh5eqFDJD7CrJ_TLqs0Pr1-0ABQS70ur0rnBf2KORG4k0tA8SDFh2gq=="
-	const allDay = "2-KL_FwB-of95NZHJFDQnFRJU18zQlRKfEmIJ9CCvHPduFulOu55bPVkkqThf09nXnL-KPgWBhjpf1GIKG6VNF=="
+	// the reference forms on the recorded rows: an Occurrence of the weekly Series (keyed by its original
+	// start in UTC) and a one-off Event
 	evs := eventsOf(t, env)
-	if len(evs) != 10 {
+	if len(evs) != 2 {
 		t.Fatalf("%d events", len(evs))
 	}
-	refs := map[string]bool{}
-	for _, r := range refsOf(evs) {
-		refs[r] = true
+	if got, want := refsOf(evs), []string{ref(recSeries, "20261119T110000Z"), ref(recOneOff)}; !slices.Equal(got, want) {
+		t.Fatalf("references\n got %v\nwant %v", got, want)
 	}
-	for name, r := range map[string]string{
-		"Occurrence 1":        ref(series, "20261109T090000Z"),
-		"Occurrence 6":        ref(series, "20261114T090000Z"),
-		"the exception":       ref(series, "20261112T090000Z"), // the ORIGINAL 10:00, though it was moved to 11:00
-		"the all-day Event":   ref(allDay),
-		"a one-off Event":     ref("9avPCCTJev3aX6GFOOYDVIx14OWdoomwMeammdiU-v6AjRXR8iIRABClWDEZz5ryyfpetaa5aRKmRJmea44e5V=="),
-		"the one-off at 22h":  ref("IP5FBy2nlKN4sZJT9r3Er3JEN_fANvsdVXmZFzmmFA-ZOU3KabdebPRVhKdg3Vw5SMLaFZE5g44uMfHoWB-HFS=="),
-		"the moved exception": ref(series, "20261112T090000Z"),
-	} {
-		if !refs[r] {
-			t.Errorf("%s: %s is not among the references", name, r)
-		}
-	}
-	// ordered by start, then reference; every timed value carries its zone; the all-day row has dates and no zone
+	// ordered by start; every timed value carries its zone
 	for i, e := range evs {
-		if e["all_day"] == true {
-			if e["start"] != "2026-11-11" || e["end"] != "2026-11-11" || e["zone"] != nil || e["event_zone"] != nil {
-				t.Errorf("the all-day row: %v", e)
-			}
-			continue
-		}
-		if e["zone"] != "Europe/Warsaw" || e["event_zone"] != "Europe/Warsaw" || !strings.HasSuffix(e["start"].(string), "+01:00") {
+		if e["all_day"] != false || e["zone"] != "Europe/Warsaw" || e["event_zone"] != "Europe/Warsaw" || !strings.HasSuffix(e["start"].(string), "+01:00") {
 			t.Errorf("row %d: %v", i, e)
 		}
-		if i > 0 && evs[i-1]["all_day"] != true && e["all_day"] != true && evs[i-1]["start"].(string) > e["start"].(string) {
+		if i > 0 && evs[i-1]["start"].(string) > e["start"].(string) {
 			t.Errorf("row %d starts before the row above it", i)
 		}
-		if u := obj(t, e, "untrusted"); u["calendar_name"] == nil || u["title"] == nil || u["description"] == nil && e["rrule"] == nil && u["location"] != nil {
+		if u := obj(t, e, "untrusted"); u["calendar_name"] == nil || u["title"] == nil || u["description"] != nil || u["location"] != nil {
 			t.Errorf("untrusted: %v", u)
 		}
+	}
+	if evs[0]["rrule"] != "FREQ=WEEKLY" || evs[0]["occurrence_number"] != float64(1) || evs[1]["rrule"] != nil || evs[1]["occurrence_number"] != nil {
+		t.Errorf("the Series Occurrence and the one-off: %v %v", evs[0], evs[1])
 	}
 	for _, e := range evs { // the fields a recorded Event does not have are null; the signature is there
 		for _, k := range []string{"occurrence_count", "colour"} {
@@ -151,14 +141,46 @@ func TestEventsListWithTheDefaultWindowBuildsExactlyTheRecordedArgv(t *testing.T
 	}
 
 	// one Calendar, by its ID: the recorded run with --calendar
-	calendar := "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l=="
-	isErr, env = callTool(t, cs, "events_list", map[string]any{"calendar": calendar})
-	if isErr || len(eventsOf(t, env)) != 10 {
+	isErr, env = callTool(t, cs, "events_list", map[string]any{"calendar": recCal})
+	if isErr || len(eventsOf(t, env)) != 2 {
 		t.Fatalf("%v", env)
 	}
 	last := f.eventStarts()
-	if got := strings.Join(last[len(last)-1], " "); !strings.HasSuffix(got, "--limit=50 --page=0 --calendar="+calendar+" --confirm=mutations=deny") {
+	if got := strings.Join(last[len(last)-1], " "); !strings.HasSuffix(got, "--limit=50 --page=0 --calendar="+recCal+" --confirm=mutations=deny") {
 		t.Errorf("argv %s", got)
+	}
+}
+
+// What the dev account showed when its test data was recorded (a weekly Series
+// with one Occurrence moved and one deleted, a one-off Event, a second empty
+// Calendar), through the Server over real stdio and the fake Backend that
+// replays the recording by its exact argv.
+func TestEventGetAndEventsListOnTheRecordedTestData(t *testing.T) {
+	f := newFixture(t, fixtureOpts{})
+	f.now = recordedNow
+	f.useDir(recordedDir)
+	cs := f.connect()
+
+	// an Occurrence the listing issued resolves
+	isErr, env := callTool(t, cs, "event_get", map[string]any{"ref": ref(recSeries, "20261119T110000Z"), "calendar": recCal})
+	if e := obj(t, obj(t, env, "result"), "event"); isErr || e["ref"] != ref(recSeries, "20261119T110000Z") || e["start"] != "2026-11-19T12:00:00+01:00" || e["occurrence_number"] != float64(1) {
+		t.Fatalf("%v", env)
+	}
+	// the moved Occurrence is asked for by its original start and shows its new time
+	isErr, env = callTool(t, cs, "event_get", map[string]any{"ref": ref(recSeries, "20261203T110000Z"), "calendar": recCal})
+	if e := obj(t, obj(t, env, "result"), "event"); isErr || e["start"] != "2026-12-03T07:30:00+01:00" || e["occurrence_number"] != float64(3) {
+		t.Fatalf("%v", env)
+	}
+	// the deleted Occurrence: the Backend still answers for it, the listing of its day does not show it
+	isErr, env = callTool(t, cs, "event_get", map[string]any{"ref": ref(recSeries, "20261217T110000Z"), "calendar": recCal})
+	if e := obj(t, env, "error"); !isErr || env["ok"] != false || e["code"] != "not_found" {
+		t.Fatalf("%v", env)
+	}
+	// a keyword search over a range with the one-off Event returns that Event and nothing else
+	isErr, env = callTool(t, cs, "events_list", map[string]any{"calendar": recCal, "from": "2026-11-19", "to": "2026-12-29", "keyword": recKeyword})
+	evs := eventsOf(t, env)
+	if isErr || len(evs) != 1 || evs[0]["ref"] != ref(recOneOff) || obj(t, evs[0], "untrusted")["title"] != recKeyword {
+		t.Fatalf("%v", env)
 	}
 }
 
