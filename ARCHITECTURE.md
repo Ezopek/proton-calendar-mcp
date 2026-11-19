@@ -34,5 +34,5 @@ Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`
 
 - Update, delete and respond are stage 2; like `event_create` they arrive as write Tools in `read-write` mode.
 - Moving an Event to another Calendar is deferred.
-- Reminders for all-day Events, which would need a clock time, are deferred.
+- A reminder at a clock time on an all-day Event is deferred. An offset before 00:00 of the first day works (`P1D`, `PT15H`) and reads back as written.
 - The Hermes Agent package, releases and Windows live use are not part of stage 1.
