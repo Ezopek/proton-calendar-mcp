@@ -1,0 +1,23 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "nugqzimxB7MCZNgGW_UYNhrZbnGgiujMPsn2jJp3ukQ632O_dUfTAAbezTTBiXE0_72SVK8B9Tn_qGFnRopHuH==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "xpemamoton",
+      "start": "2026-11-21T08:00:00+01:00",
+      "end": "2026-11-21T09:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "HFP0t9wV0DwxV7laqQjlVFYRzHW8@fxarky.lt",
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "has_more": false,
+  "page": 1,
+  "page_size": 1,
+  "total": 2
+}

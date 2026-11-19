@@ -1,0 +1,23 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "Asfyij 20SG Bga Avdg",
+      "start": "2026-11-19T12:00:00+01:00",
+      "end": "2026-11-19T13:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "YQ300MiZBbf_Agu_neIPkLbQ5XO4@ewymhl.kk",
+      "rrule": "FREQ=WEEKLY",
+      "occurrence": "2026-11-19T12:00",
+      "occurrence_number": 1,
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}

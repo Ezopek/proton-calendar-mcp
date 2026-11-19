@@ -62,7 +62,7 @@ func TestOrdinaryOutputIsUnchanged(t *testing.T) {
 // Over-redaction control: the lines doctor prints carry SHA-256 digests on
 // purpose. Through the same redacting writers `run` uses, they survive.
 func TestRedactionKeepsTheDigestsDoctorPrints(t *testing.T) {
-	_, server, lock := install(t, "version\n5.1.0-ezop.1")
+	_, server, lock := install(t, "version\n5.5.0")
 	be, err := os.ReadFile(filepath.Join(filepath.Dir(server), "backend", memberName()))
 	if err != nil {
 		t.Fatal(err)

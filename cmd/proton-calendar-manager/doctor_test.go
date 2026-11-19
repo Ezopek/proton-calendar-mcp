@@ -96,9 +96,9 @@ func install(t *testing.T, mode string) (dir, server string, lock *backendlock.L
 		t.Fatal(err)
 	}
 	lock = &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.1.0-ezop.1", Version: "5.1.0-ezop.1",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.5.0", Version: "5.5.0",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
-			Asset: "proton-cli_5.1.0-ezop.1_x_y.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: memberName(), BinarySHA256: hashOf(b),
+			Asset: "proton-cli_5.5.0_x_y.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: memberName(), BinarySHA256: hashOf(b),
 		}},
 	}
 	return dir, server, lock
@@ -127,14 +127,14 @@ func oneLine(t *testing.T, s string) {
 }
 
 func TestDoctorPassesForTheLockedBackend(t *testing.T) {
-	_, server, lock := install(t, "version\n5.1.0-ezop.1")
+	_, server, lock := install(t, "version\n5.5.0")
 	code, out, errOut := doctor(t, deps(server, lock), "--gate-only")
 	if code != 0 || errOut != "" {
 		t.Fatalf("exit %d stderr %q", code, errOut)
 	}
 	oneLine(t, out)
 	be, _ := os.ReadFile(filepath.Join(filepath.Dir(server), "backend", memberName()))
-	if !strings.Contains(out, "ok") || !strings.Contains(out, "5.1.0-ezop.1") || !strings.Contains(out, hashOf(be)) {
+	if !strings.Contains(out, "ok") || !strings.Contains(out, "5.5.0") || !strings.Contains(out, hashOf(be)) {
 		t.Fatalf("stdout: %q", out)
 	}
 }
@@ -180,7 +180,7 @@ func TestDoctorModifiedBackendFailsWithoutRunningIt(t *testing.T) {
 }
 
 func TestDoctorWrongVersion(t *testing.T) {
-	for name, v := range map[string]string{"upstream build": "5.1.0", "another fork build": "5.1.0-ezop.2", "a snapshot": "5.1.0-SNAPSHOT-fd3d3ad"} {
+	for name, v := range map[string]string{"upstream build": "5.1.0", "another fork build": "5.5.1", "a snapshot": "5.1.0-SNAPSHOT-fd3d3ad"} {
 		t.Run(name, func(t *testing.T) {
 			_, server, lock := install(t, "version\n"+v)
 			code, out, errOut := doctor(t, deps(server, lock), "--gate-only")
@@ -188,7 +188,7 @@ func TestDoctorWrongVersion(t *testing.T) {
 				t.Fatalf("exit %d stdout %q stderr %q", code, out, errOut)
 			}
 			oneLine(t, errOut)
-			if !strings.Contains(errOut, "version_mismatch") || !strings.Contains(errOut, v) || !strings.Contains(errOut, "5.1.0-ezop.1") {
+			if !strings.Contains(errOut, "version_mismatch") || !strings.Contains(errOut, v) || !strings.Contains(errOut, "5.5.0") {
 				t.Fatalf("the reason should show the version found and the one expected: %q", errOut)
 			}
 		})
@@ -196,7 +196,7 @@ func TestDoctorWrongVersion(t *testing.T) {
 }
 
 func TestDoctorMissingBackend(t *testing.T) {
-	dir, server, lock := install(t, "version\n5.1.0-ezop.1")
+	dir, server, lock := install(t, "version\n5.5.0")
 	for name, remove := range map[string]string{"file removed": filepath.Join(dir, "backend", memberName()), "directory removed": filepath.Join(dir, "backend")} {
 		t.Run(name, func(t *testing.T) {
 			if err := os.RemoveAll(remove); err != nil {
@@ -215,7 +215,7 @@ func TestDoctorMissingBackend(t *testing.T) {
 }
 
 func TestDoctorUnreadableBackend(t *testing.T) {
-	dir, server, lock := install(t, "version\n5.1.0-ezop.1")
+	dir, server, lock := install(t, "version\n5.5.0")
 	be := filepath.Join(dir, "backend", memberName())
 	if err := os.Remove(be); err != nil {
 		t.Fatal(err)
@@ -249,7 +249,7 @@ func TestDoctorProbeFailures(t *testing.T) {
 		"non-zero exit":   {"exit\n3", "exited with status 3"},
 		"no version line": {"noversion", "no Version line"},
 		"two versions":    {"dupversion", "more than one Version line"},
-		"too much output": {"huge\n5.1.0-ezop.1", "printed more than"},
+		"too much output": {"huge\n5.5.0", "printed more than"},
 		"hangs":           {"hang", "deadline"},
 	}
 	for name, c := range cases {
@@ -298,7 +298,7 @@ func TestDoctorUsageErrors(t *testing.T) {
 }
 
 func TestDoctorFindsTheBackendNextToTheResolvedExecutable(t *testing.T) {
-	_, server, lock := install(t, "version\n5.1.0-ezop.1")
+	_, server, lock := install(t, "version\n5.5.0")
 	link := filepath.Join(t.TempDir(), "link-to-server")
 	if err := os.Symlink(server, link); err != nil {
 		t.Skipf("cannot create a symlink here: %v", err)
@@ -312,7 +312,7 @@ func TestDoctorFindsTheBackendNextToTheResolvedExecutable(t *testing.T) {
 func TestDoctorNeverUsesPATH(t *testing.T) {
 	decoyDir, _, _ := install(t, "hang") // a proton on PATH that would hang if it were run
 	t.Setenv("PATH", filepath.Join(decoyDir, "backend"))
-	dir, server, lock := install(t, "version\n5.1.0-ezop.1")
+	dir, server, lock := install(t, "version\n5.5.0")
 	if err := os.Remove(filepath.Join(dir, "backend", memberName())); err != nil {
 		t.Fatal(err)
 	}
@@ -598,7 +598,7 @@ func TestDoctorWithTheRealLockedBackend(t *testing.T) {
 		t.Fatalf("doctor --gate-only failed: %v\nstdout %q\nstderr %q", err, o.String(), e.String())
 	}
 	want := lock.Platforms[backendlock.CurrentPlatform()].BinarySHA256
-	if !strings.Contains(o.String(), "5.1.0-ezop.1") || !strings.Contains(o.String(), want) {
+	if !strings.Contains(o.String(), "5.5.0") || !strings.Contains(o.String(), want) {
 		t.Fatalf("stdout: %q", o.String())
 	}
 	t.Logf("doctor --gate-only: exit 0; stdout: %s", strings.TrimSpace(o.String()))

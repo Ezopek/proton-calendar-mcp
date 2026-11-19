@@ -18,7 +18,7 @@ import (
 // The recorded set and the synthetic sets. The synthetic
 // ones are in the Backend's recorded shape, with placeholders on example.test.
 const (
-	recordedSet = "../../../testdata/backend/v5.1.0-ezop.1/fixtures"
+	recordedSet = "../../../testdata/backend/v5.5.0/fixtures"
 	syntheticIn = "../../../testdata/synthetic/v5.5.0/"
 )
 
@@ -239,12 +239,15 @@ func TestTheAdapterReadsTheRecordedCalendarsByTheRecordedArgv(t *testing.T) {
 	r.useSet(t, recordedSet) // the fake answers only the argv that was recorded: any other is exit 67
 	s := r.begin(t, 2)
 	cals, err := s.Calendars(context.Background())
-	if err != nil || len(cals) != 1 {
+	if err != nil || len(cals) != 2 {
 		t.Fatalf("%+v %v", cals, err)
 	}
-	c := cals[0]
-	if c.Kind != "personal" || c.Colour != "#8080FF" || c.Defaults != nil || c.ID == "" || c.Name == "" {
+	c := cals[0] // the dev account holds two Calendars; the first is the test Calendar
+	if c.Kind != "personal" || c.Colour != "#8080FF" || c.Defaults != nil || c.ID != recCal || c.Name == "" {
 		t.Fatalf("%+v", c)
+	}
+	if o := cals[1]; o.Kind != "personal" || o.Colour != "#EC3E7C" || o.ID == "" || o.ID == c.ID || o.Name == "" {
+		t.Fatalf("%+v", o)
 	}
 	one, err := s.Calendar(context.Background(), c.ID)
 	if err != nil || one.ID != c.ID || one.Defaults == nil {
