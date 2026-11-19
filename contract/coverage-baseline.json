@@ -7,7 +7,6 @@
     "calendar booking-pages list",
     "calendar booking-pages update",
     "calendar busy-times list",
-    "calendar events create",
     "calendar events delete",
     "calendar events export",
     "calendar events get",

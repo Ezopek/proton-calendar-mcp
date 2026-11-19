@@ -151,17 +151,52 @@ func TestEventGetIsDeclaredReadOnlyWithItsContractAndWarnsAboutInjectedText(t *t
 }
 
 // Every Tool of the stage-1 read toolset is declared as a read: none of them is
-// dropped in read-only mode.
+// dropped in read-only mode. event_create, the first write Tool, is the only one
+// that mutates.
 func TestEveryStageOneToolIsDeclaredAsARead(t *testing.T) {
-	want := []string{"health", "calendars_list", "calendar_get", "events_list", "event_get"}
+	want := []string{"health", "calendars_list", "calendar_get", "events_list", "event_get", "event_create"}
 	var got []string
 	for _, d := range All() {
 		got = append(got, d.Name)
-		if d.Effect != EffectRead {
+		if d.Effect != EffectRead && d.Name != "event_create" {
 			t.Errorf("%s is not declared as a read", d.Name)
 		}
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("registered %v, want %v", got, want)
+	}
+	if EventCreate.Effect != EffectMutating {
+		t.Error("event_create changes a Calendar and must be declared as mutating")
+	}
+}
+
+func TestEventCreateIsDeclaredWithItsLimitsAndItsWarnings(t *testing.T) {
+	if err := EventCreate.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if EventCreate.Name != app.EventCreateTool {
+		t.Fatalf("the name the application binds is not the declared one: %s", EventCreate.Name)
+	}
+	in, err := EventCreate.InputSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for k := range in.Properties {
+		names = append(names, k)
+	}
+	slices.Sort(names)
+	// no attendees, no Meet link, no colour, nothing that moves an Event to another Calendar
+	if want := []string{"all_day", "calendar", "description", "duration", "end", "location", "reminders", "rrule", "start", "title", "zone"}; !slices.Equal(names, want) {
+		t.Fatalf("input members %v, want %v", names, want)
+	}
+	if !slices.Equal(in.Required, []string{"title", "start"}) {
+		t.Errorf("required %v", in.Required)
+	}
+	// what the Tool says about a write that may or may not have happened
+	for _, want := range []string{"never repeats", "not idempotent", "outcome_unknown", "events_list", "read-write"} {
+		if !strings.Contains(EventCreate.Description, want) {
+			t.Errorf("the description does not say %q", want)
+		}
 	}
 }

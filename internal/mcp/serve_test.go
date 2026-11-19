@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -107,33 +108,45 @@ func TestBindAdaptsATypedUseCase(t *testing.T) {
 }
 
 func TestRegisterAllServesExactlyTheRegistryAndNothingElse(t *testing.T) {
-	server, reg := NewServing("t", "0", nil)
-	handlers := map[string]Handler{}
-	var want []string
-	for _, d := range registry.All() {
-		handlers[d.Name] = func(context.Context, any) Outcome { return OK(nil) }
-		want = append(want, d.Name)
-	}
-	must(t, RegisterAll(reg, handlers))
-	ct, st := sdk.NewInMemoryTransports()
-	ss, err := server.Connect(ctxT(t), st, nil)
-	must(t, err)
-	cs, err := sdk.NewClient(&sdk.Implementation{Name: "c", Version: "0"}, nil).Connect(ctxT(t), ct, nil)
-	must(t, err)
-	t.Cleanup(func() { _ = cs.Close(); _ = ss.Wait() })
-	tools, err := cs.ListTools(ctxT(t), nil)
-	must(t, err)
-	var got []string
-	for _, tl := range tools.Tools {
-		got = append(got, tl.Name)
-	}
-	sort.Strings(got)
-	sort.Strings(want)
-	if strings.Join(got, " ") != strings.Join(want, " ") || len(got) == 0 {
-		t.Fatalf("served %v, the registry declares %v", got, want)
+	for _, writes := range []bool{false, true} {
+		server, reg := NewServing("t", "0", nil)
+		reg.SetAllowWrites(writes)
+		handlers := map[string]Handler{}
+		var want []string
+		for _, d := range registry.All() {
+			handlers[d.Name] = func(context.Context, any) Outcome { return OK(nil) }
+			// read-only mode serves the reads; read-write mode serves every Tool
+			if writes || d.Effect == registry.EffectRead {
+				want = append(want, d.Name)
+			}
+		}
+		must(t, RegisterAll(reg, handlers))
+		ct, st := sdk.NewInMemoryTransports()
+		ss, err := server.Connect(ctxT(t), st, nil)
+		must(t, err)
+		cs, err := sdk.NewClient(&sdk.Implementation{Name: "c", Version: "0"}, nil).Connect(ctxT(t), ct, nil)
+		must(t, err)
+		t.Cleanup(func() { _ = cs.Close(); _ = ss.Wait() })
+		tools, err := cs.ListTools(ctxT(t), nil)
+		must(t, err)
+		var got []string
+		for _, tl := range tools.Tools {
+			got = append(got, tl.Name)
+			if readOnly := tl.Annotations != nil && tl.Annotations.ReadOnlyHint; readOnly == (tl.Name == "event_create") {
+				t.Errorf("writes=%v: %s has readOnlyHint %v", writes, tl.Name, readOnly)
+			}
+		}
+		sort.Strings(got)
+		sort.Strings(want)
+		if strings.Join(got, " ") != strings.Join(want, " ") || len(got) == 0 {
+			t.Fatalf("writes=%v: served %v, want %v", writes, got, want)
+		}
+		if writes != slices.Contains(got, "event_create") {
+			t.Errorf("writes=%v: event_create served: %v", writes, got)
+		}
 	}
 	// a Tool of the registry without a handler, or a handler without a Tool, is refused
-	_, reg = NewServing("t", "0", nil)
+	_, reg := NewServing("t", "0", nil)
 	if err := RegisterAll(reg, nil); err == nil {
 		t.Error("a registry Tool without a handler was accepted")
 	}
