@@ -235,19 +235,64 @@ func TestCreateValidationNamesTheFieldAndStartsNothing(t *testing.T) {
 
 func TestCreateAnOffsetOverridesTheZoneAndADurationIsAbsolute(t *testing.T) {
 	p := &calPort{account: fourKinds()}
-	// the repeated hour of 2026-10-25 in Warsaw: an offset says which one, and two
-	// hours are two hours of elapsed time whichever it is
-	for i, c := range []struct{ start, end string }{
-		{"2026-10-25T02:30:00+02:00", "2026-10-25T03:30:00+01:00"},
-		{"2026-10-25T02:30:00+01:00", "2026-10-25T04:30:00+01:00"},
+	// 10:00 at +09:00 is 02:00 in Warsaw in December; a duration is elapsed time
+	in := EventCreateInput{Calendar: "Home", Title: "Offset", Start: "2026-12-01T10:00:00+09:00", Duration: "2h"}
+	if _, e := newCreator(p, "").Create(context.Background(), in); e != nil {
+		t.Fatalf("%+v", e)
+	}
+	if c := p.creates[0]; c.Start != "2026-12-01T02:00:00+01:00" || c.End != "2026-12-01T04:00:00+01:00" {
+		t.Errorf("start %s end %s", c.Start, c.End)
+	}
+	// three hours from 01:30 (CEST) across the change back: elapsed time, so the wall clock reads 03:30 (CET)
+	in = EventCreateInput{Calendar: "Home", Title: "Night", Start: "2026-10-25T01:30:00+02:00", Duration: "3h"}
+	if _, e := newCreator(p, "").Create(context.Background(), in); e != nil || p.creates[1].End != "2026-10-25T03:30:00+01:00" {
+		t.Errorf("%+v %+v", e, p.creates)
+	}
+}
+
+// The Backend stores a zoned time as its wall-clock value, so the repeated hour of a
+// daylight-saving change cannot be told apart by an offset: any instant in it is refused,
+// as the start, as the end, or as the end that a duration leads to.
+func TestCreateRefusesTheRepeatedHourEvenWithAnOffset(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		in    EventCreateInput
+		field string
+	}{
+		{"the first occurrence as the start", EventCreateInput{Start: "2026-10-25T02:30:00+02:00", End: "2026-10-25T04:30:00+01:00"}, "start"},
+		{"the second occurrence as the start", EventCreateInput{Start: "2026-10-25T02:30:00+01:00", End: "2026-10-25T04:30:00+01:00"}, "start"},
+		{"a repeated end", EventCreateInput{Start: "2026-10-25T00:30:00+02:00", End: "2026-10-25T02:30:00+01:00"}, "end"},
+		{"an end that a duration puts in it", EventCreateInput{Start: "2026-10-25T01:30:00+02:00", Duration: "1h"}, "duration"},
 	} {
-		in := EventCreateInput{Calendar: "Home", Title: "Night", Start: c.start, Duration: "2h"}
-		if _, e := newCreator(p, "").Create(context.Background(), in); e != nil {
-			t.Fatalf("%+v", e)
+		p := &calPort{account: fourKinds()}
+		in := c.in
+		in.Calendar, in.Title = "Home", "Night"
+		_, e := newCreator(p, "").Create(context.Background(), in)
+		wantValidation(t, c.name, e, c.field, domain.ReasonAmbiguousLocalTime)
+		if len(p.begins) != 0 {
+			t.Errorf("%s: began a Backend call", c.name)
 		}
-		if got := p.creates[i]; got.Start != c.start || got.End != c.end {
-			t.Errorf("start %s end %s, want %s %s", got.Start, got.End, c.start, c.end)
-		}
+	}
+	// the hours either side are fine
+	p := &calPort{account: fourKinds()}
+	in := EventCreateInput{Calendar: "Home", Title: "Night", Start: "2026-10-25T01:00:00+02:00", End: "2026-10-25T01:59:00+02:00"}
+	if _, e := newCreator(p, "").Create(context.Background(), in); e != nil {
+		t.Errorf("%+v", e)
+	}
+	in = EventCreateInput{Calendar: "Home", Title: "Day", Start: "2026-10-25T03:00:00+01:00", End: "2026-10-25T04:00:00+01:00"}
+	if _, e := newCreator(p, "").Create(context.Background(), in); e != nil {
+		t.Errorf("%+v", e)
+	}
+}
+
+func TestCreateRefusesACalendarWhoseIDStartsWithADashBeforeCreatingAnything(t *testing.T) {
+	p := &calPort{account: []backend.Calendar{{ID: "-dash-id", Name: "Dash", Kind: "personal"}}}
+	in := timedIn()
+	in.Calendar = "Dash"
+	_, e := newCreator(p, "").Create(context.Background(), in)
+	wantValidation(t, "dash", e, "calendar", domain.ReasonInvalidInput)
+	if len(p.creates) != 0 {
+		t.Errorf("created %+v", p.creates)
 	}
 }
 
