@@ -13,7 +13,12 @@ The `proton-calendar` MCP server gives you the user's Proton Calendar. Its Tools
 - **Always (read-only mode and read-write mode):** `health`, `calendars_list`, `calendar_get`, `events_list`, `event_get`. They only read.
 - **Only in `read-write` mode:** `event_create`, `event_update`, `event_delete`.
 
-`read-only` is the default. If the three write Tools are not in your Tool list, call `health`: if it reports `read-only`, the Server is read-only. (The host may also hide Tools from you in `read-write`.) Either way, tell the user that changing the Calendar is not available in this setup and that the operator can switch the Server to `read-write` in its configuration. Do not look for a way around it. `health` reports the `mode`.
+`read-only` is the default. If the three write Tools are not in your Tool list, call `health`, which reports the `mode`:
+
+- If it reports `read-only`, the Server is read-only. Tell the user that changing the Calendar is not available in this setup and that the operator can switch the Server to `read-write` in its configuration.
+- If it reports `read-write` and the write Tools are still missing, the host is hiding them with a Tool filter of its own. The mode is already right, so do not ask for it to be changed; tell the user that the host does not offer the write Tools to you.
+
+Either way, do not look for a way around it.
 
 A write call that passes the Server's checks is carried out at once. So make sure the call says what the user meant before you make it (which Event, which Calendar, which scope), and ask the user when it is not clear.
 
