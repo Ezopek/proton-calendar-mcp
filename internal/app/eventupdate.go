@@ -92,6 +92,18 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if e != nil {
 		return EventUpdateResult{}, e
 	}
+	if in.Start == "" {
+		switch {
+		case in.End != "":
+			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "end needs start: the Backend hangs the end off the start")
+		case in.Duration != "":
+			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "duration needs start: the Backend hangs the length off the start")
+		case in.Zone != "":
+			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "zone applies to a new start; without start the Event keeps its zone")
+		case !names(up):
+			return EventUpdateResult{}, refuse("", domain.ReasonRequired, "the call changes nothing: name at least one field to change")
+		}
+	}
 	sess, err := c.Backend.Begin(ctx, backend.CallSpec{Tool: EventUpdateTool, Budget: EventUpdateBudget, Deadline: c.Deadline})
 	if err != nil {
 		return EventUpdateResult{}, toDomain(err)
@@ -238,15 +250,8 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 		return nil, e
 	}
 	if in.Start == "" {
-		switch {
-		case in.AllDay != nil && !*in.AllDay && before.AllDay:
+		if in.AllDay != nil && !*in.AllDay && before.AllDay {
 			return nil, refuse("start", domain.ReasonRequired, "an all-day Event that becomes a timed one needs start with a time: the Backend does not guess one")
-		case in.End != "":
-			return nil, refuse("start", domain.ReasonRequired, "end needs start: the Backend hangs the end off the start")
-		case in.Duration != "":
-			return nil, refuse("start", domain.ReasonRequired, "duration needs start: the Backend hangs the length off the start")
-		case in.Zone != "":
-			return nil, refuse("start", domain.ReasonRequired, "zone applies to a new start; without start the Event keeps its zone")
 		}
 		return tz, nil
 	}
