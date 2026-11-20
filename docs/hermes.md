@@ -103,10 +103,20 @@ Nothing here touches the Server's installation, its configuration, its Backend o
 
 ## Live qualification
 
-The package was run once in a real Hermes conversation, on 2026-11-20, against the development account and its dedicated test Calendar, with synthetic Events only. It used a Hermes home made for the test (nothing of an existing profile, gateway or credential was read or changed), the Server built from the merged revision (`0.0.0-dev+6ed2f2f`), the pinned Backend v5.5.0 and the build of Hermes named above, with a model from the operator's existing subscription. The tool filter was `-t skills,proton-calendar`.
+The package was run in real Hermes conversations twice, on 2026-11-20, once on a development account and once on an automation account. Each time it used a Hermes home made for the run (nothing of an existing profile, gateway or credential was read or changed), the Server built from the then-current revision, the pinned Backend v5.5.0 and the Hermes build named above, with a model from the operator's existing subscription, a dedicated test Calendar and synthetic Events only. The tool filter was `-t skills,proton-calendar`.
+
+What both runs showed:
 
 - **Read-only:** the model saw exactly the five read Tools, listed the Calendars, listed Events of the test Calendar by naming it, passed a returned reference to `event_get` and got a matching Event, and said it could not create or delete anything (no write Tool).
-- **Read-write:** the model saw all eight Tools. In the test Calendar it created a timed Event with a push reminder, edited its title and location, rescheduled it, turned it into an all-day Event with `all_day` and `end` only, created an all-day Event, created an annual Event (`FREQ=YEARLY`) and read back its recurrence and its next occurrence, then deleted all three (the series with `scope: series`). Every step was confirmed by an `event_get` or `events_list` readback, and the Events of the two months touched were identical before and after.
+- **Read-write:** the model saw all eight Tools. In the test Calendar it created a timed Event with a push reminder, edited its title and location, rescheduled it, turned it into an all-day Event with `all_day` and `end` only, created an all-day Event, created an annual Event (`FREQ=YEARLY`) and read back its recurrence and its next occurrence, then deleted everything it had made (the series with `scope: series`). Every step was confirmed by an `event_get` or `events_list` readback, and the Events of the two months touched were identical before and after.
 - **Removal:** `hermes plugins remove` took the package out; `config.yaml` kept only the empty `plugins` lists and the version marker, and a new session had no Calendar Tool or skill.
 
-Not qualified, or found on the way: Hermes asked for no approval before a write; a stale background gateway kept the previous `mode` (see above); the automation account was not used, because that would need a new sign-in; `following` scope, a series change of time given by an occurrence reference (a validation error), `outcome_unknown` handling and Windows were not exercised live.
+The development-account run used Server `0.0.0-dev+6ed2f2f` and the account's existing session. The automation-account run used Server `0.0.0-dev+a76e169`, a Backend session made for it in a state directory of its own, and a test Calendar that held no Events beforehand. The Server's `login` stopped at an interactive challenge that only a person could complete, so the sign-in was finished by a person; the model login was a separate, isolated one. For the read-only conversation one synthetic Event was created beforehand with a direct Server call (the Calendar was empty), and it was deleted in the read-write conversation with the others. Both runs also checked, with checksums, that the main Hermes configuration and the Server and Backend installed for everyday use were unchanged.
+
+Not qualified, or found on the way:
+
+- Hermes asked for no approval before a write; a stale background gateway kept the previous `mode` (see above).
+- `following` scope, a series change of time given by an occurrence reference (a validation error) and `outcome_unknown` handling were not exercised live; `outcome_unknown` is never retried and a write is not idempotent.
+- Windows was not exercised live.
+- Each run used one model, one Hermes build and short conversations guided by explicit prompts; they show that the package works, not how often a model gets it right.
+- The existing calendar integration was not run in a conversation, so nothing here is a live comparison with it, and nothing here switches a host to the package or retires another integration.
