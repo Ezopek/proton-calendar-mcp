@@ -8,7 +8,7 @@ product. It uses no Proton account, no credential and no network.
 `smoke` serves the Tools of the registry (`health`, the Calendar Tools
 `calendars_list` and `calendar_get`, and the Event Tools `events_list` and
 `event_get`, which read the fake and are not what the tests exercise; the smoke
-Server is read-only, so the write Tool `event_create` is registered and not served), plus two
+Server is read-only, so the write Tools `event_create` and `event_update` are registered and not served), plus two
 Tools of its own (`smoke_probe`, which does
 nothing, and `smoke_sleep`, which waits), through the same packages the product
 uses: the serving gate, the redacting transport, the real version gate on a **lock

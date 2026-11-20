@@ -4,9 +4,9 @@ An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) se
 
 ## Status
 
-The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers the first write Tool, `event_create`; the other writes (update, delete, respond) are not there yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers two write Tools, `event_create` and `event_update`; the other writes (delete, respond) are not there yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures, among them a recording of `event_create` and the reads that follow it, made on a development account. The checklist below is how you perform that acceptance yourself.
+Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of `event_create` and `event_update` and the reads that follow them, made on a development account. The checklist below is how you perform that acceptance yourself.
 
 | Platform | State |
 |---|---|
@@ -56,7 +56,7 @@ Create the file at `$PCM_CONFIG`:
 profile = "calendar-dev"
 default_zone = "Europe/Warsaw"
 
-# "read-only" is the default. "read-write" also serves event_create, which creates Events.
+# "read-only" is the default. "read-write" also serves event_create and event_update, which create and change Events.
 mode = "read-only"
 
 # The Calendar a Tool uses when a call names none: a Calendar ID or its exact name.
@@ -107,11 +107,13 @@ Start `claude` in the project from step 5, approve the server, and ask it to cal
 7. **`event_get`** (needs an Event from step 6) with the `ref` of a row and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
 8. **Nothing changes.** In `read-only` mode no Tool in the list creates, changes or deletes anything: asking Claude to change an Event can only fail because no such Tool exists, and the Backend is never started for a write.
 
-## Creating Events (read-write mode)
+## Creating and changing Events (read-write mode)
 
 Set `mode = "read-write"` and restart the Server, and `event_create` is listed, not annotated read-only. It creates one Event in a Calendar: a title, a start and an end (or a duration), or an all-day Event with dates only, an optional description and location, reminders as offsets before the start, and a recurrence rule (`FREQ=YEARLY` works, also on an all-day Event, for a birthday). Attendees, Meet links, a colour of its own and moving an Event to another Calendar are not offered. It returns the Event's reference, which `event_get` takes unchanged, with the Calendar's ID.
 
-There is no preview and no confirmation: a call that passes its checks creates the Event. The creation is one attempt that the Server never repeats, and it is not idempotent: a second call makes a second Event. If the answer is `outcome_unknown` (the deadline passed, the Backend was stopped or its answer could not be read), the Event may or may not exist: look for it with `events_list` before creating it again. The Tool's description says the same to the client. The rest of the write Tools, and the acceptance checklist for them, come later.
+There is no preview and no confirmation: a call that passes its checks creates the Event. The creation is one attempt that the Server never repeats, and it is not idempotent: a second call makes a second Event. If the answer is `outcome_unknown` (the deadline passed, the Backend was stopped or its answer could not be read), the Event may or may not exist: look for it with `events_list` before creating it again. The Tool's description says the same to the client. 
+
+`event_update` changes one existing Event, one Occurrence of a repeating Event or a whole Series, and is how you edit and reschedule: it takes the Event reference from `events_list` or `event_get`, and only the fields the call names change (title, description, location, reminders, the recurrence rule, start, end or duration, zone, and all-day on or off); everything else stays as it is. An empty description or location takes it away, an empty list of reminders removes them all and an empty `rrule` makes the Event one that does not repeat. A move needs `start`; a timed Event keeps the zone it has unless the call names another, and an all-day Event that becomes a timed one needs a start with a time and an end or a duration. A repeating Event needs an explicit `scope`: `occurrence` (only the Occurrence the reference names), `following` (that Occurrence and every later one; the Backend splits the Series, and the answer is the reference of the first Occurrence of the new one) or `series` (every Occurrence, from the reference of any of them; `start` is then the start of the Series itself, its first Occurrence). The recurrence rule and an Event's turning into an all-day one, or the other way round, belong to the whole Series, so they need `series`. A call without a scope for a repeating Event is `validation`, and so is a scope that does not fit the reference. Like a creation, a change is one attempt that is never repeated, and `outcome_unknown` means: read the Event with `event_get` before trying again. The rest of the write Tools, and the acceptance checklist for them, come later.
 
 Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
 
