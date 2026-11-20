@@ -180,14 +180,14 @@ func buildServer(t *testing.T) string {
 }
 
 // serverConfig writes the per-host configuration the packaged command reads by default, under a fresh HOME.
-func serverConfig(t *testing.T, home, mode string) {
+func serverConfig(t *testing.T, home, mode, stateDir string) {
 	t.Helper()
 	dir := filepath.Join(home, ".config", "proton-calendar-manager")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	body := fmt.Sprintf("profile = \"calendar-dev\"\ndefault_zone = \"Europe/Warsaw\"\nmode = %q\nstate_dir = %q\n",
-		mode, filepath.ToSlash(filepath.Join(home, "state")))
+		mode, filepath.ToSlash(stateDir))
 	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,8 @@ func wantTools(mode string) []string {
 }
 
 // TestMCPJSONCommandServesTheModeOfTheHostConfig runs the command of mcp.json as Hermes does: found on PATH,
-// with the filtered environment Hermes gives a stdio server and no --config, so the file is the host's own.
+// with the environment Hermes gives a stdio server (a baseline, every XDG_* variable of its own process) and no
+// --config, so the file is the host's own, at the default place for that environment.
 func TestMCPJSONCommandServesTheModeOfTheHostConfig(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("Linux is the first runtime")
@@ -213,32 +214,42 @@ func TestMCPJSONCommandServesTheModeOfTheHostConfig(t *testing.T) {
 	bin := buildServer(t)
 	_, command, args := launchOf(t, filepath.Join(moduleRoot(t), "hermes"))
 	for _, mode := range []string{"read-only", "read-write"} {
-		t.Run(mode, func(t *testing.T) {
-			home := t.TempDir()
-			serverConfig(t, home, mode)
-			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH")) // so that exec finds the command by name, as Hermes does
-			cmd := exec.Command(command, args...)
-			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "USER=test", "LANG=C.UTF-8", "TMPDIR=" + os.TempDir()}
-			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-			defer cancel()
-			cs, err := sdk.NewClient(&sdk.Implementation{Name: "hermesplugin-test", Version: "0"}, nil).Connect(ctx, &sdk.CommandTransport{Command: cmd}, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer cs.Close()
-			tools, err := cs.ListTools(ctx, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var got []string
-			for _, tool := range tools.Tools {
-				got = append(got, tool.Name)
-			}
-			sort.Strings(got)
-			if strings.Join(got, ",") != strings.Join(wantTools(mode), ",") {
-				t.Fatalf("tools in %s mode = %v, want %v", mode, got, wantTools(mode))
-			}
-		})
+		for _, xdg := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/xdg=%v", mode, xdg), func(t *testing.T) {
+				home := t.TempDir()
+				env := []string{"PATH=" + bin + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME=" + home, "USER=test", "LANG=C.UTF-8", "TMPDIR=" + os.TempDir()}
+				if xdg {
+					// The file is only under XDG_CONFIG_HOME; HOME has none.
+					cfgHome := t.TempDir()
+					serverConfig(t, cfgHome, mode, filepath.Join(home, "state"))
+					env = append(env, "XDG_CONFIG_HOME="+filepath.Join(cfgHome, ".config"))
+				} else {
+					serverConfig(t, home, mode, filepath.Join(home, "state"))
+				}
+				t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH")) // so that exec finds the command by name
+				cmd := exec.Command(command, args...)
+				cmd.Env = env
+				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+				defer cancel()
+				cs, err := sdk.NewClient(&sdk.Implementation{Name: "hermesplugin-test", Version: "0"}, nil).Connect(ctx, &sdk.CommandTransport{Command: cmd}, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer cs.Close()
+				tools, err := cs.ListTools(ctx, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got []string
+				for _, tool := range tools.Tools {
+					got = append(got, tool.Name)
+				}
+				sort.Strings(got)
+				if strings.Join(got, ",") != strings.Join(wantTools(mode), ",") {
+					t.Fatalf("tools in %s mode = %v, want %v", mode, got, wantTools(mode))
+				}
+			})
+		}
 	}
 }
 
@@ -311,7 +322,7 @@ func newThrowaway(t *testing.T, mode string) *throwaway {
 	for name, body := range seedFiles {
 		h.write(name, body)
 	}
-	serverConfig(t, root, mode)
+	serverConfig(t, root, mode, filepath.Join(root, "state"))
 	return h
 }
 
@@ -465,7 +476,7 @@ func TestHermesManualEntry(t *testing.T) {
 	withEntry := strings.Replace(seedConfig, "mcp_servers:\n", "mcp_servers:\n  proton-calendar:\n    command: proton-calendar-manager\n    args: [serve]\n", 1)
 	h.write("config.yaml", withEntry)
 	for _, mode := range []string{"read-only", "read-write"} {
-		serverConfig(t, h.root, mode)
+		serverConfig(t, h.root, mode, filepath.Join(h.root, "state"))
 		out := h.hermesRun("mcp", "test", "proton-calendar")
 		if want := fmt.Sprintf("Tools discovered: %d", len(wantTools(mode))); !strings.Contains(out, want) {
 			t.Errorf("%s: hermes mcp test, want %q:\n%s", mode, want, out)
