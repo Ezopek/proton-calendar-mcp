@@ -45,6 +45,7 @@ func sp(s string) *string { return &s }
 func TestUpdateIsOneExecutionInvocationThatSendsOnlyWhatWasNamed(t *testing.T) {
 	r := newRig(t, "ok").withWrites(t)
 	prefix := "calendar events update cal-1/FakeId=="
+	allDayOn := true
 	common := " --profile=main --config=" + r.cfg.ConfigPath + " --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw"
 	for _, c := range []struct {
 		name string
@@ -55,6 +56,7 @@ func TestUpdateIsOneExecutionInvocationThatSendsOnlyWhatWasNamed(t *testing.T) {
 		{"clear", port.EventUpdate{Description: sp(""), Location: sp(""), RRule: sp("")}, prefix + common + " --description= --location= --rrule="},
 		{"move", port.EventUpdate{Start: "2026-12-01T10:00:00+01:00", End: "2026-12-01T10:30:00+01:00"}, prefix + common + " --start=2026-12-01T10:00:00+01:00 --end=2026-12-01T10:30:00+01:00"},
 		{"all-day on", port.EventUpdate{AllDay: new(bool)}, prefix + common + " --all-day=false"},
+		{"to all-day, dates", port.EventUpdate{Start: "2026-12-01", End: "2026-12-03", AllDay: &allDayOn}, prefix + common + " --start=2026-12-01 --end=2026-12-03 --all-day=true"},
 		{"reminders", port.EventUpdate{Reminders: &[]port.Reminder{{Channel: "push", Before: "PT15M"}, {Channel: "email", Before: "P1D"}}}, prefix + common + " --remind=15m --remind=1d:email"},
 		{"no reminders", port.EventUpdate{Reminders: &[]port.Reminder{}}, prefix + common + " --no-remind=true"},
 		{"occurrence", port.EventUpdate{Key: "20261201T090000Z", Title: sp("T")}, "calendar events update cal-1/FakeId==@2026-12-01T09:00:00Z" + common + " --title=T"},
