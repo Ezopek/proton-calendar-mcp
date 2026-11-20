@@ -55,6 +55,10 @@ func (s *fakeSession) UpdateEvent(context.Context, backend.EventUpdate) (backend
 	return backend.EventUpdated{}, nil // health writes nothing
 }
 
+func (s *fakeSession) DeleteEvent(context.Context, backend.EventDelete) (backend.EventDeleted, error) {
+	return backend.EventDeleted{}, nil // health writes nothing
+}
+
 func (s *fakeSession) Close() { s.p.closed++ }
 
 func goodGate() GateState {

@@ -5,8 +5,8 @@
 // its error code as a string; the application maps it onto the domain error.
 //
 // The typed commands so far: the authenticated read behind `health`, the
-// Calendar reads, the Event listing, the read of one Event and the creation of
-// one Event, which is the first write. A write is one Backend invocation that
+// Calendar reads, the Event listing, the read of one Event and the three writes
+// (the creation, the change and the deletion of an Event). A write is one Backend invocation that
 // is never repeated; a failure of it either says that nothing happened or
 // carries the code outcome_unknown. Later work that writes more adds its
 // commands here.
@@ -57,6 +57,10 @@ type Session interface {
 	// after one. It is one Backend invocation and is never repeated. Its failure
 	// either says nothing was changed or is outcome_unknown.
 	UpdateEvent(ctx context.Context, u EventUpdate) (EventUpdated, error)
+	// DeleteEvent deletes one Event, one Occurrence, a Series, or an Occurrence and every
+	// later one. It is one Backend invocation and is never repeated. Its failure either
+	// says nothing was deleted or is outcome_unknown.
+	DeleteEvent(ctx context.Context, d EventDelete) (EventDeleted, error)
 	Close()
 }
 

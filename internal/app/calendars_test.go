@@ -30,6 +30,9 @@ type calPort struct {
 	// updates are the changes asked for; updateErr is what the change answers.
 	updates   []backend.EventUpdate
 	updateErr error
+	// deletes are the deletions asked for; deleteErr is what the deletion answers.
+	deletes   []backend.EventDelete
+	deleteErr error
 }
 
 func (p *calPort) Begin(_ context.Context, spec backend.CallSpec) (backend.Session, error) {
@@ -98,6 +101,14 @@ func (s *calSession) UpdateEvent(_ context.Context, u backend.EventUpdate) (back
 		panic(err)
 	}
 	return backend.EventUpdated{Ref: ref, CalendarID: u.CalendarID}, nil
+}
+
+func (s *calSession) DeleteEvent(_ context.Context, d backend.EventDelete) (backend.EventDeleted, error) {
+	s.p.deletes = append(s.p.deletes, d)
+	if s.p.deleteErr != nil {
+		return backend.EventDeleted{}, s.p.deleteErr
+	}
+	return backend.EventDeleted{CalendarID: d.CalendarID}, nil
 }
 
 func (s *calSession) Close() { s.p.closed++ }

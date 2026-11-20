@@ -132,7 +132,7 @@ func TestRegisterAllServesExactlyTheRegistryAndNothingElse(t *testing.T) {
 		var got []string
 		for _, tl := range tools.Tools {
 			got = append(got, tl.Name)
-			if readOnly := tl.Annotations != nil && tl.Annotations.ReadOnlyHint; readOnly == (tl.Name == "event_create" || tl.Name == "event_update") {
+			if readOnly := tl.Annotations != nil && tl.Annotations.ReadOnlyHint; readOnly == (tl.Name == "event_create" || tl.Name == "event_update" || tl.Name == "event_delete") {
 				t.Errorf("writes=%v: %s has readOnlyHint %v", writes, tl.Name, readOnly)
 			}
 		}
@@ -141,8 +141,8 @@ func TestRegisterAllServesExactlyTheRegistryAndNothingElse(t *testing.T) {
 		if strings.Join(got, " ") != strings.Join(want, " ") || len(got) == 0 {
 			t.Fatalf("writes=%v: served %v, want %v", writes, got, want)
 		}
-		if writes != slices.Contains(got, "event_create") || writes != slices.Contains(got, "event_update") {
-			t.Errorf("writes=%v: event_create or event_update served: %v", writes, got)
+		if writes != slices.Contains(got, "event_create") || writes != slices.Contains(got, "event_update") || writes != slices.Contains(got, "event_delete") {
+			t.Errorf("writes=%v: a write Tool served: %v", writes, got)
 		}
 	}
 	// a Tool of the registry without a handler, or a handler without a Tool, is refused

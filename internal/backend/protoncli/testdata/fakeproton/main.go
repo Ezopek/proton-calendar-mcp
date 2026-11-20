@@ -7,6 +7,7 @@
 //	calendar settings calendars list the authenticated read behind health
 //	calendar events create           the creation of an Event, answered by <exe>.create
 //	calendar events update           the change of an Event, answered by <exe>.update
+//	calendar events delete           the deletion of an Event, answered by <exe>.delete
 //	account login | account logout   the Operator's sign-in and sign-out
 //
 // What it does is chosen by files next to it, named after its own path:
@@ -18,6 +19,8 @@
 //	<exe>.create    for calendar events create: ok (default; one Event in the Calendar of --calendar=) |
 //	                dryrun | two | other-calendar | bad-id | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.update    for calendar events update: ok (default; the target as it was given) |
+//	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
+//	<exe>.delete    for calendar events delete: ok (default; the target as it was given) |
 //	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.fixtures  the path of a fixture set written by tools/fixturerecord. When it is
 //	                there, every command except version is answered from the manifest:
@@ -101,6 +104,8 @@ func main() {
 		create(exe, args)
 	case len(args) >= 4 && strings.Join(args[:3], " ") == "calendar events update":
 		update(exe, args)
+	case len(args) >= 4 && strings.Join(args[:3], " ") == "calendar events delete":
+		del(exe, args)
 	case len(args) >= 4 && strings.Join(args[:4], " ") == "calendar settings calendars list":
 		mode := read(exe+".mode", "ok")
 		switch {
@@ -278,6 +283,44 @@ func update(exe string, args []string) {
 		out(false, 1, "some-other-calendar/FakeEventId0123456789_-==")
 	case mode == "notjson":
 		fmt.Println("updated")
+	case mode == "empty":
+	case mode == "huge":
+		fmt.Println(strings.Repeat("x", 100<<10))
+	case strings.HasPrefix(mode, "exit:"):
+		n, _ := strconv.Atoi(strings.TrimPrefix(mode, "exit:"))
+		fmt.Fprintln(os.Stderr, "Error: the fake refused it (sk-0123456789abcdef)")
+		os.Exit(n)
+	case strings.HasPrefix(mode, "sleep:"):
+		ms, _ := strconv.Atoi(strings.TrimPrefix(mode, "sleep:"))
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+		out(false, 1, target)
+	default:
+		os.Exit(66)
+	}
+}
+
+// del is `calendar events delete` as the Backend prints it on success (recorded from
+// v5.5.0: the confirmation of a creation, with the action deleted and the target as it
+// was given), or one of the ways it can end otherwise. The target is the first argument
+// after the command.
+func del(exe string, args []string) {
+	target := args[3]
+	mode := read(exe+".delete", "ok")
+	out := func(dry bool, count int, ids ...string) {
+		b, _ := json.Marshal(map[string]any{"action": "deleted", "count": count, "dry_run": dry, "ids": ids, "kind": "event", "name": "x"})
+		fmt.Println(string(b))
+	}
+	switch {
+	case mode == "ok":
+		out(false, 1, target)
+	case mode == "dryrun":
+		out(true, 1, target)
+	case mode == "two":
+		out(false, 2, target, target)
+	case mode == "other-event":
+		out(false, 1, "some-other-calendar/FakeEventId0123456789_-==")
+	case mode == "notjson":
+		fmt.Println("deleted")
 	case mode == "empty":
 	case mode == "huge":
 		fmt.Println(strings.Repeat("x", 100<<10))

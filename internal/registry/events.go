@@ -112,3 +112,24 @@ var EventUpdate = Descriptor{
 	Input:  app.EventUpdateInput{},
 	Output: app.EventUpdateResult{},
 }
+
+// EventDelete is the declaration of event_delete. It is served only in read-write mode.
+var EventDelete = Descriptor{
+	Name: app.EventDeleteTool,
+	Description: "Delete one Event, one Occurrence of a repeating Event, a whole Series, or an Occurrence and every later one. Offered only when the Server runs in read-write mode. " +
+		"One Event is deleted per call. ref is an Event reference exactly as events_list or event_get returned it; the Server never looks an Event up by title; calendar is a Calendar reference as in event_get " +
+		"(without it the Calendar configured as default_calendar is used, a call that names none when none is configured is validation, field calendar, reason required; an unknown or ambiguous Calendar " +
+		"returns not_found or ambiguous, and so does an Event or Occurrence the Calendar does not hold, an Event that is already deleted, or an Occurrence cancelled since the reference was issued; nothing is deleted). " +
+		"scope says what the deletion of a repeating Event applies to: occurrence deletes only the Occurrence the reference names, and the rest of the Series stays; following deletes that Occurrence and every later one " +
+		"(the first Occurrence of a Series cannot be deleted this way: the Backend refuses it as validation, so use series); series deletes every Occurrence, from a reference of any of them. " +
+		"A repeating Event needs a scope (validation otherwise, field scope, reason required), and so does the reference of an Occurrence; occurrence and following need the reference of an Occurrence, " +
+		"as events_list returns it (validation otherwise); an Event that does not repeat takes no scope, or series. " +
+		"The result is calendar_id and deleted, the scope that was applied (event for an Event that does not repeat). A deletion cannot be undone by this Server. " +
+		"The deletion is a single attempt that the Server never repeats. A refusal before anything is sent (validation, not_found, ambiguous, write_not_allowed, auth_required) means nothing was deleted, " +
+		"and so does a Backend that refuses the deletion (validation) or does not hold the Event (not_found). " +
+		"outcome_unknown means the Event may or may not be deleted, because the deadline passed, the Backend was killed or its answer could not be read: " +
+		"read the Event with event_get or call events_list before trying again; if it is gone, event_delete answers not_found, which then means it is gone, not that this call removed it.",
+	Effect: EffectMutating,
+	Input:  app.EventDeleteInput{},
+	Output: app.EventDeleteResult{},
+}
