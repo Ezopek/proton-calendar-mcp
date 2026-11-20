@@ -33,7 +33,7 @@ What those say, and what the test in `test/hermesplugin` relies on:
    ln -s "$PCM_DIR/proton-calendar-manager" "$HOME/.local/bin/proton-calendar-manager"
    ```
 
-3. The configuration file is in the default place (`~/.config/proton-calendar-manager/config.toml`), because Hermes starts the Server as `proton-calendar-manager serve` with no `--config`. The file is per host and is not part of the package. Another place needs the manual entry.
+3. The configuration file is in the default place (`$XDG_CONFIG_HOME` if the Hermes process has it set, else `~/.config`, plus `/proton-calendar-manager/config.toml`), because Hermes starts the Server as `proton-calendar-manager serve` with no `--config`. The file is per host and is not part of the package. Another place needs the manual entry.
 
 ## Choose read-only or read-write
 
@@ -42,7 +42,7 @@ What those say, and what the test in `test/hermesplugin` relies on:
 - `mode = "read-only"` (the default): the model gets five Tools, `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. Nothing can change the Calendar.
 - `mode = "read-write"`: also `event_create`, `event_update` and `event_delete`. A write that passes its checks is carried out at once.
 
-A running Hermes keeps its Server until it stops, so after changing `mode` restart Hermes: a new Hermes process starts a new Server, which reads the file again. Claude Code and Hermes that use the same file get the same mode. For different modes or different Proton accounts, use the manual entry with a file of its own.
+A running Hermes keeps its Server until it stops, so after changing `mode` restart Hermes: a new Hermes process starts a new Server, which reads the file again. A one-off `hermes chat` can leave a background gateway process running; that process keeps its Server and so its `mode` until it is stopped, and a later `hermes chat` reuses it. Claude Code and Hermes that use the same file get the same mode. For different modes or different Proton accounts, use the manual entry with a file of its own.
 
 ## Install, enable, verify
 
@@ -56,7 +56,7 @@ hermes plugins enable proton-calendar-manager
 Verify:
 
 1. `hermes plugins list` shows `proton-calendar-manager` as enabled, and `hermes plugins doctor proton-calendar-manager` passes.
-2. In a new session the model has the Tools `mcp__proton_calendar__health`, `..._calendars_list`, `..._calendar_get`, `..._events_list` and `..._event_get`, plus the three write Tools if (and only if) `mode` is `read-write`. The skill is listed as `proton-calendar-manager:proton-calendar`.
+2. In a new session (`hermes mcp list` and `hermes tools list` show only servers from `config.yaml`, not the package's) the model has the Tools `mcp__proton_calendar__health`, `..._calendars_list`, `..._calendar_get`, `..._events_list` and `..._event_get`, plus the three write Tools if (and only if) `mode` is `read-write`. The skill is listed as `proton-calendar-manager:proton-calendar`.
 3. Ask for `health`: it reports the `mode` you chose, `backend.gate` `ok` and `session.usable` `true` (see the [acceptance checklists](../README.md#read-only-acceptance-checklist)).
 
 ## Limit the Tools on the Hermes side
@@ -100,3 +100,13 @@ Nothing here touches the Server's installation, its configuration, its Backend o
 ## Test
 
 `go test ./test/hermesplugin` checks the package files against the Server (no `hermes` needed) and, when a `hermes` executable is on `PATH` and `git` is available, runs install, enable, disable and remove, and the manual entry, against a **throwaway Hermes home** it creates in a temporary directory. The home is seeded with other MCP servers, a settings file, a session file and a credentials file, and the test fails if any of them differs after install or after removal. It sets `HOME` and `HERMES_HOME` to that directory, so it never reads or writes an existing Hermes profile, gateway, session or credential. It needs no Proton account: the Server is started without a Backend and only lists its Tools, and the package is installed from a local Git repository the test creates. The one network use is Hermes' own: the first Hermes command in a new Hermes home builds a Python runtime there (about 470 MB, removed with the temporary directory) and fetches its dependencies. Without `hermes` on `PATH` the Hermes tests skip, and the others (the package files against the Server's Tools, and the command of `mcp.json` run as Hermes runs it) need neither.
+
+## Live qualification
+
+The package was run once in a real Hermes conversation, on 2026-11-20, against the development account and its dedicated test Calendar, with synthetic Events only. It used a Hermes home made for the test (nothing of an existing profile, gateway or credential was read or changed), the Server built from the merged revision (`0.0.0-dev+6ed2f2f`), the pinned Backend v5.5.0 and the build of Hermes named above, with a model from the operator's existing subscription. The tool filter was `-t skills,proton-calendar`.
+
+- **Read-only:** the model saw exactly the five read Tools, listed the Calendars, listed Events of the test Calendar by naming it, passed a returned reference to `event_get` and got a matching Event, and said it could not create or delete anything (no write Tool).
+- **Read-write:** the model saw all eight Tools. In the test Calendar it created a timed Event with a push reminder, edited its title and location, rescheduled it, turned it into an all-day Event with `all_day` and `end` only, created an all-day Event, created an annual Event (`FREQ=YEARLY`) and read back its recurrence and its next occurrence, then deleted all three (the series with `scope: series`). Every step was confirmed by an `event_get` or `events_list` readback, and the Events of the two months touched were identical before and after.
+- **Removal:** `hermes plugins remove` took the package out; `config.yaml` kept only the empty `plugins` lists and the version marker, and a new session had no Calendar Tool or skill.
+
+Not qualified, or found on the way: Hermes asked for no approval before a write; a stale background gateway kept the previous `mode` (see above); the automation account was not used, because that would need a new sign-in; `following` scope, a series change of time given by an occurrence reference (a validation error), `outcome_unknown` handling and Windows were not exercised live.
