@@ -4,7 +4,7 @@ This page records the adopted design in one page. It describes what the reposito
 
 ## Shape
 
-One Go MCP server, `proton-calendar-manager`, speaking MCP over stdio. A later, thin Hermes Agent package will live in this repository as well and will only configure and start that same Server; it will not reimplement any Calendar logic. There is one place that decides what a Tool does.
+One Go MCP server, `proton-calendar-manager`, speaking MCP over stdio. A thin Hermes Agent package lives in this repository as well (`hermes/`: `plugin.json`, `mcp.json` and one skill, no code and no binary). It only has Hermes start that same Server through Hermes' built-in MCP client and tells the model what the Tools do; it does not reimplement any Calendar logic, and the read-only or read-write choice is the Server's `mode`, set in the host's configuration file. There is one place that decides what a Tool does. See [docs/hermes.md](docs/hermes.md).
 
 ## Backend
 
@@ -28,11 +28,11 @@ A Tool that acts on a Calendar takes an explicit `calendar` argument (an ID, or 
 
 ## Testing
 
-Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`testdata/`); CI runs them on Linux and Windows. Anything that touches a real Proton account uses only the development profile `calendar-dev`, never a personal account, and is opt-in (`test/live`). The writes have a live acceptance there that drives the Server over MCP as a client would, in `read-write` mode, on Events it creates itself with recognisable titles and always deletes again; it also checks that `read-only` mode serves only the read Tools. It never runs in CI.
+Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`testdata/`); CI runs them on Linux and Windows. Anything that touches a real Proton account uses only the development profile `calendar-dev`, never a personal account, and is opt-in (`test/live`). The writes have a live acceptance there that drives the Server over MCP as a client would, in `read-write` mode, on Events it creates itself with recognisable titles and always deletes again; it also checks that `read-only` mode serves only the read Tools. It never runs in CI. The Hermes package has its own tests (`test/hermesplugin`): its files against the Server's Tools, and install, enable and removal against a throwaway Hermes home when a `hermes` executable is present; they skip without one. Neither exercises a live Hermes conversation.
 
 ## Deferred
 
 - Respond (answering an invitation) is not delivered. When it is, it will be a write Tool in `read-write` mode like `event_create`, `event_update` and `event_delete`.
 - Moving an Event to another Calendar is deferred.
 - A reminder at a clock time on an all-day Event is deferred. An offset before 00:00 of the first day works (`P1D`, `PT15H`) and reads back as written.
-- The Hermes Agent package, releases and Windows live use are not delivered yet.
+- Releases, publication and Windows live use are not delivered yet. The Hermes package is delivered as files, a guide and tests only: this repository does not switch any host to it and does not retire or replace another calendar integration.

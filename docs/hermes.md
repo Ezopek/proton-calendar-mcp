@@ -1,0 +1,102 @@
+# Using the Server from Hermes Agent
+
+The `hermes/` directory of this repository is a small [Agent Plugins v1](https://agent-plugins.org) package for [Hermes Agent](https://hermes-agent.nousresearch.com). It holds three things and nothing else:
+
+- `plugin.json`, the package manifest;
+- `mcp.json`, which tells Hermes to start `proton-calendar-manager serve` as an MCP server over stdio;
+- `skills/proton-calendar/SKILL.md`, a skill that tells the model what the Tools do.
+
+The package contains no Calendar, Event, reference or permission logic, no Python and no binary. Hermes starts the same Go Server that Claude Code uses, so there is one implementation, one set of Tools and one `mode` setting. Using the Server from Claude Code is unchanged ([README](../README.md#5-add-the-server-to-claude-code)).
+
+## What was checked
+
+| | |
+|---|---|
+| Hermes Agent documentation | the "Portable Agent Plugins v1 packages" section of the developer guide to plugins and the MCP page of the user guide ([plugins](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/)) |
+| Hermes Agent release | v0.23.2 (2026.9.24), read from the installed source and run on Linux with `hermes plugins install`, `enable`, `disable`, `remove`, `list`, `show`, `doctor`, `validate` and `hermes mcp test` |
+
+What those say, and what the test in `test/hermesplugin` relies on:
+
+- `hermes plugins install` takes a Git source with an optional `#subdirectory`, and a portable package is installed **disabled** until `hermes plugins enable <name>`.
+- `mcp.json` may hold stdio servers. `command` is one executable token, never run through a shell, and is either a bare name found on `PATH` or a path starting with `./` inside the package. An absolute path is refused, so the package uses the bare name and the Server must be on `PATH` for the Hermes process.
+- A server in `config.yaml` under `mcp_servers` with the same name as a package's server wins over the package's entry.
+- Hermes gives a stdio server a filtered environment: `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL` and `TMPDIR`, plus what the entry sets. The Server therefore finds its configuration at the default location under `HOME`. `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are not passed on, so use the manual entry below if you rely on them.
+
+**Versions.** The package needs a Hermes that installs Agent Plugins v1 packages (`hermes plugins install` from a Git source, and `plugin.json` / `mcp.json` / `skills/`). That was verified on the release above only. On a Hermes without it, or if the package format changes, the manual entry in [Without the package](#without-the-package) does the same job and needs only the `mcp_servers` block that every Hermes with an MCP client has.
+
+## Prerequisites
+
+1. The Server and its Backend are installed, configured and signed in as the README says (steps 1 to 4 of [Install on Linux](../README.md#install-on-linux)). `proton-calendar-manager doctor --gate-only` exits 0.
+2. `proton-calendar-manager` is on the `PATH` of the **Hermes process**. A service manager often starts Hermes with a shorter `PATH` than your shell. A symbolic link is enough; the Server finds the Backend next to the real file, or at `backend_path`:
+
+   ```sh
+   ln -s "$PCM_DIR/proton-calendar-manager" "$HOME/.local/bin/proton-calendar-manager"
+   ```
+
+3. The configuration file is in the default place (`~/.config/proton-calendar-manager/config.toml`), because Hermes starts the Server as `proton-calendar-manager serve` with no `--config`. The file is per host and is not part of the package. Another place needs the manual entry.
+
+## Choose read-only or read-write
+
+`mode` in the configuration file decides, exactly as for Claude Code ([configuration](configuration.md)):
+
+- `mode = "read-only"` (the default): the model gets five Tools, `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. Nothing can change the Calendar.
+- `mode = "read-write"`: also `event_create`, `event_update` and `event_delete`. A write that passes its checks is carried out at once.
+
+A running Hermes keeps its Server until it stops, so after changing `mode` restart Hermes: a new Hermes process starts a new Server, which reads the file again. Claude Code and Hermes that use the same file get the same mode. For different modes or different Proton accounts, use the manual entry with a file of its own.
+
+## Install, enable, verify
+
+```sh
+hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-manager.git#hermes --no-enable
+hermes plugins enable proton-calendar-manager
+```
+
+`owner/repo#hermes` works as well when the repository is reachable over HTTPS. Start a new Hermes session or restart the gateway afterwards.
+
+Verify:
+
+1. `hermes plugins list` shows `proton-calendar-manager` as enabled, and `hermes plugins doctor proton-calendar-manager` passes.
+2. In a new session the model has the Tools `mcp__proton_calendar__health`, `..._calendars_list`, `..._calendar_get`, `..._events_list` and `..._event_get`, plus the three write Tools if (and only if) `mode` is `read-write`. The skill is listed as `proton-calendar-manager:proton-calendar`.
+3. Ask for `health`: it reports the `mode` you chose, `backend.gate` `ok` and `session.usable` `true` (see the [acceptance checklists](../README.md#read-only-acceptance-checklist)).
+
+## Limit the Tools on the Hermes side
+
+Which Tools the model may see is also a Hermes setting. It is host configuration and belongs to whoever configures the host; the product has no part in it and does not check it. Hermes filters per server in `config.yaml` with `tools.include` and `tools.exclude` (names as the Server lists them). Because a `config.yaml` server of the same name replaces the package's entry, a filter needs the entry spelled out:
+
+```yaml
+mcp_servers:
+  proton-calendar:
+    command: proton-calendar-manager
+    args: [serve]
+    tools:
+      exclude: [event_delete]
+```
+
+## Without the package
+
+This is the supported fallback when the package cannot be installed. Do not install the package at the same time: the `config.yaml` entry wins, but one source is clearer.
+
+```yaml
+mcp_servers:
+  proton-calendar:
+    command: proton-calendar-manager
+    args: [serve]
+    # args: [serve, --config, /absolute/path/to/hermes.toml]   # a file of its own
+```
+
+Restart Hermes. `hermes mcp test proton-calendar` starts the Server and lists its Tools (five or eight). The skill is not installed this way: copy `hermes/skills/proton-calendar` into the Hermes skills directory if you want it.
+
+## Disable, remove, roll back
+
+```sh
+hermes plugins disable proton-calendar-manager     # keep it installed, stop using it
+hermes plugins remove proton-calendar-manager      # take it away
+```
+
+Restart Hermes. After `remove`, `config.yaml`, other MCP servers, sessions and credentials of Hermes are as they were before the install, except for the empty `plugins` lists and version marker that Hermes writes on its own; the test below checks this. Hermes keeps a data directory for the package (`plugin-data/agent-plugin-proton-calendar-manager-…`) that holds nothing of the Server's and can be deleted. For the manual entry, delete the `proton-calendar` block and restart.
+
+Nothing here touches the Server's installation, its configuration, its Backend or its signed-in session. To go back to a read-only setup, set `mode = "read-only"` and restart Hermes. `logout` and deleting `$PCM_DIR` are described in the README.
+
+## Test
+
+`go test ./test/hermesplugin` checks the package files against the Server (no `hermes` needed) and, when a `hermes` executable is on `PATH` and `git` is available, runs install, enable, disable and remove, and the manual entry, against a **throwaway Hermes home** it creates in a temporary directory. The home is seeded with other MCP servers, a settings file, a session file and a credentials file, and the test fails if any of them differs after install or after removal. It sets `HOME` and `HERMES_HOME` to that directory, so it never reads or writes an existing Hermes profile, gateway, session or credential. It needs no Proton account: the Server is started without a Backend and only lists its Tools, and the package is installed from a local Git repository the test creates. The one network use is Hermes' own: the first Hermes command in a new Hermes home builds a Python runtime there (about 470 MB, removed with the temporary directory) and fetches its dependencies. Without `hermes` on `PATH` the Hermes tests skip, and the others (the package files against the Server's Tools, and the command of `mcp.json` run as Hermes runs it) need neither.

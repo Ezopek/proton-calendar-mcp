@@ -56,6 +56,10 @@ While `default_calendar` is set, `events_list` cannot list every Calendar: pass 
 
 An ambient variable overrides nothing by default. The file opts in per key: `allow_env_overrides = ["tool_deadline_s", "mode"]` lets `PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S` and `PROTON_CALENDAR_MANAGER_MODE` override those two keys. The variable name is `PROTON_CALENDAR_MANAGER_` plus the key in upper case, dots as underscores. Any key above may be listed except `allow_env_overrides` itself. A listed variable is held to exactly the same rules as the file (ranges, the mode values, the zone check); a bad value is refused naming the variable, never its value. Other `PROTON_CALENDAR_MANAGER_*` variables are ignored, and their names (never values) are reported in the effective configuration.
 
+## Hermes Agent
+
+The Hermes package (`hermes/`, see [hermes.md](hermes.md)) starts the same `proton-calendar-manager serve` with no `--config`, so the file is read from the default place above, per host. Hermes gives a stdio server a filtered environment (`PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL`, `TMPDIR`), so `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are not passed on; for a file or state directory elsewhere, give the Hermes entry `--config <path>` (and `state_dir` in that file). `mode` means the same as for any client: Hermes sees the three write Tools only in `read-write`. Hermes' own per-Tool filters (`tools.include` and `tools.exclude` in its `mcp_servers` entry) are host configuration, not part of this file or of the Server.
+
 ## What this package does not do
 
 `internal/config` only computes `state_dir`. Creating it and the location checks (mode 0700 / group-and-world-access check on Linux, the rule that a Windows `state_dir` stays inside the user profile, the WSL `drvfs`/`9p` refusal) are done by `serve` before the Backend starts.
