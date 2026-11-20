@@ -579,6 +579,43 @@ func TestACompositeIDWithAnOccurrenceKeepsItsTime(t *testing.T) {
 	}
 }
 
+// The Backend names the time of an Occurrence it does not find in its error. That time is structure, as it is
+// in an argv, and must not be learned as a name: a name is masked wherever it occurs, also as the time of a
+// reference, and the run that holds the reference is then refused as unscrubbed when it is recorded again.
+func TestTheTimeOfAnOccurrenceInAnErrorIsNotLearnedAsAName(t *testing.T) {
+	r := NewRecorder()
+	const when = "2027-10-20T07:00:00Z"
+	target := synthID1 + "/" + synthID2 + "@" + when
+	deleted := `{"action":"deleted","count":1,"dry_run":false,"ids":["` + target + `"],"kind":"event","name":"` + synthName + `"}`
+	runs := []struct {
+		argv   []string
+		stdout string
+		stderr string
+		exit   int
+	}{
+		{[]string{"calendar", "settings", "calendars", "list", "--limit=0"}, `[{"id":"` + synthID1 + `","name":"` + synthName + `"}]`, "", 0},
+		{[]string{"calendar", "events", "delete", target}, deleted, "", 0},
+		{[]string{"calendar", "events", "get", target}, "", "Error: No occurrence matching \"" + when + "\".\n", 3},
+	}
+	for round := 0; round < 2; round++ { // the second round records every run again, as a flush does
+		for _, c := range runs {
+			if err := r.Record(c.argv, []byte(c.stdout), []byte(c.stderr), c.exit); err != nil {
+				t.Fatalf("round %d: %v", round, err)
+			}
+		}
+	}
+	set, err := Load(writeSet(t, r))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, argv := range set.Entries() {
+		res, _ := set.Lookup(argv)
+		if argv[2] == "get" && !strings.Contains(string(res.Stderr), `"`+when+`"`) {
+			t.Errorf("the time was masked: %q", res.Stderr)
+		}
+	}
+}
+
 // The Backend gives the Series it splits off a UID made of the old one, `_R` and the time of the
 // Occurrence it was split at. The scrubbed UIDs must keep that relation, or a Server that finds the
 // new Series by it finds nothing on the recorded set.

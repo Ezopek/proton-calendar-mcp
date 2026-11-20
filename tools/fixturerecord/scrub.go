@@ -243,7 +243,9 @@ func detectIn(s string, m mode) []span {
 	}
 	if m == modeText {
 		for _, l := range quotedRe.FindAllStringSubmatchIndex(s, -1) {
-			if l[3] > l[2] {
+			// the time of an Occurrence (`No occurrence matching "2027-10-20T07:00:00Z"`) is structure, as it is in
+			// an argv: learned as a name, it would be masked wherever it is a part of a reference
+			if l[3] > l[2] && !occurrenceRe.MatchString(s[l[2]:l[3]]) {
 				all = append(all, span{l[2], l[3], KindName, 3})
 			}
 		}
