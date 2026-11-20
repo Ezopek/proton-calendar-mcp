@@ -99,7 +99,7 @@ var EventUpdate = Descriptor{
 		"(such as 90m, 1h30m, 2h or 1d, between a minute and 31 days) is given (give one of them). An end or a duration without a start changes the length and keeps the start the Event has. An all-day Event takes dates only: start, and optionally end, the last day it covers. " +
 		"zone (an IANA name) needs start and gives the Event that zone; without it a timed Event keeps the zone it has (an event_get result's event_zone), and the wall-clock time is read in it. " +
 		"Times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time); an offset does not help for the repeated hour, because the Backend stores a zoned time without it. " +
-		"all_day true turns the Event into an all-day one (start, if given, is a date); all_day false turns it into a timed one, and then needs start with a time and one of end or duration. Turning an Event into the other kind, " +
+		"all_day true turns the Event into an all-day one (start, if given, is a date; without it the Event keeps the date it starts on in its own zone, so end alone, a date, is enough); all_day false turns it into a timed one, and then needs start with a time and one of end or duration. Turning an Event into the other kind, " +
 		"like a new rrule, changes the whole Series, so it needs scope series or an Event that does not repeat. " +
 		"Attendees, Meet links, a colour and moving an Event to another Calendar are not offered. " +
 		"The result is ref, the reference of the changed Event, which event_get takes unchanged (with calendar set to the calendar_id returned), and calendar_id. " +
