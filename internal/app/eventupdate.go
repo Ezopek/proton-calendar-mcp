@@ -21,8 +21,7 @@ const (
 
 // EventUpdateBudget is the most Backend invocations of one call: the listing of the
 // Calendars, the read of the Event, for an Occurrence the listing of its day (that it
-// has not been cancelled), for a new end or length of a Series named by an Occurrence the
-// read of the Series, the one change and, when the change is to an Occurrence and
+// has not been cancelled), the one change and, when the change is to an Occurrence and
 // every later one, the listing of the day the later ones now start on, to find the
 // Series the Backend made of them. Nothing is ever repeated.
 const EventUpdateBudget = 5
@@ -78,18 +77,19 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if e := checkScope(ref, in.Scope); e != nil {
 		return EventUpdateResult{}, e
 	}
-	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start != "" {
-		// The Backend takes the start of a Series as the start of its first Occurrence: given a
-		// later Occurrence's date it would move the whole Series there, and lose the earlier
-		// ones without a word (recorded by hand on v5.5.0). A reference of one Occurrence cannot
-		// name the first, so it is refused rather than guessed.
-		return EventUpdateResult{}, refuse("start", domain.ReasonInvalidInput, "a new start for the whole Series is the start of its first Occurrence, which the reference of another Occurrence cannot give; use scope occurrence or following to move Occurrences")
-	}
-	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start == "" && in.End != "" {
-		// An end is a day and a time, read against the Occurrence the reference names, while the
-		// length of the Series is hung off the Series' own start, days earlier: the two would make
-		// a length of weeks. Ask for the length instead.
-		return EventUpdateResult{}, refuse("end", domain.ReasonInvalidInput, "the length of the whole Series is given as duration, not as an end, when the reference is that of an Occurrence: an end is a time on the Occurrence's day, and the Series starts on another")
+	if in.Scope == ScopeSeries && ref.IsOccurrence() {
+		// The reference of one Occurrence does not carry the start of the Series, and the Backend takes
+		// a start given for a Series as the start of its first Occurrence: given a later Occurrence's
+		// date it moves the whole Series there and loses the earlier ones without a word (recorded by
+		// hand on v5.5.0). So a whole Series named by an Occurrence takes no change of time at all.
+		for _, f := range []struct {
+			field string
+			named bool
+		}{{"start", in.Start != ""}, {"end", in.End != ""}, {"duration", in.Duration != ""}, {"zone", in.Zone != ""}, {"all_day", in.AllDay != nil}} {
+			if f.named {
+				return EventUpdateResult{}, refuse(f.field, domain.ReasonInvalidInput, "a change of time cannot be made to the whole Series from the reference of one Occurrence, which does not give the start of the Series; use scope occurrence or following for Occurrences, or the reference of the Series")
+			}
+		}
 	}
 	if _, _, e := selectCalendar(in.Calendar, c.DefaultCalendar); e != nil {
 		return EventUpdateResult{}, e
@@ -137,17 +137,7 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if in.Scope != ScopeSeries && in.Scope != "" {
 		up.Key, up.Following = ref.Key, in.Scope == ScopeFollowing
 	}
-	timesOf := before
-	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start == "" && (in.End != "" || in.Duration != "") {
-		// A new end or length of the whole Series is hung off the start of the Series, not off the
-		// Occurrence's: read the Series by its ID alone.
-		master, e := readEvent(ctx, sess, cal.ID, domain.EventRef{ID: ref.ID}, rzone.String())
-		if e != nil {
-			return EventUpdateResult{}, e
-		}
-		timesOf = master
-	}
-	tz, e := c.updateTimes(in, timesOf, &up)
+	tz, e := c.updateTimes(in, before, &up)
 	if e != nil {
 		return EventUpdateResult{}, e
 	}

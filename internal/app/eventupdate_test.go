@@ -163,17 +163,33 @@ func TestUpdateScopeFollowsTheReferenceAndWhetherTheEventRepeats(t *testing.T) {
 	}
 }
 
-func TestUpdateRefusesToMoveASeriesFromTheReferenceOfOneOccurrence(t *testing.T) {
+// The reference of one Occurrence does not carry the start of the Series, and the Backend takes a start given for a
+// Series as that of its first Occurrence (it moves the whole Series there). A whole Series named by an Occurrence
+// therefore takes no change of time.
+func TestUpdateOfAWholeSeriesFromTheReferenceOfOneOccurrenceTakesNoChangeOfTime(t *testing.T) {
 	occ := occurrence(t, "ser", "UID1@x", "2026-11-12T09:00", 2)
 	e, p := updater(occ)
 	e.DefaultCalendar = "Home"
-	// the Backend would take this as the start of the Series and move all of it to the 12th
-	_, err := e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Start: "2026-11-12T10:00"})
-	wantValidation(t, "series start", err, "start", domain.ReasonInvalidInput)
+	for field, c := range map[string]struct {
+		in    EventUpdateInput
+		field string // the first of the fields named that is a time
+	}{
+		"start":    {EventUpdateInput{Start: "2026-11-12T10:00"}, "start"},
+		"end":      {EventUpdateInput{End: "2026-11-12T10:30"}, "end"},
+		"duration": {EventUpdateInput{Duration: "30m"}, "duration"},
+		"zone":     {EventUpdateInput{Zone: "Asia/Tokyo"}, "zone"},
+		"all_day":  {EventUpdateInput{AllDay: boolp(true)}, "all_day"},
+	} {
+		in := c.in
+		in.Ref, in.Scope = occ.Ref, ScopeSeries
+		_, err := e.Update(context.Background(), in)
+		wantValidation(t, field, err, c.field, domain.ReasonInvalidInput)
+	}
 	if len(p.begins) != 0 || len(p.updates) != 0 {
 		t.Errorf("the Backend was reached: %+v %+v", p.begins, p.updates)
 	}
-	// a time of the Occurrences themselves is another matter, and so is a Series named by its own reference
+	// what is not a time is another matter, and so is the time of the Occurrences themselves
+	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Title: strp("T"), RRule: strp("FREQ=DAILY")})
 	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeOccurrence, Start: "2026-11-12T10:00"})
 }
 
@@ -293,21 +309,6 @@ func TestUpdateOfAnEndOrADurationAloneKeepsTheStartTheEventHas(t *testing.T) {
 	if u = p.updates[3]; u.Key == "" || u.Start != "2026-11-12T09:00:00+01:00" || u.End != "2026-11-12T09:30:00+01:00" {
 		t.Errorf("occurrence: %+v", u)
 	}
-	// the whole Series from the reference of one Occurrence: hung off the start of the Series, which is read by its ID,
-	// and not off the Occurrence's (the Backend would move the Series to that date)
-	master := rowAt("ser", at("2026-11-05T09:00"))
-	master.RRule, master.UID = strp("FREQ=WEEKLY"), strp("UID1@x")
-	p.rows = append(p.rows, master)
-	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Duration: "30m"})
-	if u = p.updates[4]; u.Key != "" || u.Following || u.ID != "ser" || u.Start != "2026-11-05T09:00:00+01:00" || u.End != "2026-11-05T09:30:00+01:00" {
-		t.Errorf("series: %+v", u)
-	}
-	if last := p.gets[len(p.gets)-1]; last.ID != "ser" || last.Key != "" {
-		t.Errorf("the Series was not read by its ID: %+v", last)
-	}
-	// an end names a day: it cannot be read against the start of the Series when the reference is an Occurrence's
-	_, err = e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, End: "2026-11-12T09:30"})
-	wantValidation(t, "series end from an occurrence", err, "end", domain.ReasonInvalidInput)
 	n := len(p.updates)
 	// an all-day Event made timed still needs a start with a time
 	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(false), Duration: "1h"})
