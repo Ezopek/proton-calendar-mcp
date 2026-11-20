@@ -293,9 +293,18 @@ func TestUpdateOfAnEndOrADurationAloneKeepsTheStartTheEventHas(t *testing.T) {
 	if u = p.updates[3]; u.Key == "" || u.Start != "2026-11-12T09:00:00+01:00" || u.End != "2026-11-12T09:30:00+01:00" {
 		t.Errorf("occurrence: %+v", u)
 	}
-	// but not the whole Series from the reference of one Occurrence: the Backend would move the Series to that date
-	_, err = e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Duration: "30m"})
-	wantValidation(t, "series length from an occurrence", err, "end", domain.ReasonInvalidInput)
+	// the whole Series from the reference of one Occurrence: hung off the start of the Series, which is read by its ID,
+	// and not off the Occurrence's (the Backend would move the Series to that date)
+	master := rowAt("ser", at("2026-11-05T09:00"))
+	master.RRule, master.UID = strp("FREQ=WEEKLY"), strp("UID1@x")
+	p.rows = append(p.rows, master)
+	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Duration: "30m"})
+	if u = p.updates[4]; u.Key != "" || u.Following || u.ID != "ser" || u.Start != "2026-11-05T09:00:00+01:00" || u.End != "2026-11-05T09:30:00+01:00" {
+		t.Errorf("series: %+v", u)
+	}
+	if last := p.gets[len(p.gets)-1]; last.ID != "ser" || last.Key != "" {
+		t.Errorf("the Series was not read by its ID: %+v", last)
+	}
 	n := len(p.updates)
 	// an all-day Event made timed still needs a start with a time
 	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(false), Duration: "1h"})

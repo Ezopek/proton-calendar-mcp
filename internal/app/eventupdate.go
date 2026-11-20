@@ -21,7 +21,8 @@ const (
 
 // EventUpdateBudget is the most Backend invocations of one call: the listing of the
 // Calendars, the read of the Event, for an Occurrence the listing of its day (that it
-// has not been cancelled), the one change and, when the change is to an Occurrence and
+// has not been cancelled), for a new end or length of a Series named by an Occurrence the
+// read of the Series, the one change and, when the change is to an Occurrence and
 // every later one, the listing of the day the later ones now start on, to find the
 // Series the Backend made of them. Nothing is ever repeated.
 const EventUpdateBudget = 5
@@ -130,7 +131,17 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if in.Scope != ScopeSeries && in.Scope != "" {
 		up.Key, up.Following = ref.Key, in.Scope == ScopeFollowing
 	}
-	tz, e := c.updateTimes(in, before, &up, in.Scope == ScopeSeries && ref.IsOccurrence())
+	timesOf := before
+	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start == "" && (in.End != "" || in.Duration != "") {
+		// A new end or length of the whole Series is hung off the start of the Series, not off the
+		// Occurrence's: read the Series by its ID alone.
+		master, e := readEvent(ctx, sess, cal.ID, domain.EventRef{ID: ref.ID}, rzone.String())
+		if e != nil {
+			return EventUpdateResult{}, e
+		}
+		timesOf = master
+	}
+	tz, e := c.updateTimes(in, timesOf, &up)
 	if e != nil {
 		return EventUpdateResult{}, e
 	}
@@ -234,9 +245,7 @@ func names(u backend.EventUpdate) bool {
 // is read as its new kind. A time the zone shows twice or not at all, and one with
 // seconds, is refused as in event_create. The Backend hangs a new end or length off a start, so
 // a call that names an end or a duration and no start is given the start the Event has.
-// fromOccurrence is true for a change to the whole Series named by one Occurrence, which has no
-// start of the Series to give.
-func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *backend.EventUpdate, fromOccurrence bool) (*time.Location, *domain.Error) {
+func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *backend.EventUpdate) (*time.Location, *domain.Error) {
 	timed := !before.AllDay
 	if in.AllDay != nil {
 		timed = !*in.AllDay
@@ -262,9 +271,6 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 		}
 		if in.End == "" && in.Duration == "" {
 			return tz, nil
-		}
-		if fromOccurrence {
-			return nil, refuse("end", domain.ReasonInvalidInput, "the length of the whole Series cannot be changed from the reference of one Occurrence, because the Backend would take that Occurrence's start as the start of the Series; use scope occurrence or following")
 		}
 		start = before.Start
 	}
