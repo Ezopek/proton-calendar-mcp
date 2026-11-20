@@ -269,6 +269,21 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 			return tz, nil
 		}
 		start = before.Start
+		if !timed && !before.AllDay {
+			// a timed Event that becomes all-day: the Backend takes a date, so the Event's start is
+			// read as the date it shows on its own clock
+			evZone := tz
+			if before.EventZone != nil {
+				if z, ze := domain.LoadZone("zone", *before.EventZone); ze == nil {
+					evZone = z
+				}
+			}
+			t, err := time.Parse(time.RFC3339, before.Start)
+			if err != nil {
+				return nil, refuse("start", domain.ReasonRequired, "the Event's start cannot be read as a date; give start as a date")
+			}
+			start = t.In(evZone).Format(dateLayout)
+		}
 	}
 	if !timed {
 		up.Start, up.End, e = allDayTimes(EventCreateInput{Start: start, End: in.End, Duration: in.Duration})

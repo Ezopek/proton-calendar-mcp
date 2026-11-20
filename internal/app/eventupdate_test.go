@@ -461,3 +461,28 @@ func TestUpdateRefusesACalendarThatTakesNoChanges(t *testing.T) {
 		t.Errorf("updated: %+v", p.updates)
 	}
 }
+
+// A timed Event made all-day by a call that names an end and no start: the Backend is given
+// dates only, the start being the date the Event's own clock shows.
+func TestUpdateToAllDayWithOnlyAnEndSendsDatesOnly(t *testing.T) {
+	// 03:00 in Warsaw is 21:00 the day before in New York, where the Event is kept
+	e, p := updater(oneOff("one", "2026-11-13T03:00", "America/New_York"), oneOff("two", "2026-11-12T10:00", "Europe/Warsaw"))
+	e.DefaultCalendar = "Home"
+
+	update(t, e, EventUpdateInput{Ref: R("one"), AllDay: boolp(true), End: "2026-11-15"})
+	u := p.updates[0]
+	if u.AllDay == nil || !*u.AllDay || u.Start != "2026-11-12" || u.End != "2026-11-15" {
+		t.Errorf("end only: %+v", u)
+	}
+	update(t, e, EventUpdateInput{Ref: R("two"), AllDay: boolp(true), End: "2026-11-12"})
+	if u = p.updates[1]; u.Start != "2026-11-12" || u.End != "2026-11-12" {
+		t.Errorf("end on the first day: %+v", u)
+	}
+	_, err := e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(true), End: "2026-11-10"})
+	wantValidation(t, "an end before the start it has", err, "end", domain.ReasonInvalidInput)
+	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(true), End: "2026-11-15T10:00"})
+	wantValidation(t, "a time as the last day", err, "end", domain.ReasonInvalidInput)
+	if len(p.updates) != 2 {
+		t.Errorf("updates: %+v", p.updates)
+	}
+}
