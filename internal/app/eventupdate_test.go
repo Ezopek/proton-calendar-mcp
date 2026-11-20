@@ -163,6 +163,20 @@ func TestUpdateScopeFollowsTheReferenceAndWhetherTheEventRepeats(t *testing.T) {
 	}
 }
 
+func TestUpdateRefusesToMoveASeriesFromTheReferenceOfOneOccurrence(t *testing.T) {
+	occ := occurrence(t, "ser", "UID1@x", "2026-11-12T09:00", 2)
+	e, p := updater(occ)
+	e.DefaultCalendar = "Home"
+	// the Backend would take this as the start of the Series and move all of it to the 12th
+	_, err := e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Start: "2026-11-12T10:00"})
+	wantValidation(t, "series start", err, "start", domain.ReasonInvalidInput)
+	if len(p.begins) != 0 || len(p.updates) != 0 {
+		t.Errorf("the Backend was reached: %+v %+v", p.begins, p.updates)
+	}
+	// a time of the Occurrences themselves is another matter, and so is a Series named by its own reference
+	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeOccurrence, Start: "2026-11-12T10:00"})
+}
+
 func TestUpdateOfAnOccurrenceCancelledSinceTheReferenceWasIssuedIsNotFound(t *testing.T) {
 	occ := occurrence(t, "ser", "UID1@x", "2026-11-12T09:00", 2)
 	e, p := updater(occ)
@@ -239,6 +253,8 @@ func TestUpdateTimesFollowTheRulesOfCreation(t *testing.T) {
 	bad("skipped hour", EventUpdateInput{Start: "2027-03-28T02:30"}, "start", domain.ReasonNonexistentLocalTime)
 	bad("repeated hour", EventUpdateInput{Start: "2026-10-25T02:30"}, "start", domain.ReasonAmbiguousLocalTime)
 	bad("repeated hour with an offset", EventUpdateInput{Start: "2026-10-25T02:30:00+01:00"}, "start", domain.ReasonAmbiguousLocalTime)
+	// a move keeps the length: 02:00 plus its hour ends in the repeated hour on the night of the change
+	bad("a move whose end is in the repeated hour", EventUpdateInput{Start: "2026-10-25T01:30"}, "start", domain.ReasonAmbiguousLocalTime)
 	bad("blank title", EventUpdateInput{Title: strp("  ")}, "title", domain.ReasonRequired)
 	bad("bad rule", EventUpdateInput{RRule: strp("FREQ=BOGUS")}, "rrule", domain.ReasonInvalidInput)
 	if len(p.updates) != 0 {
