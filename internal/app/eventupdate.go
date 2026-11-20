@@ -44,7 +44,7 @@ type EventUpdateInput struct {
 	RRule       *string `json:"rrule,omitempty"`
 	// Start is YYYY-MM-DDTHH:MM[:SS] in zone, or RFC 3339; for an all-day Event, a date.
 	Start string `json:"start,omitempty"`
-	// End and Duration give the new end; both need start.
+	// End and Duration give the new end; without start the Event keeps its start.
 	End      string `json:"end,omitempty"`
 	Duration string `json:"duration,omitempty"`
 	// AllDay turns the Event into an all-day one (true) or into a timed one (false).
@@ -101,13 +101,9 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	}
 	if in.Start == "" {
 		switch {
-		case in.End != "":
-			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "end needs start: the Backend hangs the end off the start")
-		case in.Duration != "":
-			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "duration needs start: the Backend hangs the length off the start")
 		case in.Zone != "":
 			return EventUpdateResult{}, refuse("start", domain.ReasonRequired, "zone applies to a new start; without start the Event keeps its zone")
-		case !names(up):
+		case !names(up) && in.End == "" && in.Duration == "":
 			return EventUpdateResult{}, refuse("", domain.ReasonRequired, "the call changes nothing: name at least one field to change")
 		}
 	}
@@ -134,7 +130,7 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if in.Scope != ScopeSeries && in.Scope != "" {
 		up.Key, up.Following = ref.Key, in.Scope == ScopeFollowing
 	}
-	tz, e := c.updateTimes(in, before, &up)
+	tz, e := c.updateTimes(in, before, &up, in.Scope == ScopeSeries && ref.IsOccurrence())
 	if e != nil {
 		return EventUpdateResult{}, e
 	}
@@ -236,8 +232,11 @@ func names(u backend.EventUpdate) bool {
 // gives the Event the zone of the call, so the Event's own zone is the one passed unless
 // the call names another. A timed Event that is made all-day, or the other way round,
 // is read as its new kind. A time the zone shows twice or not at all, and one with
-// seconds, is refused as in event_create.
-func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *backend.EventUpdate) (*time.Location, *domain.Error) {
+// seconds, is refused as in event_create. The Backend hangs a new end or length off a start, so
+// a call that names an end or a duration and no start is given the start the Event has.
+// fromOccurrence is true for a change to the whole Series named by one Occurrence, which has no
+// start of the Series to give.
+func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *backend.EventUpdate, fromOccurrence bool) (*time.Location, *domain.Error) {
 	timed := !before.AllDay
 	if in.AllDay != nil {
 		timed = !*in.AllDay
@@ -256,14 +255,21 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 	if e != nil {
 		return nil, e
 	}
-	if in.Start == "" {
+	start := in.Start
+	if start == "" {
 		if in.AllDay != nil && !*in.AllDay && before.AllDay {
 			return nil, refuse("start", domain.ReasonRequired, "an all-day Event that becomes a timed one needs start with a time: the Backend does not guess one")
 		}
-		return tz, nil
+		if in.End == "" && in.Duration == "" {
+			return tz, nil
+		}
+		if fromOccurrence {
+			return nil, refuse("end", domain.ReasonInvalidInput, "the length of the whole Series cannot be changed from the reference of one Occurrence, because the Backend would take that Occurrence's start as the start of the Series; use scope occurrence or following")
+		}
+		start = before.Start
 	}
 	if !timed {
-		up.Start, up.End, e = allDayTimes(EventCreateInput{Start: in.Start, End: in.End, Duration: in.Duration})
+		up.Start, up.End, e = allDayTimes(EventCreateInput{Start: start, End: in.End, Duration: in.Duration})
 		if in.End == "" {
 			up.End = ""
 		}
@@ -275,7 +281,7 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 	}
 	if in.End == "" && in.Duration == "" {
 		// a move: the Backend keeps the length
-		s, e := wholeMinute("start", tz, in.Start)
+		s, e := wholeMinute("start", tz, start)
 		if e != nil {
 			return nil, e
 		}
@@ -295,7 +301,7 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 		up.Start = s.Format(time.RFC3339)
 		return tz, nil
 	}
-	up.Start, up.End, e = timedTimes(EventCreateInput{Start: in.Start, End: in.End, Duration: in.Duration}, tz)
+	up.Start, up.End, e = timedTimes(EventCreateInput{Start: start, End: in.End, Duration: in.Duration}, tz)
 	return tz, e
 }
 

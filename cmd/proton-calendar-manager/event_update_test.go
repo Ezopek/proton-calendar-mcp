@@ -346,7 +346,7 @@ func TestEventUpdateRefusesWhatItCanRefuseWithoutTheBackend(t *testing.T) {
 		"occurrence of a plain ref":   {"ref": ref("AAAAAAAAAAAAAAAAAAAA"), "calendar": recCal, "title": "x", "scope": "occurrence"},
 		"following of a plain ref":    {"ref": ref("AAAAAAAAAAAAAAAAAAAA"), "calendar": recCal, "title": "x", "scope": "following"},
 		"a rule for one Occurrence":   {"ref": ref("AAAAAAAAAAAAAAAAAAAA", "20270623T070000Z"), "calendar": recCal, "scope": "occurrence", "rrule": "FREQ=DAILY"},
-		"an end without a start":      {"ref": ref("AAAAAAAAAAAAAAAAAAAA"), "calendar": recCal, "end": "2027-06-23T12:00"},
+		"a zone without a start":      {"ref": ref("AAAAAAAAAAAAAAAAAAAA"), "calendar": recCal, "title": "x", "zone": "Asia/Tokyo"},
 		"no Calendar and no default":  {"ref": ref("AAAAAAAAAAAAAAAAAAAA"), "title": "x"},
 	} {
 		isErr, env := callTool(t, cs, "event_update", args)
