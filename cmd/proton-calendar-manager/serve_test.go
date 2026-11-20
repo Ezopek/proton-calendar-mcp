@@ -124,6 +124,7 @@ type fixtureOpts struct {
 	lockedDiffers bool   // the lock names another checksum than the fake's
 	override      string // allow_unlocked_backend_until, "" for none
 	extraConfig   string
+	defaultZone   string // default_zone, "" for Europe/Warsaw
 }
 
 func newFixture(t *testing.T, o fixtureOpts) *fixture {
@@ -168,8 +169,12 @@ func newFixture(t *testing.T, o fixtureOpts) *fixture {
 	f.lock = filepath.Join(f.dir, "lock.json")
 	must(t, os.WriteFile(f.lock, lb, 0o644))
 
-	cfg := fmt.Sprintf("profile = \"main\"\ndefault_zone = \"Europe/Warsaw\"\nstate_dir = %q\nbackend_path = %q\n",
-		f.state, f.backend)
+	zone := o.defaultZone
+	if zone == "" {
+		zone = "Europe/Warsaw"
+	}
+	cfg := fmt.Sprintf("profile = \"main\"\ndefault_zone = %q\nstate_dir = %q\nbackend_path = %q\n",
+		zone, f.state, f.backend)
 	if o.override != "" {
 		cfg += "allow_unlocked_backend_until = " + o.override + "\n"
 	}
