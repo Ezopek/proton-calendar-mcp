@@ -1,0 +1,23 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "12INqNdsHsh8R7sb0hAKRXyUTlL23YzF7XjcccUHFrIpHcrWCp3am2kyvw5g58zwLUimkPp__NRGoc28WHoEBP==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "vpi-ouob-a-mpeiu",
+      "start": "2027-11-17T09:00:00+01:00",
+      "end": "2027-11-17T10:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "7EU0MMZ1G60NH3H04C8Z8S2TUJ@grzbkj-sac",
+      "rrule": "FREQ=WEEKLY;COUNT=3",
+      "occurrence": "2027-11-17T09:00",
+      "occurrence_number": 1,
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}

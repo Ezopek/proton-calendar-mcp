@@ -1,0 +1,26 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "-cKGAMsFdIHjgF4KH1ikEAzw2sEDIWP5Eq_CuHADhZcL6nI0pZdwSpi6D_aBQAMQenIT_inQ_1tPFucU5WRgXE==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "xhh-rbqj-t-dgi",
+      "description": "zaz ycvqsk tledxgcooux",
+      "start": "2027-10-13T07:00:00Z",
+      "end": "2027-10-13T08:00:00Z",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "J7UI4EH6UECLU0SYCMJ6EI69TS@mnugir-zzb",
+      "rrule": "FREQ=WEEKLY;COUNT=2",
+      "occurrence": "2027-10-13T07:00",
+      "occurrence_number": 2,
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}

@@ -1,0 +1,17 @@
+{
+  "id": "J9grjgHupmqe26qGASp5BF6cSgJ4RiYpTBj12XryaKfKSgUGMSzcjLVEljR0jw33gg10cUGi6hlmcxHDOnJquX==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "bgg-xlvu-v-hffrdt",
+  "start": "2027-12-01T00:00:00Z",
+  "end": "2027-12-02T00:00:00Z",
+  "all_day": true,
+  "uid": "JMMG8BQPOFD7C9YMAVJPAVZFU9@rrapmd-spy",
+  "rrule": "FREQ=WEEKLY;COUNT=3",
+  "occurrence_count": 2,
+  "reminders": [
+    "1d"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}
