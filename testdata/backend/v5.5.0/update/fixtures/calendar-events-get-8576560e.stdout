@@ -1,0 +1,19 @@
+{
+  "id": "e4pqGAXXhFGW11sGG4k6FGSqa3CX5mf6jKUKxuCRSEwNczxoO4l83mo-gPKl5G-V-AFsPFQVuzrvxi1gHOzOmo==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "xgs-ucqe-w-avd",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-07-07T07:00:00Z",
+  "end": "2027-07-07T08:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "BZJ4SHOTJGRT8GWZQPVWB9HU9J@pctobl-pgf",
+  "rrule": "FREQ=WEEKLY;COUNT=2",
+  "occurrence_count": 2,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

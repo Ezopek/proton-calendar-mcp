@@ -142,11 +142,12 @@ func TestTheWriteStageNeedsItsSettingAndStillRefusesWhatRunRefuses(t *testing.T)
 	}
 }
 
-func TestTheWriteStageRunsOnlyItsTwoWritesOnlyInTheTestCalendar(t *testing.T) {
+func TestTheWriteStageRunsOnlyItsWritesOnlyInTheTestCalendar(t *testing.T) {
 	s := writeSettings()
 	for name, st := range map[string]Step{
 		"create": step(runner.KindExecution, CalendarScoped, "calendar events create", "--calendar="+testID),
 		"delete": step(runner.KindExecution, CalendarScoped, "calendar events delete", testID+"/evt"),
+		"update": step(runner.KindExecution, CalendarScoped, "calendar events update", testID+"/evt"),
 	} {
 		if err := CheckStep(s, st); err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -157,20 +158,21 @@ func TestTheWriteStageRunsOnlyItsTwoWritesOnlyInTheTestCalendar(t *testing.T) {
 		}
 	}
 	for name, st := range map[string]Step{
-		"another calendar":        step(runner.KindExecution, CalendarScoped, "calendar events create", "--calendar=somewhere-else"),
-		"no calendar":             step(runner.KindExecution, CalendarScoped, "calendar events create"),
-		"a delete of another one": step(runner.KindExecution, CalendarScoped, "calendar events delete", "somewhere-else/evt"),
-		"an update":               step(runner.KindExecution, CalendarScoped, "calendar events update", testID+"/evt"),
-		"calendar create":         step(runner.KindExecution, AccountWide, "calendar settings calendars create", "--name=x"),
-		"a create as a read":      step(runner.KindRead, CalendarScoped, "calendar events create", "--calendar="+testID),
-		"a create as a dry run":   step(runner.KindPreviewDryRun, CalendarScoped, "calendar events create", "--calendar="+testID),
+		"another calendar":         step(runner.KindExecution, CalendarScoped, "calendar events create", "--calendar=somewhere-else"),
+		"no calendar":              step(runner.KindExecution, CalendarScoped, "calendar events create"),
+		"a delete of another one":  step(runner.KindExecution, CalendarScoped, "calendar events delete", "somewhere-else/evt"),
+		"an update of another one": step(runner.KindExecution, CalendarScoped, "calendar events update", "somewhere-else/evt"),
+		"an update as a read":      step(runner.KindRead, CalendarScoped, "calendar events update", testID+"/evt"),
+		"calendar create":          step(runner.KindExecution, AccountWide, "calendar settings calendars create", "--name=x"),
+		"a create as a read":       step(runner.KindRead, CalendarScoped, "calendar events create", "--calendar="+testID),
+		"a create as a dry run":    step(runner.KindPreviewDryRun, CalendarScoped, "calendar events create", "--calendar="+testID),
 	} {
 		if err := CheckStep(s, st); err == nil {
 			t.Errorf("%s: not refused", name)
 		}
 	}
 	for cmd := range WriteAllowed() {
-		if strings.HasPrefix(cmd, "account ") || strings.Contains(cmd, "calendars create") || cmd == "calendar events update" {
+		if strings.HasPrefix(cmd, "account ") || strings.Contains(cmd, "calendars create") {
 			t.Errorf("the write Host may run %q", cmd)
 		}
 	}

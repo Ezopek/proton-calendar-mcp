@@ -1,0 +1,43 @@
+{
+  "count": 2,
+  "events": [
+    {
+      "id": "hlrf-CEy4fPhbGTmUQiBdQGdg1HPsS80MHpzvhmL2okJBJXDXrcV4nPmAOa8t1simx14Bi7nbscs9hGbA60jTg==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "vhz-vxxy-s-rao-0",
+      "description": "ddc fdwiht wxquhchimqo",
+      "start": "2027-07-22T09:00:00Z",
+      "end": "2027-07-22T10:00:00Z",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "BZJ4SHOTJGRT8GWZQPVWB9HU9J_R20270721T090000@pctobl-pgf",
+      "rrule": "FREQ=WEEKLY;COUNT=2",
+      "occurrence": "2027-07-22T09:00",
+      "occurrence_number": 1,
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    },
+    {
+      "id": "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "Asfyij 20SG Bga Avdg",
+      "start": "2027-07-22T10:00:00Z",
+      "end": "2027-07-22T11:00:00Z",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "YQ300MiZBbf_Agu_neIPkLbQ5XO4@ewymhl.kk",
+      "rrule": "FREQ=WEEKLY",
+      "occurrence": "2027-07-22T10:00",
+      "occurrence_number": 36,
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 2
+}

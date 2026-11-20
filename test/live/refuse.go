@@ -113,11 +113,12 @@ var reads = map[string]bool{
 	"calendar settings get":            true,
 }
 
-// writes are the only commands the write stage runs: the creation of the Events it
-// records, and the deletion of those same Events afterwards. They are run only as
+// writes are the only commands the write stages run: the creation and the change of the Events they
+// record, and the deletion of those same Events afterwards. They are run only as
 // the execution kind, only on the test Calendar, and only when Settings.Writes is set.
 var writes = map[string]bool{
 	"calendar events create": true,
+	"calendar events update": true,
 	"calendar events delete": true,
 }
 

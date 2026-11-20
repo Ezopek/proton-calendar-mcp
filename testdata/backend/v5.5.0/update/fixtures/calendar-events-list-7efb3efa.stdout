@@ -1,0 +1,26 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "e4pqGAXXhFGW11sGG4k6FGSqa3CX5mf6jKUKxuCRSEwNczxoO4l83mo-gPKl5G-V-AFsPFQVuzrvxi1gHOzOmo==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "xgs-ucqe-w-avd",
+      "description": "ddc fdwiht wxquhchimqo",
+      "start": "2027-07-21T09:00:00+02:00",
+      "end": "2027-07-21T10:00:00+02:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "BZJ4SHOTJGRT8GWZQPVWB9HU9J@pctobl-pgf",
+      "rrule": "FREQ=WEEKLY;COUNT=4",
+      "occurrence": "2027-07-21T09:00",
+      "occurrence_number": 3,
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}
