@@ -4,7 +4,7 @@ An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) se
 
 ## Status
 
-The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers three write Tools: `event_create`, `event_update` and `event_delete`, which create, edit and reschedule, and delete Events, also one Occurrence or a whole Series of a repeating Event. There is no preview or confirmation step: a call that passes its checks is carried out. Answering an invitation (respond) is not offered yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers three write Tools: `event_create`, `event_update` and `event_delete`, which create, edit and reschedule, and delete Events, also one Occurrence or a whole Series of a repeating Event. There is no preview or confirmation step: a call that passes its checks is carried out. Answering an invitation (respond) is not offered yet (see [ARCHITECTURE.md](ARCHITECTURE.md)). The Server runs from Claude Code or from Hermes Agent: `hermes/` holds a small Hermes package (a manifest, an MCP launch file and one skill, no code) that starts the same Server; see [Use it from Hermes Agent](#use-it-from-hermes-agent).
 
 The unit tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of the three writes and of the reads that follow them, made on a development account. The write Tools also have an opt-in live acceptance test (`test/live`, see [Live acceptance test](#live-acceptance-test)) that drives the Server over MCP against a development account; it never runs in CI, and its evidence is not kept in this repository. The checklists below are how you perform the acceptance yourself.
 
@@ -94,6 +94,17 @@ This writes a `.mcp.json` with the command `serve` (add `--config <path>` after 
 
 If you raise `tool_deadline_s`, raise Claude Code's own MCP tool timeout with it.
 
+## Use it from Hermes Agent
+
+The `hermes/` directory is a thin [Agent Plugins v1](https://agent-plugins.org) package for Hermes Agent: `plugin.json`, `mcp.json` (which starts the installed `proton-calendar-manager serve`) and one skill that tells the model what the Tools do and the difference between `read-only` and `read-write`. It has no Calendar logic and no binary; Hermes runs the same Server, with the same configuration file and `mode`.
+
+```sh
+hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-manager.git#hermes --no-enable
+hermes plugins enable proton-calendar-manager
+```
+
+`proton-calendar-manager` must be on the `PATH` of the Hermes process. [docs/hermes.md](docs/hermes.md) has the prerequisites, choosing the mode, verifying the Tools, limiting Tools on the Hermes side (host configuration, not part of the product), the manual `mcp_servers` entry for a Hermes that cannot install the package, and how to disable, remove and roll back. Claude Code usage (step 5 above) is unchanged.
+
 ## Read-only acceptance checklist
 
 Start `claude` in the project from step 5, approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
@@ -171,6 +182,6 @@ The two Servers share the Profile's session and its lock, which is taken per Bac
 go build -mod=readonly ./... && go vet -mod=readonly ./... && gofmt -l .
 ```
 
-`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux and Windows. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
+`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux and Windows. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
 
 The repository is MIT licensed; see [LICENSE](LICENSE).
