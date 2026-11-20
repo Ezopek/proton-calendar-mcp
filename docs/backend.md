@@ -36,6 +36,7 @@ Current pin: **v5.5.0** (published 2026-11-13).
   (`calendar settings calendars list|get`, `calendar events list|get`, the
   global flags `--profile --config --output --quiet --no-input --no-log --zone
   --confirm`) is present with the same meaning.
+- The three commands the write Tools use (`calendar events create`, `calendar events update` and `calendar events delete`) were run against a development account and their output recorded (`testdata/backend/v5.5.0/create`, `update` and `delete`), and the Server's write Tools were run end to end over MCP on that account by the opt-in live acceptance (`test/live`).
 
 ## Moving the pin
 

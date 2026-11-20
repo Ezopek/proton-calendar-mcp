@@ -4,9 +4,9 @@ An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) se
 
 ## Status
 
-The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers three write Tools, `event_create`, `event_update` and `event_delete`; the other write (respond) is not there yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers three write Tools: `event_create`, `event_update` and `event_delete`, which create, edit and reschedule, and delete Events, also one Occurrence or a whole Series of a repeating Event. There is no preview or confirmation step: a call that passes its checks is carried out. Answering an invitation (respond) is not offered yet (see [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-Nothing in this repository records a live acceptance run against Proton. The tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of `event_create`, `event_update` and `event_delete` and the reads that follow them, made on a development account. The checklist below is how you perform that acceptance yourself.
+The unit tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of the three writes and of the reads that follow them, made on a development account. The write Tools also have an opt-in live acceptance test (`test/live`, see [Live acceptance test](#live-acceptance-test)) that drives the Server over MCP against a development account; it never runs in CI, and its evidence is not kept in this repository. The checklists below are how you perform the acceptance yourself.
 
 | Platform | State |
 |---|---|
@@ -103,7 +103,7 @@ Start `claude` in the project from step 5, approve the server, and ask it to cal
 3. **`health`, after `login`.** Same, with `session.usable` `true`.
 4. **`calendars_list`.** Every Calendar of the account with its ID, kind, name and colour. The Calendar you set as `default_calendar` is among them.
 5. **`calendar_get` with no arguments.** The `default_calendar`. If the account has a second Calendar, call it once more with `calendar` set to that Calendar's ID: that one is returned. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.
-6. **`events_list` with no arguments.** (The Server cannot create Events: if the `default_calendar` has none in the next seven days, add one in Proton Calendar first, or widen the range with `from` and `to`.) The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
+6. **`events_list` with no arguments.** (If the `default_calendar` has no Event in the next seven days, widen the range with `from` and `to`, or add one in Proton Calendar first; in `read-write` mode `event_create` adds one, see the write checklist below.) The Events of the `default_calendar` for today and the next six days, in your `default_zone`, ordered by start. Add `calendar`, `from` and `to` (dates `YYYY-MM-DD`, at most 93 days) to look elsewhere; add `keyword` to filter. If `next_cursor` is not null, pass it back as `cursor` with the same other arguments to get the next page.
 7. **`event_get`** (needs an Event from step 6) with the `ref` of a row and the `calendar` (that row's `calendar_id`). The same Event as the row. For a repeating Event, one Occurrence.
 8. **Nothing changes.** In `read-only` mode no Tool in the list creates, changes or deletes anything: asking Claude to change an Event can only fail because no such Tool exists, and the Backend is never started for a write.
 
@@ -115,9 +115,55 @@ There is no preview and no confirmation: a call that passes its checks creates t
 
 `event_update` changes one existing Event, one Occurrence of a repeating Event or a whole Series, and is how you edit and reschedule: it takes the Event reference from `events_list` or `event_get`, and only the fields the call names change (title, description, location, reminders, the recurrence rule, start, end or duration, zone, and all-day on or off); everything else stays as it is. An empty description or location takes it away, an empty list of reminders removes them all and an empty `rrule` makes the Event one that does not repeat. A move names `start`, and an `end` or `duration` alone changes the length and keeps the start the Event has; a timed Event keeps the zone it has unless the call names another, and an all-day Event that becomes a timed one needs a start with a time and an end or a duration. A repeating Event needs an explicit `scope`: `occurrence` (only the Occurrence the reference names), `following` (that Occurrence and every later one; the Backend splits the Series, and the answer is the reference of the first Occurrence of the new one) or `series` (every Occurrence, from the reference of any of them; it takes no change of time from the reference of an Occurrence, because a new start of a Series is the start of its first Occurrence, which that reference does not give, so `start`, `end`, `duration`, `zone` and `all_day` are refused with it). The recurrence rule and an Event's turning into an all-day one, or the other way round, belong to the whole Series, so they need `series`. A call without a scope for a repeating Event is `validation`, and so is a scope that does not fit the reference. Like a creation, a change is one attempt that is never repeated, and `outcome_unknown` means: read the Event with `event_get` before trying again.
 
-`event_delete` deletes one Event per call, by the reference `events_list` or `event_get` returned: the Server never looks an Event up by title, and the Calendar is chosen by the same rule as for the other Tools. A repeating Event needs the same explicit `scope` as for `event_update`: `occurrence` deletes only the Occurrence the reference names and the rest of the Series stays, `following` deletes that Occurrence and every later one (the first Occurrence cannot be deleted this way; the Backend refuses it and nothing is deleted, so use `series`), and `series` deletes every Occurrence, from the reference of the Series or of any Occurrence; an Event that does not repeat takes no scope, or `series`. The Event is read first, so an Event that is gone already, or an Occurrence that was cancelled already, answers `not_found` and not a success: the Backend itself answers a second deletion of a cancelled Occurrence as a success, and the Server does not pass that on as a deletion that happened now. A deletion cannot be undone by this Server. Like the other writes it is one attempt that is never repeated; `outcome_unknown` means: read the Event with `event_get` (a `not_found` then means it is gone) before trying again. The acceptance checklist for the write Tools comes later.
+`event_delete` deletes one Event per call, by the reference `events_list` or `event_get` returned: the Server never looks an Event up by title, and the Calendar is chosen by the same rule as for the other Tools. A repeating Event needs the same explicit `scope` as for `event_update`: `occurrence` deletes only the Occurrence the reference names and the rest of the Series stays, `following` deletes that Occurrence and every later one (the first Occurrence cannot be deleted this way; the Backend refuses it and nothing is deleted, so use `series`), and `series` deletes every Occurrence, from the reference of the Series or of any Occurrence; an Event that does not repeat takes no scope, or `series`. The Event is read first, so an Event that is gone already, or an Occurrence that was cancelled already, answers `not_found` and not a success: the Backend itself answers a second deletion of a cancelled Occurrence as a success, and the Server does not pass that on as a deletion that happened now. A deletion cannot be undone by this Server. Like the other writes it is one attempt that is never repeated; `outcome_unknown` means: read the Event with `event_get` (a `not_found` then means it is gone) before trying again.
 
 Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
+
+## Write acceptance checklist (read-write mode)
+
+Do this on a development account only, in a Calendar made for it, never on your personal one. Use titles you will recognise, and delete what you create. Each line says what you should see; anything else is a finding. Set `mode = "read-write"`, restart `claude` (or the Server) and ask it to call the Tools below.
+
+1. **The Tools.** `/mcp` shows `proton-calendar` with eight Tools: the five read Tools and `event_create`, `event_delete` and `event_update`; the three write Tools are not annotated read-only. `health` reports `mode` `read-write`.
+2. **`event_create`, a timed Event.** Give a title, a `start` and an `end` (or a `duration`), a description, a location and `reminders` such as `PT15M` and `P1D` (channel `email`). The result is a `ref` and a `calendar_id`. `event_get` with that `ref` and `calendar` returns the Event with the same fields and reminders; `events_list` for that day has a row with the title, and `event_get` with the row's `ref` returns the same Event.
+3. **`event_create`, an all-day Event.** With `all_day` true and dates for `start` and `end`. It reads back as an all-day Event with those dates (`end` is the last day covered) and no zone; a reminder offset counts back from 00:00 of the first day.
+4. **`event_create`, a yearly Event.** With `rrule` `FREQ=YEARLY`. `event_get` shows the rule, and `events_list` for the same date in each of the next years shows one Occurrence.
+5. **Edit.** `event_update` with the `ref` of an `events_list` row and a new title, description, location or `reminders`: only what the call named changes, and `event_get` and `events_list` agree.
+6. **Reschedule.** `event_update` with a new `start` (and an `end` or `duration`): the old day no longer lists the Event, the new day does, and the length is what you gave.
+7. **A repeating Event needs a scope.** `event_update` and `event_delete` on a yearly Event without `scope` answer `validation` (field `scope`) and change nothing.
+8. **`scope` `occurrence`, change.** `event_update` of one Occurrence (a `ref` from `events_list`): only that Occurrence changes; the other Occurrences and the Series (`event_get` with the reference `event_create` returned) read back as before, with the rule.
+9. **`scope` `occurrence`, delete.** `event_delete` of one Occurrence: `event_get` of its `ref` answers `not_found`, `events_list` no longer lists it, and the other Occurrences and the Series are still there.
+10. **`scope` `series`, delete.** `event_delete` with `scope` `series`, from the `ref` of any Occurrence: every Occurrence is gone, and `event_get` answers `not_found` for the Series and for an Occurrence.
+11. **Delete an Event that does not repeat.** The result has `deleted` `event`; `event_get` answers `not_found` and `events_list` no longer lists it.
+12. **Back to read-only.** With `mode = "read-only"` (or the key removed) and a restart, `/mcp` shows exactly the five read Tools, and asking Claude to create, change or delete an Event can only fail because no such Tool exists.
+13. **Nothing is left.** No Event with your test titles remains in the Calendar.
+
+## Live acceptance test
+
+`test/live` holds `TestAcceptWrites`, which does steps 1 to 13 above through a real Server process, as a client would, and in read-only mode checks that only the five read Tools are served and that they work. It builds the Server from the working tree into a temporary directory and starts it twice, once per configuration file, over stdio. It runs only with the build tag `live` and two environment variables, and it refuses to start unless the Profile is `calendar-dev`, the configuration is in `read-write` mode with `backend_path` set, and exactly one Calendar of the account is named `MCP Test`.
+
+It creates and changes only Events whose title starts with `pcm-accept-` and a stamp of its own run, in that Calendar, and deletes only such Events that were not in the account before the run. A cleanup that runs even when a step fails sweeps four date windows (October 1 to December 15 of 2027 to 2030) for leftovers of the run, and fails if the Events in them are not what they were before the run. Its log holds step names and outcomes, never an ID or a reference.
+
+Make two configuration files for the development Profile, outside the repository, that differ only in `mode`, and have the same `state_dir` (the one the `login` of that Profile used) and `backend_path` (the installed Backend):
+
+```sh
+PROTON_CALENDAR_MANAGER_LIVE=1 PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 \
+PROTON_CALENDAR_MANAGER_LIVE_CONFIG=/abs/path/read-write.toml \
+PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO=/abs/path/read-only.toml \
+go test -mod=readonly -tags live -count=1 -v -timeout 40m -run TestAcceptWrites ./test/live
+```
+
+The two Servers share the Profile's session and its lock, which is taken per Backend call, so they can run side by side. A run takes about two minutes: each Tool call starts the Backend and takes about a second.
+
+## Known limits of the writes
+
+- Not offered: attendees, Meet links, a colour of its own, moving an Event to another Calendar and respond.
+- A write is a single attempt, never repeated and not idempotent. `outcome_unknown` (a deadline, a killed Backend or an unreadable answer) cannot be provoked on a live account, so it is covered by the fake-Backend tests and not by the live acceptance.
+- The Backend rewrites a reminder offset that is not in canonical form (`PT60M` reads back as `PT1H`), and lists reminders in an order of its own. The Server takes only canonical offsets, and a client should compare reminders as a set. A reminder at a clock time on an all-day Event is not offered.
+- A local time that a daylight-saving change skips or repeats is refused, also with an offset: the Backend stores a zoned time without one.
+- A whole Series named by the reference of one Occurrence takes no change of time: the Backend takes a new start of a Series as the start of its first Occurrence. Change Occurrences with `occurrence` or `following`, or use the reference of the Series.
+- `following` cannot take the first Occurrence of a Series: the Backend refuses it, so use `series`. The live acceptance covers `occurrence` and `series`; `following` is covered by recorded Backend fixtures and unit tests only.
+- The Backend answers a second deletion of a cancelled Occurrence as a success. The Server reads the Event first, so it answers `not_found` and does not claim a deletion that did not happen.
+- The live acceptance has been run on Linux only; Windows live use is not qualified.
 
 ## Development
 
