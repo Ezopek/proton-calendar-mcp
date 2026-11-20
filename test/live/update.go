@@ -225,13 +225,18 @@ func (r *recording) baseIn(zone string) []string {
 	return append(append([]string{}, r.base[:len(r.base)-1]...), "--zone="+zone)
 }
 
-// runIn runs a read in a zone and keeps its scrubbed result.
+// runIn runs a read of the test Calendar in a zone and keeps its scrubbed result.
 func (r *recording) runIn(ctx context.Context, zone, command, positional string, tail ...string) (kept, error) {
+	return r.runScoped(ctx, CalendarScoped, zone, command, positional, tail...)
+}
+
+// runScoped is runIn for a read of the given scope.
+func (r *recording) runScoped(ctx context.Context, scope Scope, zone, command, positional string, tail ...string) (kept, error) {
 	var args []string
 	if positional != "" {
 		args = append(args, positional)
 	}
-	st := Step{Kind: runner.KindRead, Scope: CalendarScoped, Command: strings.Fields(command), Args: concat(args, r.baseIn(zone), tail)}
+	st := Step{Kind: runner.KindRead, Scope: scope, Command: strings.Fields(command), Args: concat(args, r.baseIn(zone), tail)}
 	if err := CheckStep(r.o.Settings, st); err != nil {
 		return kept{}, err
 	}

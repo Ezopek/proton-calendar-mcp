@@ -1,0 +1,20 @@
+{
+  "id": "QL16MlV7wf0r_Cclv1QS-J1nm2d1PtpVIJB0ehCFAvBe4uZG67IZjpYTSfSJ223E4wIjzChx-Cjm2zD2KZayrm==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "lon-yhfo-j-gbs",
+  "description": "zaz ycvqsk tledxgcooux",
+  "start": "2027-09-08T07:00:00Z",
+  "end": "2027-09-08T08:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "JGLWCAILIAMQDWPPHXUQG5TAI7@svpgkq-hvw",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-09-08T07:00",
+  "occurrence_number": 1,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}
