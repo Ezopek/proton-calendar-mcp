@@ -398,35 +398,33 @@ func (h *throwaway) sourceRepo() string {
 	return "file://" + filepath.ToSlash(repo) + "#hermes"
 }
 
-// untouched fails unless the seeded files, other than the settings file, are byte for byte what they were;
-// the settings file is checked by settingsKept.
-func (h *throwaway) untouched(step string) {
+// untouched fails unless the seeded files other than the settings are byte for byte what they were, and the
+// settings file is the seed plus exactly extra (what Hermes records about plugins) and, possibly, its version marker.
+func (h *throwaway) untouched(step, extra string) {
 	h.t.Helper()
 	for name, want := range seedFiles {
 		if got := h.read(name); got != want {
 			h.t.Errorf("after %s: %s changed:\n%s", step, name, got)
 		}
 	}
-	h.settingsKept(step)
+	h.settingsAre(step, seedConfig+extra)
 }
 
-// settingsKept fails unless every line of the seeded settings is still in config.yaml, in the same order.
-// Hermes may add bookkeeping keys (the list of enabled plugins, a version marker) and nothing else is allowed to go.
-func (h *throwaway) settingsKept(step string) {
+var versionMarker = regexp.MustCompile(`(?m)^_config_version: \d+\n`)
+
+// settingsAre fails unless config.yaml is exactly want, not counting the version marker Hermes writes on its own.
+func (h *throwaway) settingsAre(step, want string) {
 	h.t.Helper()
-	got := strings.Split(h.read("config.yaml"), "\n")
-	i := 0
-	for _, want := range strings.Split(strings.TrimSuffix(seedConfig, "\n"), "\n") {
-		for i < len(got) && got[i] != want {
-			i++
-		}
-		if i == len(got) {
-			h.t.Errorf("after %s: config.yaml lost the line %q:\n%s", step, want, strings.Join(got, "\n"))
-			return
-		}
-		i++
+	if got := versionMarker.ReplaceAllString(h.read("config.yaml"), ""); got != want {
+		h.t.Errorf("after %s: config.yaml differs.\nwant:\n%s\ngot:\n%s", step, want, got)
 	}
 }
+
+const (
+	pluginsEnabled  = "plugins:\n  enabled:\n    - " + pluginName + "\n  disabled: []\n"
+	pluginsDisabled = "plugins:\n  enabled: []\n  disabled:\n    - " + pluginName + "\n"
+	pluginsNone     = "plugins:\n  enabled: []\n  disabled: []\n"
+)
 
 func TestHermesInstallEnableDisableRemove(t *testing.T) {
 	h := newThrowaway(t, "read-only")
@@ -435,37 +433,28 @@ func TestHermesInstallEnableDisableRemove(t *testing.T) {
 	h.hermesRun("plugins", "validate", filepath.Join(moduleRoot(t), "hermes"))
 
 	h.hermesRun("plugins", "install", src, "--no-enable")
-	h.untouched("install")
+	h.untouched("install", "")
 	if _, err := os.Stat(filepath.Join(h.home, "plugins", pluginName, "mcp.json")); err != nil {
 		t.Fatalf("install did not put the package in the throwaway home: %v", err)
-	}
-	if strings.Contains(h.read("config.yaml"), pluginName) {
-		t.Errorf("an installed package must stay disabled until enable:\n%s", h.read("config.yaml"))
 	}
 	if strings.Contains(h.hermesRun("plugins", "list", "--plain", "--enabled"), pluginName) {
 		t.Error("the package is enabled before `hermes plugins enable`")
 	}
 
 	h.hermesRun("plugins", "enable", pluginName)
-	h.untouched("enable")
-	if !regexp.MustCompile(`(?m)^\s*enabled:\n\s+- ` + pluginName + `$`).MatchString(h.read("config.yaml")) {
-		t.Errorf("enable did not list the package as enabled:\n%s", h.read("config.yaml"))
-	}
+	h.untouched("enable", pluginsEnabled)
 	if out := h.hermesRun("plugins", "list", "--plain", "--enabled"); !strings.Contains(out, pluginName) {
 		t.Errorf("hermes plugins list does not show the package as enabled:\n%s", out)
 	}
 	h.hermesRun("plugins", "doctor", pluginName)
 
 	h.hermesRun("plugins", "disable", pluginName)
-	h.untouched("disable")
+	h.untouched("disable", pluginsDisabled)
 
 	h.hermesRun("plugins", "remove", pluginName)
-	h.untouched("remove")
+	h.untouched("remove", pluginsNone)
 	if _, err := os.Stat(filepath.Join(h.home, "plugins", pluginName)); !os.IsNotExist(err) {
 		t.Errorf("remove left the package behind: %v", err)
-	}
-	if strings.Contains(h.read("config.yaml"), pluginName) {
-		t.Errorf("remove left the package in the settings:\n%s", h.read("config.yaml"))
 	}
 }
 
@@ -473,7 +462,8 @@ func TestHermesInstallEnableDisableRemove(t *testing.T) {
 // real Server and lists its Tools, in each mode.
 func TestHermesManualEntry(t *testing.T) {
 	h := newThrowaway(t, "read-only")
-	h.write("config.yaml", strings.Replace(seedConfig, "mcp_servers:\n", "mcp_servers:\n  proton-calendar:\n    command: proton-calendar-manager\n    args: [serve]\n", 1))
+	withEntry := strings.Replace(seedConfig, "mcp_servers:\n", "mcp_servers:\n  proton-calendar:\n    command: proton-calendar-manager\n    args: [serve]\n", 1)
+	h.write("config.yaml", withEntry)
 	for _, mode := range []string{"read-only", "read-write"} {
 		serverConfig(t, h.root, mode)
 		out := h.hermesRun("mcp", "test", "proton-calendar")
@@ -488,7 +478,7 @@ func TestHermesManualEntry(t *testing.T) {
 		if mode == "read-only" && regexp.MustCompile(`(?m)^\s+event_(create|update|delete)\s`).MatchString(out) {
 			t.Errorf("a write Tool is listed in read-only mode:\n%s", out)
 		}
-		h.settingsKept(mode)
+		h.settingsAre(mode, withEntry)
 		for name, want := range seedFiles {
 			if got := h.read(name); got != want {
 				t.Errorf("%s changed", name)
