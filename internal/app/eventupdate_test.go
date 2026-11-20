@@ -243,8 +243,6 @@ func TestUpdateTimesFollowTheRulesOfCreation(t *testing.T) {
 		_, err := e.Update(context.Background(), in)
 		wantValidation(t, name, err, field, reason)
 	}
-	bad("end without start", EventUpdateInput{End: "2026-12-01T11:00"}, "start", domain.ReasonRequired)
-	bad("duration without start", EventUpdateInput{Duration: "1h"}, "start", domain.ReasonRequired)
 	bad("zone without start", EventUpdateInput{Title: strp("T"), Zone: "Asia/Tokyo"}, "start", domain.ReasonRequired)
 	bad("end and duration", EventUpdateInput{Start: "2026-12-01T10:00", End: "2026-12-01T11:00", Duration: "1h"}, "duration", domain.ReasonInvalidInput)
 	bad("end before start", EventUpdateInput{Start: "2026-12-01T10:00", End: "2026-12-01T09:00"}, "end", domain.ReasonInvalidInput)
@@ -259,6 +257,51 @@ func TestUpdateTimesFollowTheRulesOfCreation(t *testing.T) {
 	bad("bad rule", EventUpdateInput{RRule: strp("FREQ=BOGUS")}, "rrule", domain.ReasonInvalidInput)
 	if len(p.updates) != 0 {
 		t.Errorf("updated: %+v", p.updates)
+	}
+}
+
+// The Backend hangs a new end or length off a start, so the Server gives it the start the Event has.
+func TestUpdateOfAnEndOrADurationAloneKeepsTheStartTheEventHas(t *testing.T) {
+	timed := oneOff("one", "2026-11-12T10:00", "America/New_York") // 10:00 in Warsaw, 04:00 in New York
+	allDay := rowAt("two", at("2026-11-13T00:00"))
+	allDay.AllDay, allDay.Start, allDay.End = true, "2026-11-13", "2026-11-13"
+	e, p := updater(timed, allDay)
+	e.DefaultCalendar = "Home"
+
+	update(t, e, EventUpdateInput{Ref: R("one"), Duration: "2h"})
+	u := p.updates[0]
+	if u.Zone != "America/New_York" || u.Start != "2026-11-12T04:00:00-05:00" || u.End != "2026-11-12T06:00:00-05:00" {
+		t.Errorf("duration: %+v", u)
+	}
+	update(t, e, EventUpdateInput{Ref: R("one"), End: "2026-11-12T04:30"})
+	if u = p.updates[1]; u.Start != "2026-11-12T04:00:00-05:00" || u.End != "2026-11-12T04:30:00-05:00" {
+		t.Errorf("end: %+v", u)
+	}
+	_, err := e.Update(context.Background(), EventUpdateInput{Ref: R("one"), End: "2026-11-12T03:00"})
+	wantValidation(t, "an end before the start it has", err, "end", domain.ReasonInvalidInput)
+	// an all-day Event: the last day it covers
+	update(t, e, EventUpdateInput{Ref: R("two"), End: "2026-11-15"})
+	if u = p.updates[2]; u.Start != "2026-11-13" || u.End != "2026-11-15" {
+		t.Errorf("all-day end: %+v", u)
+	}
+	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), Duration: "1h"})
+	wantValidation(t, "all-day duration", err, "duration", domain.ReasonInvalidInput)
+	// an Occurrence of a Series is given its own start, and the Series is not moved by it
+	occ := occurrence(t, "ser", "UID1@x", "2026-11-12T09:00", 2)
+	p.rows = append(p.rows, occ)
+	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeOccurrence, Duration: "30m"})
+	if u = p.updates[3]; u.Key == "" || u.Start != "2026-11-12T09:00:00+01:00" || u.End != "2026-11-12T09:30:00+01:00" {
+		t.Errorf("occurrence: %+v", u)
+	}
+	// but not the whole Series from the reference of one Occurrence: the Backend would move the Series to that date
+	_, err = e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Duration: "30m"})
+	wantValidation(t, "series length from an occurrence", err, "end", domain.ReasonInvalidInput)
+	n := len(p.updates)
+	// an all-day Event made timed still needs a start with a time
+	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(false), Duration: "1h"})
+	wantValidation(t, "to timed without start", err, "start", domain.ReasonRequired)
+	if len(p.updates) != n {
+		t.Errorf("updates: %+v", p.updates[n:])
 	}
 }
 
