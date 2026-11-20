@@ -19,4 +19,11 @@
 // Event they made, recorded or not; the only writes they may run are `calendar events create`,
 // `calendar events update` and `calendar events delete`. Raw Backend output is held in memory only and
 // reaches disk through tools/fixturerecord, scrubbed.
+//
+// The acceptance run (TestAcceptWrites, accept_live_test.go; guards in accept.go) is a third,
+// separate thing: it records nothing. It starts the shipped Server as an MCP server and
+// drives its Tools as a client would, in read-write mode and then in read-only mode, on the
+// dev Profile and in the test Calendar, with the same opt-in as the write stages plus a
+// read-only configuration of the same Profile. It creates only Events whose title starts
+// with AcceptPrefix and this run's stamp, and deletes only those.
 package live
