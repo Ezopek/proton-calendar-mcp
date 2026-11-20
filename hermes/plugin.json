@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "proton-calendar-manager",
+  "version": "0.0.0-dev",
+  "description": "Starts the proton-calendar-manager MCP server in Hermes and teaches the model its Tools. Needs the proton-calendar-manager executable on PATH.",
+  "homepage": "https://github.com/Ezopek/proton-calendar-manager",
+  "repository": "https://github.com/Ezopek/proton-calendar-manager",
+  "license": "MIT",
+  "keywords": ["proton", "calendar", "mcp"]
+}
