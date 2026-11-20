@@ -13,7 +13,7 @@ The package contains no Calendar, Event, reference or permission logic, no Pytho
 | | |
 |---|---|
 | Hermes Agent documentation | the "Portable Agent Plugins v1 packages" section of the developer guide to plugins and the MCP page of the user guide ([plugins](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/)) |
-| Hermes Agent release | v0.23.2 (2026.9.24), read from the installed source and run on Linux with `hermes plugins install`, `enable`, `disable`, `remove`, `list`, `show`, `doctor`, `validate` and `hermes mcp test` |
+| Hermes Agent build | `0.23.2+65.g8cfc4c2` (2026.9.24): a build 65 commits after the v0.23.2 release, read from the installed source and run on Linux with `hermes plugins install`, `enable`, `disable`, `remove`, `list`, `show`, `doctor`, `validate` and `hermes mcp test` |
 
 What those say, and what the test in `test/hermesplugin` relies on:
 
@@ -22,7 +22,7 @@ What those say, and what the test in `test/hermesplugin` relies on:
 - A server in `config.yaml` under `mcp_servers` with the same name as a package's server wins over the package's entry.
 - Hermes gives a stdio server a filtered environment: `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL` and `TMPDIR`, plus what the entry sets. The Server therefore finds its configuration at the default location under `HOME`. `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are not passed on, so use the manual entry below if you rely on them.
 
-**Versions.** The package needs a Hermes that installs Agent Plugins v1 packages (`hermes plugins install` from a Git source, and `plugin.json` / `mcp.json` / `skills/`). That was verified on the release above only. On a Hermes without it, or if the package format changes, the manual entry in [Without the package](#without-the-package) does the same job and needs only the `mcp_servers` block that every Hermes with an MCP client has.
+**Versions.** The package needs a Hermes that installs Agent Plugins v1 packages (`hermes plugins install` from a Git source, and `plugin.json` / `mcp.json` / `skills/`). That was verified on the build above only. On a Hermes without it, or if the package format changes, the manual entry in [Without the package](#without-the-package) does the same job and needs only the `mcp_servers` block that every Hermes with an MCP client has.
 
 ## Prerequisites
 
