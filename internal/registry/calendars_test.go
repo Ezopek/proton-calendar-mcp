@@ -13,7 +13,7 @@ func TestTheCalendarToolsAreRegisteredWithTheirDeclaredNamesAndContracts(t *test
 	for _, d := range All() {
 		names = append(names, d.Name)
 	}
-	if strings.Join(names, " ") != "health calendars_list calendar_get events_list event_get event_create event_update" {
+	if strings.Join(names, " ") != "health calendars_list calendar_get events_list event_get event_create event_update event_delete" {
 		t.Fatalf("registered: %v", names)
 	}
 	if CalendarsList.Name != app.CalendarsListTool || CalendarGet.Name != app.CalendarGetTool {

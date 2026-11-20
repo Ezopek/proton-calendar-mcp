@@ -271,8 +271,8 @@ func TestTheBackendPortHasNoWayToSignIn(t *testing.T) {
 	// Calendars, which take no credential and cannot start a sign-in. Events joined
 	// later: a read of the Event listing, the same; Event, a read of one Event;
 	// CreateEvent, the first write: a call that takes the Event to create and no
-	// credential, and cannot start a sign-in either; UpdateEvent, the same for a change.
-	if strings.Join(methods, ",") != "Begin,Calendar,Calendars,CheckSession,Close,CreateEvent,Event,Events,UpdateEvent" {
+	// credential, and cannot start a sign-in either; UpdateEvent, the same for a change; DeleteEvent, the same for a deletion.
+	if strings.Join(methods, ",") != "Begin,Calendar,Calendars,CheckSession,Close,CreateEvent,DeleteEvent,Event,Events,UpdateEvent" {
 		t.Fatalf("the Backend port's methods are %v; a new one needs a look at whether a Tool could now sign in", methods)
 	}
 }

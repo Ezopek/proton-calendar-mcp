@@ -310,7 +310,7 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 		}
 	}
 	// health, the two Calendar Tools, the two Event reads, event_create and event_update (the mode is read-write), and the test Tools the helper added
-	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["event_create"] || !names["event_update"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 9 {
+	if !names["health"] || !names["calendars_list"] || !names["calendar_get"] || !names["events_list"] || !names["event_get"] || !names["event_create"] || !names["event_update"] || !names["event_delete"] || !names["extra_tool"] || !names["needs_session"] || len(names) != 10 {
 		t.Fatalf("tools: %v", names)
 	}
 

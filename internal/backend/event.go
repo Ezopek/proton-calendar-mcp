@@ -128,3 +128,17 @@ type EventUpdated struct {
 	Ref        string
 	CalendarID string
 }
+
+// EventDelete is one deletion. The application has validated it: the Calendar is an
+// ID from the account's listing, and ID and Key name the Event, Occurrence or Series
+// the Server issued a reference for. The Backend is never given a name to look up.
+type EventDelete struct {
+	CalendarID string
+	ID, Key    string // Key is empty for a one-off Event and for a whole Series
+	Following  bool   // Key names the first Occurrence to delete, and every later one goes too
+}
+
+// EventDeleted is what the Backend confirmed: the Calendar that held the Event.
+type EventDeleted struct {
+	CalendarID string
+}

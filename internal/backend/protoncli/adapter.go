@@ -50,7 +50,7 @@ type Adapter struct {
 
 // authReadCommand is the cheap authenticated read behind health: the smallest
 // listing that needs a signed-in session. Besides it the Adapter runs the two
-// Calendar reads (calendars.go), the Event listing and the read of one Event (events.go) and the creation of an Event (eventcreate.go), and nothing else yet.
+// Calendar reads (calendars.go), the Event listing and the read of one Event (events.go) and the creation, the change and the deletion of an Event (eventcreate.go, eventupdate.go, eventdelete.go), and nothing else yet.
 var authReadCommand = []string{"calendar", "settings", "calendars", "list"}
 
 // New builds the Adapter. It starts nothing.
@@ -58,7 +58,7 @@ func New(c Config) *Adapter {
 	reads := map[string]bool{"calendar settings calendars list": true, "calendar settings calendars get": true, "calendar events list": true, "calendar events get": true}
 	// Allowed holds the writes in both modes; it is the runner's AllowWrites that
 	// refuses them in read-only mode, before a process is started.
-	allowed := map[string]bool{"calendar events create": true, "calendar events update": true}
+	allowed := map[string]bool{"calendar events create": true, "calendar events update": true, "calendar events delete": true}
 	for c := range reads {
 		allowed[c] = true
 	}

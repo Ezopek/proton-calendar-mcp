@@ -154,16 +154,19 @@ func TestEventGetIsDeclaredReadOnlyWithItsContractAndWarnsAboutInjectedText(t *t
 // dropped in read-only mode. event_create, the first write Tool, are the only ones
 // that mutate.
 func TestEveryStageOneToolIsDeclaredAsARead(t *testing.T) {
-	want := []string{"health", "calendars_list", "calendar_get", "events_list", "event_get", "event_create", "event_update"}
+	want := []string{"health", "calendars_list", "calendar_get", "events_list", "event_get", "event_create", "event_update", "event_delete"}
 	var got []string
 	for _, d := range All() {
 		got = append(got, d.Name)
-		if d.Effect != EffectRead && d.Name != "event_create" && d.Name != "event_update" {
+		if d.Effect != EffectRead && d.Name != "event_create" && d.Name != "event_update" && d.Name != "event_delete" {
 			t.Errorf("%s is not declared as a read", d.Name)
 		}
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("registered %v, want %v", got, want)
+	}
+	if EventDelete.Effect != EffectMutating {
+		t.Error("event_delete changes a Calendar and must be declared as mutating")
 	}
 	if EventUpdate.Effect != EffectMutating {
 		t.Error("event_update changes a Calendar and must be declared as mutating")
