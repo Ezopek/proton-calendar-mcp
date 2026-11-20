@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode"
@@ -530,5 +532,87 @@ func TestAReferenceWithLongUnknownPartsAndATimeStillRecords(t *testing.T) {
 		if err := r.Record([]string{"calendar", "events", "get", synthID1 + "/" + "c3ludGgtdW5rbm93bi1ldmVudC0wMDA5LXh5end1dg" + tail}, []byte(`{}`), nil, 0); err != nil {
 			t.Errorf("%q: %v", tail, err)
 		}
+	}
+}
+
+// A change to one Occurrence names it `<calendar>/<event>@<time>`. The parts that are IDs
+// get their placeholders; the time stays as it is, as it does in the arguments of the read of
+// that Occurrence, which the Server asks with the same time.
+func TestACompositeIDWithAnOccurrenceKeepsItsTime(t *testing.T) {
+	r := NewRecorder()
+	const when = "2027-06-23T07:00:00Z"
+	changed := `{"action":"updated","count":1,"dry_run":false,"ids":["` + synthID1 + `/` + synthID2 + `@` + when + `"],"kind":"event","name":"` + synthName + `"}`
+	list := `[{"id":"` + synthID1 + `","name":"` + synthName + `"}]`
+	for _, c := range []struct {
+		argv   []string
+		stdout string
+	}{
+		{[]string{"calendar", "settings", "calendars", "list", "--limit=0"}, list},
+		{[]string{"calendar", "events", "update", synthID1 + "/" + synthID2 + "@" + when, "--title=" + synthName}, changed},
+	} {
+		if err := r.Record(c.argv, []byte(c.stdout), nil, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set, err := Load(writeSet(t, r))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cal := r.sc.placeholder(KindID, synthID1)
+	evt := r.sc.placeholder(KindID, synthID2)
+	var found bool
+	for _, argv := range set.Entries() {
+		if argv[1] != "events" {
+			continue
+		}
+		found = true
+		if argv[3] != cal+"/"+evt+"@"+when {
+			t.Errorf("the argument is %q", argv[3])
+		}
+		res, _ := set.Lookup(argv)
+		if !strings.Contains(string(res.Stdout), `"`+cal+`/`+evt+`@`+when+`"`) {
+			t.Errorf("the composite ID does not keep the placeholders of its parts and its time:\n%s", res.Stdout)
+		}
+	}
+	if !found {
+		t.Fatal("the change is not in the set")
+	}
+}
+
+// The Backend gives the Series it splits off a UID made of the old one, `_R` and the time of the
+// Occurrence it was split at. The scrubbed UIDs must keep that relation, or a Server that finds the
+// new Series by it finds nothing on the recorded set.
+func TestTheUIDOfASplitOffSeriesKeepsItsRelationToTheOldOne(t *testing.T) {
+	const old, split = "ABCDEFGHIJKLMNOPQRSTUVWXYZ@proton-cli", "ABCDEFGHIJKLMNOPQRSTUVWXYZ_R20270721T090000@proton-cli"
+	r := NewRecorder()
+	doc := func(uid string) []byte { return []byte(`{"id":"` + synthID1 + `","uid":"` + uid + `"}`) }
+	for i, uid := range []string{old, split} {
+		if err := r.Record([]string{"calendar", "events", "get", "x" + strconv.Itoa(i)}, doc(uid), nil, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set, err := Load(writeSet(t, r))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var uids []string
+	for _, argv := range set.Entries() {
+		res, _ := set.Lookup(argv)
+		var d struct {
+			UID string `json:"uid"`
+		}
+		if err := json.Unmarshal(res.Stdout, &d); err != nil {
+			t.Fatal(err)
+		}
+		uids = append(uids, d.UID)
+	}
+	slices.Sort(uids)
+	a, b := uids[0], uids[1]
+	if len(a) > len(b) {
+		a, b = b, a
+	}
+	local, host, _ := strings.Cut(a, "@")
+	if b != local+"_R20270721T090000@"+host || strings.Contains(a+b, "ABCDEFGH") {
+		t.Errorf("the scrubbed UIDs %q and %q do not keep the relation", a, b)
 	}
 }

@@ -214,11 +214,18 @@ func detectIn(s string, m mode) []span {
 				// A write names what it made as `<calendar>/<event>`. An ID never holds
 				// a slash, so each part is an ID of its own and gets the placeholder it
 				// has everywhere else (the Calendar's, in the listing and in the
-				// arguments), and the composite keeps its shape.
+				// arguments), and the composite keeps its shape. A change to one
+				// Occurrence names it as `<calendar>/<event>@<time>`: the time is no
+				// part of an ID, and a scrubbed one would no longer be the time that
+				// the arguments of a read of the Occurrence carry.
 				at := js.start
 				for _, part := range strings.Split(s[js.start:js.end], "/") {
-					if part != "" {
-						all = append(all, span{at, at + len(part), k, 0})
+					id := part
+					if i := strings.LastIndex(part, "@"); i > 0 && occurrenceRe.MatchString(part[i+1:]) {
+						id = part[:i]
+					}
+					if id != "" {
+						all = append(all, span{at, at + len(id), k, 0})
 					}
 					at += len(part) + 1
 				}
@@ -451,8 +458,24 @@ func (sc *Scrubber) placeholder(kind Kind, v string) string {
 	return p
 }
 
+// splitUID reads the UID of a Series that a change split off from another: the old UID
+// with `_R` and the time of the Occurrence it was split at in front of its `@host`.
+var splitUIDRe = regexp.MustCompile(`^(.+)_R(\d{8}(?:T\d{6})?)(@.*)?$`)
+
 func build(kind Kind, v string, salt int) string {
 	switch kind {
+	case KindUID:
+		// The UID of a split-off Series is the old UID plus `_R<time>`. It is scrubbed as the old
+		// UID is, with the suffix kept, so that the relation between the two survives: the Server
+		// finds the new Series by it.
+		if m := splitUIDRe.FindStringSubmatch(v); m != nil {
+			p := build(kind, m[1]+m[3], salt)
+			at := strings.LastIndex(p, "@")
+			if at < 0 {
+				at = len(p)
+			}
+			return p[:at] + "_R" + m[2] + p[at:]
+		}
 	case KindEmail:
 		i := strings.LastIndex(v, "@")
 		return shape(kind, v[:i], v, salt) + "@" + exampleHost
