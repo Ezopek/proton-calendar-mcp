@@ -77,6 +77,13 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 	if e := checkScope(ref, in.Scope); e != nil {
 		return EventUpdateResult{}, e
 	}
+	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start != "" {
+		// The Backend takes the start of a Series as the start of its first Occurrence: given a
+		// later Occurrence's date it would move the whole Series there, and lose the earlier
+		// ones without a word (recorded by hand on v5.5.0). A reference of one Occurrence cannot
+		// name the first, so it is refused rather than guessed.
+		return EventUpdateResult{}, refuse("start", domain.ReasonInvalidInput, "a new start for the whole Series is the start of its first Occurrence, which the reference of another Occurrence cannot give; use scope occurrence or following to move Occurrences")
+	}
 	if _, _, e := selectCalendar(in.Calendar, c.DefaultCalendar); e != nil {
 		return EventUpdateResult{}, e
 	}
@@ -274,6 +281,16 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 		}
 		if e := storable("start", tz, s); e != nil {
 			return nil, e
+		}
+		if !before.AllDay {
+			// the Backend keeps the length, so the end it computes must not fall in the repeated hour either
+			b, errB := time.Parse(time.RFC3339, before.Start)
+			a, errA := time.Parse(time.RFC3339, before.End)
+			if errB == nil && errA == nil {
+				if e := storable("start", tz, s.Add(a.Sub(b))); e != nil {
+					return nil, e
+				}
+			}
 		}
 		up.Start = s.Format(time.RFC3339)
 		return tz, nil
