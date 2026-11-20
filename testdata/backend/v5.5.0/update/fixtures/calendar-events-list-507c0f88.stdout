@@ -1,0 +1,43 @@
+{
+  "count": 2,
+  "events": [
+    {
+      "id": "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "Asfyij 20SG Bga Avdg",
+      "start": "2027-06-24T10:00:00Z",
+      "end": "2027-06-24T11:00:00Z",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "YQ300MiZBbf_Agu_neIPkLbQ5XO4@ewymhl.kk",
+      "rrule": "FREQ=WEEKLY",
+      "occurrence": "2027-06-24T10:00",
+      "occurrence_number": 32,
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    },
+    {
+      "id": "BiutSMT8F8sLbeLTUIgC8jzOGyNI-nXIg41FkI6D_pgL8kugtPdY3yDqCQXHDn2K_honU2dDPSQOQA5LKmUq2n==",
+      "stored_id": "87rML6GBq3bCA5KkpwaHpk05-t9ehq12kQqNl5y1uwznRZq3iPTQ63dqIzzQXsXuwulDgGJ3cKFLxEYTh_7hGw==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "vvq-mcik-x-igu-1",
+      "description": "ddc fdwiht wxquhchimqo",
+      "start": "2027-06-24T12:00:00Z",
+      "end": "2027-06-24T13:00:00Z",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "KOFW5VYOXJHFT1VIZFQFMSL8HN@qoktlz-htr",
+      "rrule": "FREQ=WEEKLY;COUNT=4",
+      "occurrence": "2027-06-23T07:00",
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 2
+}
