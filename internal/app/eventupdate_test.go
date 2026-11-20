@@ -305,6 +305,9 @@ func TestUpdateOfAnEndOrADurationAloneKeepsTheStartTheEventHas(t *testing.T) {
 	if last := p.gets[len(p.gets)-1]; last.ID != "ser" || last.Key != "" {
 		t.Errorf("the Series was not read by its ID: %+v", last)
 	}
+	// an end names a day: it cannot be read against the start of the Series when the reference is an Occurrence's
+	_, err = e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, End: "2026-11-12T09:30"})
+	wantValidation(t, "series end from an occurrence", err, "end", domain.ReasonInvalidInput)
 	n := len(p.updates)
 	// an all-day Event made timed still needs a start with a time
 	_, err = e.Update(context.Background(), EventUpdateInput{Ref: R("two"), AllDay: boolp(false), Duration: "1h"})

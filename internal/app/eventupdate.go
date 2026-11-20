@@ -85,6 +85,12 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 		// name the first, so it is refused rather than guessed.
 		return EventUpdateResult{}, refuse("start", domain.ReasonInvalidInput, "a new start for the whole Series is the start of its first Occurrence, which the reference of another Occurrence cannot give; use scope occurrence or following to move Occurrences")
 	}
+	if in.Scope == ScopeSeries && ref.IsOccurrence() && in.Start == "" && in.End != "" {
+		// An end is a day and a time, read against the Occurrence the reference names, while the
+		// length of the Series is hung off the Series' own start, days earlier: the two would make
+		// a length of weeks. Ask for the length instead.
+		return EventUpdateResult{}, refuse("end", domain.ReasonInvalidInput, "the length of the whole Series is given as duration, not as an end, when the reference is that of an Occurrence: an end is a time on the Occurrence's day, and the Series starts on another")
+	}
 	if _, _, e := selectCalendar(in.Calendar, c.DefaultCalendar); e != nil {
 		return EventUpdateResult{}, e
 	}
