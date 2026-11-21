@@ -35,6 +35,8 @@ What those say, and what the test in `test/hermesplugin` relies on:
 
 3. The configuration file is in the default place (`$XDG_CONFIG_HOME` if the Hermes process has it set, else `~/.config`, plus `/proton-calendar-manager/config.toml`), because Hermes starts the Server as `proton-calendar-manager serve` with no `--config`. The file is per host and is not part of the package. Another place needs the manual entry.
 
+If you cannot meet 2 or 3, you do not have to give up the package: [Keep the package for its skill](#keep-the-package-for-its-skill) describes how to keep it installed and point Hermes at the Server with an absolute path.
+
 ## Choose read-only or read-write
 
 `mode` in the configuration file decides, exactly as for Claude Code ([configuration](configuration.md)):
@@ -74,7 +76,7 @@ mcp_servers:
 
 ## Without the package
 
-This is the supported fallback when the package cannot be installed. Do not install the package at the same time: the `config.yaml` entry wins, but one source is clearer.
+This is the supported fallback when the package cannot be installed. Do not install the package for this set-up: with an entry of the same name the `config.yaml` entry wins, but one source is clearer. If you do want the package, for its skill, see [Keep the package for its skill](#keep-the-package-for-its-skill).
 
 ```yaml
 mcp_servers:
@@ -86,6 +88,22 @@ mcp_servers:
 
 Restart Hermes. `hermes mcp test proton-calendar` starts the Server and lists its Tools (five or eight). The skill is not installed this way: copy `hermes/skills/proton-calendar` into the Hermes skills directory if you want it.
 
+## Keep the package for its skill
+
+Use this when the package can be installed but its server entry cannot work as shipped: the Server is not on the `PATH` of the Hermes process, or its configuration file is not in the default place. The package's `mcp.json` can only use a bare command name, and Hermes refuses an absolute path there. A `config.yaml` entry has no such limit, so:
+
+- keep the package installed and enabled, for its skill;
+- add an entry under `mcp_servers` in `config.yaml` with the **same name** as the package's server (`proton-calendar`), an absolute `command` and `--config <path>`. That entry wins over the package's, so Hermes starts the Server you named, and the package contributes only the skill.
+
+```yaml
+mcp_servers:
+  proton-calendar:
+    command: /absolute/path/to/proton-calendar-manager
+    args: [serve, --config, /absolute/path/to/config.toml]
+```
+
+Add the entry **before** you enable the package. Until it exists, an enabled package makes Hermes try its own bare `proton-calendar-manager` command from `PATH`, which fails if the Server is not there. If the package is already enabled, add the entry and restart Hermes. Then verify as above: `hermes mcp test proton-calendar` starts the Server and lists its Tools, and the skill is listed as `proton-calendar-manager:proton-calendar`. Tool filters (`tools.exclude`) go into the same entry.
+
 ## Disable, remove, roll back
 
 ```sh
@@ -93,7 +111,7 @@ hermes plugins disable proton-calendar-manager     # keep it installed, stop usi
 hermes plugins remove proton-calendar-manager      # take it away
 ```
 
-Restart Hermes. After `remove`, `config.yaml`, other MCP servers, sessions and credentials of Hermes are as they were before the install, except for the empty `plugins` lists and version marker that Hermes writes on its own; the test below checks this. Hermes keeps a data directory for the package (`plugin-data/agent-plugin-proton-calendar-manager-…`) that holds nothing of the Server's and can be deleted. For the manual entry, delete the `proton-calendar` block and restart.
+Restart Hermes. After `remove`, `config.yaml`, other MCP servers, sessions and credentials of Hermes are as they were before the install, except for the empty `plugins` lists and version marker that Hermes writes on its own; the test below checks this. Hermes keeps a data directory for the package (`plugin-data/agent-plugin-proton-calendar-manager-…`) that holds nothing of the Server's and can be deleted. For the manual entry, delete the `proton-calendar` block and restart. If you kept the package for its skill, delete that block as well as removing the package: the entry would otherwise outlive it.
 
 Nothing here touches the Server's installation, its configuration, its Backend or its signed-in session. To go back to a read-only setup, set `mode = "read-only"` and restart Hermes. `logout` and deleting `$PCM_DIR` are described in the README.
 
