@@ -22,7 +22,9 @@ concurrency:
 jobs:
   backend-watch:
     name: backend-watch
-    runs-on: ubuntu-latest
+    # Self-hosted while the repository is private, like every job of the gate;
+    # see the comment in gate.yml.
+    runs-on: [self-hosted, ezop]
     timeout-minutes: 15
     env:
       GOFLAGS: -mod=readonly
