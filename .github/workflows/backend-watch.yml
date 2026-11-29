@@ -1,0 +1,107 @@
+# Weekly check of the pinned backend: a known vulnerability in the installed
+# executable, or a newer upstream release. One GitHub issue with a fixed title
+# carries the result. The run never changes the pin: moving it is the
+# operator's, see docs/backend.md. It runs only on a schedule or by hand, and it
+# always checks out the default branch, also when started by hand from another
+# one: the pin it compares is the one in the default branch.
+name: backend-watch
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: backend-watch
+  cancel-in-progress: false
+
+jobs:
+  backend-watch:
+    name: backend-watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOFLAGS: -mod=readonly
+      GOVULNCHECK_VERSION: v1.10.0
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: "Pinned backend: newer release or known vulnerability"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Every step up to the decision only reads. A failure in one of them fails
+      # the run and leaves the issue as it is.
+      - name: Install the pinned backend (hashes checked by backendfetch)
+        run: go run ./tools/backendfetch --target "$RUNNER_TEMP/pinned" --platform linux/amd64
+
+      # With -format json govulncheck exits 0 whether or not it found anything;
+      # a non-zero exit means it could not scan. The findings are read below.
+      - name: Scan the installed backend (govulncheck)
+        run: |
+          set -euo pipefail
+          go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" \
+            -mode=binary -format json "$RUNNER_TEMP/pinned/backend/proton" > "$RUNNER_TEMP/govulncheck.json"
+
+      - name: Read the latest upstream release (not a draft or pre-release)
+        run: |
+          set -euo pipefail
+          upstream=$(jq -r .repo backend.lock.json)
+          gh api "repos/$upstream/releases/latest" > "$RUNNER_TEMP/release.json"
+          jq -er '.tag_name | select(. != "")' "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/latest-tag"
+          jq -er '.html_url | select(. != "")' "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/latest-url"
+
+      - name: Look for the open issue
+        run: |
+          set -euo pipefail
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title > "$RUNNER_TEMP/issues.json"
+          jq -r --arg t "$ISSUE_TITLE" '[.[] | select(.title == $t) | .number] | min // empty' "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/issue-number"
+
+      - name: Decide
+        run: |
+          set -euo pipefail
+          open=false
+          [ -s "$RUNNER_TEMP/issue-number" ] && open=true
+          go run ./tools/backendwatch \
+            --latest-tag "$(cat "$RUNNER_TEMP/latest-tag")" \
+            --latest-url "$(cat "$RUNNER_TEMP/latest-url")" \
+            --govulncheck "$RUNNER_TEMP/govulncheck.json" \
+            --issue-open="$open" \
+            --body-file "$RUNNER_TEMP/body.md" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            > "$RUNNER_TEMP/action"
+
+      - name: Act on the issue
+        run: |
+          set -euo pipefail
+          number=$(cat "$RUNNER_TEMP/issue-number")
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          case "$(cat "$RUNNER_TEMP/action")" in
+            create)
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --body-file "$RUNNER_TEMP/body.md"
+              ;;
+            update)
+              gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+              ;;
+            close)
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Both checks are clean in $run_url: the pin is the latest release and govulncheck reports nothing."
+              ;;
+            none)
+              echo "Both checks are clean and no issue is open."
+              ;;
+            *)
+              echo "unexpected action: $(cat "$RUNNER_TEMP/action")" >&2
+              exit 1
+              ;;
+          esac
