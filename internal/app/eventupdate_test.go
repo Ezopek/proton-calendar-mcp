@@ -264,7 +264,7 @@ func TestUpdateTimesFollowTheRulesOfCreation(t *testing.T) {
 	bad("end before start", EventUpdateInput{Start: "2026-12-01T10:00", End: "2026-12-01T09:00"}, "end", domain.ReasonInvalidInput)
 	bad("a date for a timed Event", EventUpdateInput{Start: "2026-12-01"}, "start", domain.ReasonInvalidInput)
 	bad("seconds", EventUpdateInput{Start: "2026-12-01T10:00:30"}, "start", domain.ReasonInvalidInput)
-	bad("skipped hour", EventUpdateInput{Start: "2027-03-28T02:30"}, "start", domain.ReasonNonexistentLocalTime)
+	bad("skipped hour", EventUpdateInput{Start: "2026-03-29T02:30"}, "start", domain.ReasonNonexistentLocalTime)
 	bad("repeated hour", EventUpdateInput{Start: "2026-10-25T02:30"}, "start", domain.ReasonAmbiguousLocalTime)
 	bad("repeated hour with an offset", EventUpdateInput{Start: "2026-10-25T02:30:00+01:00"}, "start", domain.ReasonAmbiguousLocalTime)
 	// a move keeps the length: 02:00 plus its hour ends in the repeated hour on the night of the change

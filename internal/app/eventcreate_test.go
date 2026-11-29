@@ -170,7 +170,7 @@ func TestCreateValidationNamesTheFieldAndStartsNothing(t *testing.T) {
 		{"a bad duration", func(i *EventCreateInput) { i.Duration = "half an hour" }, "duration", domain.ReasonInvalidInput},
 		{"a zero duration", func(i *EventCreateInput) { i.Duration = "0m" }, "duration", domain.ReasonInvalidInput},
 		{"a duration over 31 days", func(i *EventCreateInput) { i.Duration = "32d" }, "duration", domain.ReasonInvalidInput},
-		{"a skipped local time", func(i *EventCreateInput) { i.Start = "2027-03-28T02:30" }, "start", domain.ReasonNonexistentLocalTime},
+		{"a skipped local time", func(i *EventCreateInput) { i.Start = "2026-03-29T02:30" }, "start", domain.ReasonNonexistentLocalTime},
 		{"a repeated local time", func(i *EventCreateInput) { i.Start = "2026-10-25T02:30" }, "start", domain.ReasonAmbiguousLocalTime},
 		{"a start outside the supported span", func(i *EventCreateInput) { i.Start = "2040-01-01T10:00" }, "start", domain.ReasonInvalidInput},
 		{"an RRULE prefix", func(i *EventCreateInput) { i.RRule = "RRULE:FREQ=DAILY" }, "rrule", domain.ReasonInvalidInput},

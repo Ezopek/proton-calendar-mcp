@@ -194,20 +194,20 @@ func TestRangeDaysTileWhereMidnightDoesNotExist(t *testing.T) {
 // midnight of a repeated one), too early (the previous date) or exact, the result is
 // the earliest instant on the date.
 func TestFirstInstantOnDateDoesNotDependOnTheGuess(t *testing.T) {
-	zone := mustZone(t, "America/Havana")                  // 2026-11-01 01:00 -> 00:00: midnight happens twice
-	first := time.Date(2026, 11, 1, 4, 0, 0, 0, time.UTC)  // 00:00 -04
-	second := time.Date(2026, 11, 1, 5, 0, 0, 0, time.UTC) // 00:00 -05
+	zone := mustZone(t, "America/Havana")                  // 2025-11-02 01:00 -> 00:00: midnight happens twice
+	first := time.Date(2025, 11, 2, 4, 0, 0, 0, time.UTC)  // 00:00 -04
+	second := time.Date(2025, 11, 2, 5, 0, 0, 0, time.UTC) // 00:00 -05
 	for name, guess := range map[string]time.Time{
 		"second midnight": second, "first midnight": first, "previous date": first.Add(-90 * time.Minute),
 		"late in the day": second.Add(10 * time.Hour),
 	} {
-		got := firstInstantOn("2026-11-01", guess, zone)
+		got := firstInstantOn("2025-11-02", guess, zone)
 		if !got.Equal(first) {
 			t.Errorf("guess %s: %v, want %v", name, got, first)
 		}
 	}
 	// and the public range agrees, whatever time.Date returned
-	r, e := NewRange(zone, "2026-11-01", "2026-11-01")
+	r, e := NewRange(zone, "2025-11-02", "2025-11-02")
 	if e != nil {
 		t.Fatal(*e)
 	}
@@ -215,7 +215,7 @@ func TestFirstInstantOnDateDoesNotDependOnTheGuess(t *testing.T) {
 		t.Fatalf("%v - %v", r.Start, r.End)
 	}
 	// the property itself, directly: on the date, and one instant earlier is the previous date
-	if r.Start.In(zone).Format("2006-01-02") != "2026-11-01" || r.Start.Add(-time.Minute).In(zone).Format("2006-01-02") != "2026-10-31" {
+	if r.Start.In(zone).Format("2006-01-02") != "2025-11-02" || r.Start.Add(-time.Minute).In(zone).Format("2006-01-02") != "2025-11-01" {
 		t.Fatalf("not the first instant of the date: %v", r.Start)
 	}
 }
