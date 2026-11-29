@@ -94,6 +94,17 @@ This writes a `.mcp.json` with the command `serve` (add `--config <path>` after 
 
 If you raise `tool_deadline_s`, raise Claude Code's own MCP tool timeout with it.
 
+**Updating**
+
+After a pin move, replace the Server executable and the Backend together: build the Server again (step 1) and fetch the Backend again (step 2), then restart the Server in each client.
+
+A running Server checks the Backend when it starts and again, by checksum, before every run of it. If the file at `$PCM_DIR/backend/proton` changes while a Server is running (the Backend alone, or `$PCM_DIR` as a whole), that Server refuses every Tool call that needs the Backend with `backend_version_mismatch` and `details.reason` `binary_changed` until it is started again. The Server does not read the Backend again on its own, so the new file is not picked up until then, and the error's `details.expected` and `details.actual` still show the pinned version the running Server was built for and the version it found at start (for example both `5.5.0` after an update to v5.6.0), not the new file's. Replacing only the Server executable does not cause this: the running Server keeps going and the new build runs from its next start.
+
+To start the Server again:
+
+- Claude Code: reconnect it with `/mcp`, or start a new conversation;
+- Hermes: restart Hermes, and stop any gateway process that is still running, as it keeps its Server ([Hermes](docs/hermes.md#choose-read-only-or-read-write)).
+
 ## Use it from Hermes Agent
 
 The `hermes/` directory is a thin [Agent Plugins v1](https://agent-plugins.org) package for Hermes Agent: `plugin.json`, `mcp.json` (which starts the installed `proton-calendar-manager serve`) and one skill that tells the model what the Tools do and the difference between `read-only` and `read-write`. It has no Calendar logic and no binary; Hermes runs the same Server, with the same configuration file and `mode`.
