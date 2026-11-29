@@ -15,14 +15,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # While the repository is private, every job runs on the self-hosted runner,
+  # because hosted minutes are not available. Before or at publication, Linux
+  # returns to hosted runners and the Windows unit tests return to
+  # `windows-latest`; a self-hosted runner on a public repository with forks is
+  # unsafe. See README.md, "Development".
   unit:
-    name: unit (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: unit (linux)
+    runs-on: [self-hosted, ezop]
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
     env:
       GOFLAGS: -mod=readonly
     steps:
@@ -48,45 +49,55 @@ jobs:
           fi
           go test ./...
 
-      # A plain `go test` prints nothing for a test that passes, and a skipped
-      # test looks like a pass. These tests make real directory junctions and run
-      # the real Windows resolver, so they are run again, verbosely, and the step
-      # fails unless each one reports PASS and nothing is skipped.
-      - name: Windows state-directory tests (must run, must pass)
-        if: runner.os == 'Windows' && !cancelled()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $names = @('TestTheRealResolverFollowsAJunctionAndKeepsTheMissingTail', 'TestAStateDirectoryReachedThroughAJunctionIsJudgedWhereItLeads', 'TestServeRefusesAJunctionToPublicBeforeAnything')
-          $pattern = '^(' + ($names -join '|') + ')$'
-          $out = (go test -count=1 -v -timeout 120s -run $pattern ./cmd/proton-calendar-manager 2>&1 | Out-String)
-          $code = $LASTEXITCODE
-          Write-Host $out
-          $missing = @($names | Where-Object { $out -notmatch ('--- PASS: ' + $_ + ' ') })
-          if ($code -ne 0 -or $missing.Count -gt 0 -or $out -match '--- SKIP') {
-            Write-Host "::error::go test exit $code; tests without PASS: $($missing -join ', '); skipped: $($out -match '--- SKIP')"
-            exit 1
-          }
+  # Cross-checks the Windows target from Linux: it compiles the Windows build and
+  # type-checks every test file (vet does), but runs no Windows test.
+  windows:
+    name: unit (windows, cross-check)
+    runs-on: [self-hosted, ezop]
+    timeout-minutes: 30
+    env:
+      GOFLAGS: -mod=readonly
+      GOOS: windows
+      GOARCH: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-  # The required check. It fails when the unit job fails on either OS.
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build and vet for Windows
+        shell: bash
+        run: |
+          go build ./...
+          go vet ./...
+
+  # The required check. It fails when either unit job fails.
   gate:
     name: gate
-    needs: unit
+    needs: [unit, windows]
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ezop]
     timeout-minutes: 5
     steps:
-      - name: Require every OS to pass
+      - name: Require every unit job to pass
         env:
           UNIT_RESULT: ${{ needs.unit.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
         run: |
           echo "unit: $UNIT_RESULT"
+          echo "windows: $WINDOWS_RESULT"
           test "$UNIT_RESULT" = success
+          test "$WINDOWS_RESULT" = success
 
   alarm:
     needs: gate
     if: failure() && github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ezop]
     permissions:
       issues: write
     steps:

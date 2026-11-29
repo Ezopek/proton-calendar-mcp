@@ -11,7 +11,7 @@ The unit tests use a fake Backend and recorded, scrubbed fixtures, among them re
 | Platform | State |
 |---|---|
 | Linux (amd64) | Build, unit tests and the install below. Live use is what the checklist tests. |
-| Windows (amd64) | Builds and passes the unit tests in CI. Live use is not yet qualified; there is no install guide for it. |
+| Windows (amd64) | CI cross-compiles and vets it from Linux; no Windows test runs in CI while the repository is private (see [Development](#development)). Live use is not yet qualified; there is no install guide for it. |
 
 ## Install on Linux
 
@@ -182,6 +182,6 @@ The two Servers share the Profile's session and its lock, which is taken per Bac
 go build -mod=readonly ./... && go vet -mod=readonly ./... && gofmt -l .
 ```
 
-`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux and Windows. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
+`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux. For Windows the gate runs `GOOS=windows GOARCH=amd64 go build ./...` and `go vet ./...` on Linux, which compiles the Windows build and type-checks the test files but runs no Windows test. While the repository is private, every CI job runs on a self-hosted runner, because GitHub-hosted minutes are not available. Before or at publication, Linux returns to GitHub-hosted runners and the Windows unit tests (including the junction tests of the state directory) return to `windows-latest`, because a self-hosted runner on a public repository with forks is unsafe. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
 
 The repository is MIT licensed; see [LICENSE](LICENSE).
