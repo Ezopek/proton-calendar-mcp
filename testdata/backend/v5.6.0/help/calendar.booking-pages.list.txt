@@ -1,0 +1,20 @@
+List your booking pages.
+
+The links are not shown; `booking-pages get` shows one.
+
+Usage:
+  proton calendar booking-pages list [flags]
+
+Examples:
+  proton calendar booking-pages list
+  proton calendar booking-pages list --sort created
+
+Flags:
+      --desc          Reverse the order
+  -h, --help          help for list
+      --limit int     How many booking pages per page; 0 for all of them
+      --page int      Which page of results, counting from zero
+      --sort string   Order by: title, calendar, created (default "title")
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/booking-pages/#list

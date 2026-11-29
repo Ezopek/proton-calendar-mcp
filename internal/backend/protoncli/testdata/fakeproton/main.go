@@ -12,7 +12,7 @@
 //
 // What it does is chosen by files next to it, named after its own path:
 //
-//	<exe>.version   the version to report (default 5.5.0)
+//	<exe>.version   the version to report (default 5.6.0)
 //	<exe>.mode      for the read: ok (default) | expired | unsigned | hv | hv-refused |
 //	                hv-browser | exit2 | exit:N | notjson | sleep:MS
 //	<exe>.signin    for account login/logout: ok (default) | fail:N | pinned-interrupt
@@ -31,7 +31,7 @@
 //
 // The wordings of expired, unsigned, hv and hv-refused were taken from an earlier
 // build of the Backend, each with exit status 2 as there. They were not
-// re-recorded on v5.5.0 (that needs a signed-out session, and the recording only
+// re-recorded on v5.6.0 (that needs a signed-out session, and the recording only
 // reads), so they are a model, not a recording.
 //
 // pinned-interrupt models what that earlier build does at a password prompt when
@@ -97,7 +97,7 @@ func main() {
 	record(exe, map[string]any{"argv": args, "cwd": cwd, "env_names": names})
 	switch {
 	case len(args) == 1 && args[0] == "version":
-		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.5.0"))
+		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.6.0"))
 	case read(exe+".fixtures", "") != "":
 		replay(read(exe+".fixtures", ""), args)
 	case len(args) >= 3 && strings.Join(args[:3], " ") == "calendar events create":
@@ -210,7 +210,7 @@ func signIn(exe, cwd string, names []string, args []string) {
 }
 
 // create is `calendar events create` as the Backend prints it on success (recorded
-// from v5.5.0: action, count, dry_run, ids as <calendar>/<event>, kind, name), or one of the
+// from v5.6.0: action, count, dry_run, ids as <calendar>/<event>, kind, name), or one of the
 // ways it can end otherwise. The exit statuses are the Backend's (internal/cli/exit.go).
 func create(exe string, args []string) {
 	cal, title := "", ""
@@ -257,7 +257,7 @@ func create(exe string, args []string) {
 }
 
 // update is `calendar events update` as the Backend prints it on success (recorded from
-// v5.5.0: the same confirmation as a creation, with the action updated and the target
+// v5.6.0: the same confirmation as a creation, with the action updated and the target
 // as it was given), or one of the ways it can end otherwise. The target is the first
 // argument after the command.
 func update(exe string, args []string) {
@@ -300,7 +300,7 @@ func update(exe string, args []string) {
 }
 
 // del is `calendar events delete` as the Backend prints it on success (recorded from
-// v5.5.0: the confirmation of a creation, with the action deleted and the target as it
+// v5.6.0: the confirmation of a creation, with the action deleted and the target as it
 // was given), or one of the ways it can end otherwise. The target is the first argument
 // after the command.
 func del(exe string, args []string) {

@@ -1,0 +1,26 @@
+List when people are busy in a date range.
+
+With neither --after nor --before it covers the next 7 days, starting today.
+With one of them, it covers the 7 days starting or ending there.
+
+It needs a Duo, Family, Visionary or business plan. Somebody whose busy times
+Proton will not show, such as anyone outside Proton, is listed as unknown. A
+busy time says when, never what.
+
+Usage:
+  proton calendar busy-times list EMAIL... [flags]
+
+Examples:
+  proton calendar busy-times list jane.roe@example.com
+  proton calendar busy-times list jane.roe@example.com alex.roe@example.com --after 2026-05-04 --before 2026-05-08
+  proton calendar busy-times list jane.roe@example.com --output json
+
+Flags:
+      --after string    First day to include (YYYY-MM-DD)
+      --before string   Last day to include (YYYY-MM-DD)
+  -h, --help            help for list
+      --limit int       How many busy times per page; 0 for all of them
+      --page int        Which page of results, counting from zero
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/busy-times/#list

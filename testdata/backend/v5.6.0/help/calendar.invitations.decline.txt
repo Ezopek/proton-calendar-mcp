@@ -1,0 +1,10 @@
+Turn down a calendar somebody offered you
+
+Usage:
+  proton calendar invitations decline REF... [flags]
+
+Examples:
+  proton calendar invitations decline Work
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/invitations/#decline

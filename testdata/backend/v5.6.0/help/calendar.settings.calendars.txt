@@ -1,0 +1,16 @@
+The calendars you keep events in
+
+Usage:
+  proton calendar settings calendars <command>
+
+Commands:
+  create  Create a calendar, subscribe to one, or add public holidays
+  delete  Delete calendars, and every event in them
+  get     Show one calendar, with the defaults it gives new events
+  leave   Leave calendars somebody shared with you
+  list    List your calendars
+  share   Who else can see a calendar
+  update  Rename or recolor a calendar, or change what it gives new events
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars

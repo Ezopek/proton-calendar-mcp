@@ -60,8 +60,8 @@ func backend(t *testing.T, mode string) string {
 }
 
 // realOutput is the output of `proton version` of the locked release
-// v5.5.0, observed on linux/amd64 with the real binary.
-const realOutput = "Version:   5.5.0\nGo:        go1.27.4\nPlatform:  linux/amd64\nRevision:  191035f79e7e\n"
+// v5.6.0, observed on linux/amd64 with the real binary.
+const realOutput = "Version:   5.6.0\nGo:        go1.27.4\nPlatform:  linux/amd64\nRevision:  d1de5377e973\n"
 
 func TestParseVersionReadsTheRealOutput(t *testing.T) {
 	for name, in := range map[string]string{
@@ -69,8 +69,8 @@ func TestParseVersionReadsTheRealOutput(t *testing.T) {
 		"CRLF line endings":    strings.ReplaceAll(realOutput, "\n", "\r\n"),
 		"extra lines around":   "banner\n" + realOutput + "Extra:     field\n",
 		"no trailing newline":  strings.TrimSuffix(realOutput, "\n"),
-		"tabs as separator":    "Version:\t5.5.0\n",
-		"trailing blanks":      "Version:   5.5.0   \n",
+		"tabs as separator":    "Version:\t5.6.0\n",
+		"trailing blanks":      "Version:   5.6.0   \n",
 		"snapshot token":       "Version:   5.1.0-SNAPSHOT-fd3d3ad\n",
 		"upstream looking one": "Version:   5.1.0\n",
 	} {
@@ -79,7 +79,7 @@ func TestParseVersionReadsTheRealOutput(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := "5.5.0"
+			want := "5.6.0"
 			switch name {
 			case "snapshot token":
 				want = "5.1.0-SNAPSHOT-fd3d3ad"
@@ -97,13 +97,13 @@ func TestParseVersionRefusesAnythingElse(t *testing.T) {
 	for name, in := range map[string]string{
 		"empty":                 "",
 		"no version line":       "hello\nGo: go1.27.0\n",
-		"two version lines":     realOutput + "Version:   5.5.1\n",
+		"two version lines":     realOutput + "Version:   5.6.1\n",
 		"empty token":           "Version:\n",
 		"empty token, blanks":   "Version:    \n",
-		"two tokens":            "Version:   5.5.0 extra\n",
-		"no separator":          "Version:5.5.0\n",
-		"lower case key":        "version:   5.5.0\n",
-		"indented key":          "  Version:   5.5.0\n",
+		"two tokens":            "Version:   5.6.0 extra\n",
+		"no separator":          "Version:5.6.0\n",
+		"lower case key":        "version:   5.6.0\n",
+		"indented key":          "  Version:   5.6.0\n",
 		"control character":     "Version:   5.1.0\x1b[31m\n",
 		"non ascii token":       "Version:   5.1.0-\u202eezop.1\n",
 		"token too long":        "Version:   " + strings.Repeat("9", 65) + "\n",
@@ -120,8 +120,8 @@ func TestParseVersionRefusesAnythingElse(t *testing.T) {
 
 func TestGateProbeAgainstTheFakeBackend(t *testing.T) {
 	ctx := context.Background()
-	got, err := GateProbe{}.Version(ctx, backend(t, "version\n5.5.0"))
-	if err != nil || got != "5.5.0" {
+	got, err := GateProbe{}.Version(ctx, backend(t, "version\n5.6.0"))
+	if err != nil || got != "5.6.0" {
 		t.Fatalf("got %q, %v", got, err)
 	}
 	// An Upstream looking answer is returned as it is; deciding is the gate's job.
@@ -133,7 +133,7 @@ func TestGateProbeAgainstTheFakeBackend(t *testing.T) {
 
 func TestGateProbeFailuresAreErrorsWithFixedText(t *testing.T) {
 	for name, mode := range map[string]string{
-		"non-zero exit": "exit\n3", "no version line": "noversion", "two version lines": "dupversion", "too much output": "huge\n5.5.0",
+		"non-zero exit": "exit\n3", "no version line": "noversion", "two version lines": "dupversion", "too much output": "huge\n5.6.0",
 	} {
 		t.Run(name, func(t *testing.T) {
 			v, err := GateProbe{}.Version(context.Background(), backend(t, mode))
@@ -156,7 +156,7 @@ func TestGateProbeHonoursItsDeadlineAndTheCallersContext(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := (GateProbe{}).Version(ctx, backend(t, "version\n5.5.0")); err == nil {
+	if _, err := (GateProbe{}).Version(ctx, backend(t, "version\n5.6.0")); err == nil {
 		t.Fatal("a cancelled context must not produce a version")
 	}
 	if d := time.Since(start); d > 10*time.Second {

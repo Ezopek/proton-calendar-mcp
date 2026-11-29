@@ -9,17 +9,17 @@ import (
 const good = `{
   "schema": 1,
   "repo": "roman-16/proton-cli",
-  "tag": "v5.5.0",
-  "version": "5.5.0",
+  "tag": "v5.6.0",
+  "version": "5.6.0",
   "platforms": {
     "linux/amd64": {
-      "asset": "proton-cli_5.5.0_linux_amd64.tar.gz",
+      "asset": "proton-cli_5.6.0_linux_amd64.tar.gz",
       "archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
       "member": "proton",
       "binary_sha256": "3daf0a60c6a9f00073e9a42021d79df47eb3ab19864e6c06618f45e8b38d1dab"
     },
     "windows/amd64": {
-      "asset": "proton-cli_5.5.0_windows_amd64.zip",
+      "asset": "proton-cli_5.6.0_windows_amd64.zip",
       "archive_sha256": "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
       "member": "proton.exe",
       "binary_sha256": "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467"
@@ -42,7 +42,7 @@ func TestParseAcceptsTheGoodLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Schema != 1 || l.Repo != "roman-16/proton-cli" || l.Tag != "v5.5.0" || l.Version != "5.5.0" {
+	if l.Schema != 1 || l.Repo != "roman-16/proton-cli" || l.Tag != "v5.6.0" || l.Version != "5.6.0" {
 		t.Fatalf("header: %+v", l)
 	}
 	if len(l.Platforms) != 2 {
@@ -60,7 +60,7 @@ func TestParseAcceptsTheGoodLock(t *testing.T) {
 func TestParseAcceptsOtherWellFormedVersions(t *testing.T) {
 	// Positive controls for the version rule: numbers other than the current
 	// release are fine as long as the form is X.Y.Z and tag/assets agree.
-	s := strings.NewReplacer("5.5.0", "12.0.3").Replace(good)
+	s := strings.NewReplacer("5.6.0", "12.0.3").Replace(good)
 	l, err := Parse([]byte(s))
 	if err != nil {
 		t.Fatal(err)
@@ -109,16 +109,16 @@ func TestParseRejects(t *testing.T) {
 		{"wrong type for a string", edit(t, `"member": "proton",`, `"member": 7,`), "backend lock"},
 
 		// Version form and tag agreement.
-		{"fork build version", strings.NewReplacer(`"version": "5.5.0"`, `"version": "5.5.0-ezop.1"`).Replace(good), "version"},
-		{"version with a pre-release suffix", strings.NewReplacer(`"version": "5.5.0"`, `"version": "5.5.0-rc.1"`).Replace(good), "version"},
-		{"version missing the patch number", strings.NewReplacer(`"version": "5.5.0"`, `"version": "5.5"`).Replace(good), "version"},
-		{"version with four parts", strings.NewReplacer(`"version": "5.5.0"`, `"version": "5.5.0.1"`).Replace(good), "version"},
-		{"version leading zero", strings.NewReplacer(`"version": "5.5.0"`, `"version": "05.5.0"`).Replace(good), "version"},
-		{"version with v prefix", strings.NewReplacer(`"version": "5.5.0"`, `"version": "v5.5.0"`).Replace(good), "version"},
-		{"version with trailing space", strings.NewReplacer(`"version": "5.5.0"`, `"version": "5.5.0 "`).Replace(good), "version"},
-		{"missing version", edit(t, `"version": "5.5.0",`, ``), "version"},
-		{"tag does not match version", edit(t, `"tag": "v5.5.0"`, `"tag": "v5.5.1"`), "tag"},
-		{"tag without v", edit(t, `"tag": "v5.5.0"`, `"tag": "5.5.0"`), "tag"},
+		{"fork build version", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.6.0-ezop.1"`).Replace(good), "version"},
+		{"version with a pre-release suffix", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.6.0-rc.1"`).Replace(good), "version"},
+		{"version missing the patch number", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.5"`).Replace(good), "version"},
+		{"version with four parts", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.6.0.1"`).Replace(good), "version"},
+		{"version leading zero", strings.NewReplacer(`"version": "5.6.0"`, `"version": "05.6.0"`).Replace(good), "version"},
+		{"version with v prefix", strings.NewReplacer(`"version": "5.6.0"`, `"version": "v5.6.0"`).Replace(good), "version"},
+		{"version with trailing space", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.6.0 "`).Replace(good), "version"},
+		{"missing version", edit(t, `"version": "5.6.0",`, ``), "version"},
+		{"tag does not match version", edit(t, `"tag": "v5.6.0"`, `"tag": "v5.6.1"`), "tag"},
+		{"tag without v", edit(t, `"tag": "v5.6.0"`, `"tag": "5.6.0"`), "tag"},
 
 		// Platforms.
 		{"unknown platform darwin/arm64", edit(t, `"linux/amd64": {`, `"darwin/arm64": {`), "darwin/arm64"},
@@ -130,7 +130,7 @@ func TestParseRejects(t *testing.T) {
 		{"missing linux platform", strings.Replace(good, good[strings.Index(good, `"linux/amd64"`):strings.Index(good, `"windows/amd64"`)], ``, 1), "linux/amd64"},
 		{"missing windows platform", strings.Replace(good, `,
     "windows/amd64": {
-      "asset": "proton-cli_5.5.0_windows_amd64.zip",
+      "asset": "proton-cli_5.6.0_windows_amd64.zip",
       "archive_sha256": "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
       "member": "proton.exe",
       "binary_sha256": "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467"
@@ -156,13 +156,13 @@ func TestParseRejects(t *testing.T) {
 		{"empty member", edit(t, `"member": "proton"`, `"member": ""`), "member"},
 
 		// Asset names.
-		{"linux asset is a zip", edit(t, `proton-cli_5.5.0_linux_amd64.tar.gz`, `proton-cli_5.5.0_linux_amd64.zip`), "asset"},
-		{"windows asset is a tarball", edit(t, `proton-cli_5.5.0_windows_amd64.zip`, `proton-cli_5.5.0_windows_amd64.tar.gz`), "asset"},
-		{"asset for another version", edit(t, `proton-cli_5.5.0_linux_amd64.tar.gz`, `proton-cli_5.5.1_linux_amd64.tar.gz`), "asset"},
-		{"asset for another platform", edit(t, `proton-cli_5.5.0_linux_amd64.tar.gz`, `proton-cli_5.5.0_linux_arm64.tar.gz`), "asset"},
-		{"asset with a path", edit(t, `"asset": "proton-cli_5.5.0_linux_amd64.tar.gz"`, `"asset": "dl/proton-cli_5.5.0_linux_amd64.tar.gz"`), "asset"},
-		{"asset is the raw binary name", edit(t, `proton-cli_5.5.0_linux_amd64.tar.gz`, `proton-cli_linux_amd64`), "asset"},
-		{"empty asset", edit(t, `"asset": "proton-cli_5.5.0_linux_amd64.tar.gz"`, `"asset": ""`), "asset"},
+		{"linux asset is a zip", edit(t, `proton-cli_5.6.0_linux_amd64.tar.gz`, `proton-cli_5.6.0_linux_amd64.zip`), "asset"},
+		{"windows asset is a tarball", edit(t, `proton-cli_5.6.0_windows_amd64.zip`, `proton-cli_5.6.0_windows_amd64.tar.gz`), "asset"},
+		{"asset for another version", edit(t, `proton-cli_5.6.0_linux_amd64.tar.gz`, `proton-cli_5.6.1_linux_amd64.tar.gz`), "asset"},
+		{"asset for another platform", edit(t, `proton-cli_5.6.0_linux_amd64.tar.gz`, `proton-cli_5.6.0_linux_arm64.tar.gz`), "asset"},
+		{"asset with a path", edit(t, `"asset": "proton-cli_5.6.0_linux_amd64.tar.gz"`, `"asset": "dl/proton-cli_5.6.0_linux_amd64.tar.gz"`), "asset"},
+		{"asset is the raw binary name", edit(t, `proton-cli_5.6.0_linux_amd64.tar.gz`, `proton-cli_linux_amd64`), "asset"},
+		{"empty asset", edit(t, `"asset": "proton-cli_5.6.0_linux_amd64.tar.gz"`, `"asset": ""`), "asset"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

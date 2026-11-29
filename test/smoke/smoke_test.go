@@ -195,7 +195,7 @@ func TestTheErrorEnvelopeIsAnErrorResultInBothFormsOnAMismatch(t *testing.T) {
 		t.Fatalf("%v", closed.env)
 	}
 	d := closed.env["error"].(map[string]any)["details"].(map[string]any)
-	if d["expected"] != "5.5.0" || d["actual"] != "5.1.0" || d["reason"] != "version_mismatch" {
+	if d["expected"] != "5.6.0" || d["actual"] != "5.1.0" || d["reason"] != "version_mismatch" {
 		t.Fatalf("details: %v", d)
 	}
 

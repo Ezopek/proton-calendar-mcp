@@ -21,7 +21,7 @@ import (
 
 func mismatch() *domain.Error {
 	e := domain.NewError(domain.CodeBackendVersionMismatch, "the Backend is not the locked build",
-		domain.BackendMismatchDetails{Expected: "5.5.0", Actual: "5.1.0", Reason: "version_mismatch"})
+		domain.BackendMismatchDetails{Expected: "5.6.0", Actual: "5.1.0", Reason: "version_mismatch"})
 	return &e
 }
 
@@ -49,7 +49,7 @@ func TestTheServingGateClosesEveryToolExceptHealth(t *testing.T) {
 	if !res.IsError || e["code"] != "backend_version_mismatch" || e["retryable"] != false {
 		t.Fatalf("%v", env)
 	}
-	if d := e["details"].(map[string]any); d["expected"] != "5.5.0" || d["actual"] != "5.1.0" || d["reason"] != "version_mismatch" {
+	if d := e["details"].(map[string]any); d["expected"] != "5.6.0" || d["actual"] != "5.1.0" || d["reason"] != "version_mismatch" {
 		t.Fatalf("%v", d)
 	}
 	// still serving: health answers, and the closed Tool is still closed

@@ -1,0 +1,20 @@
+Give somebody a calendar.
+
+Only another Proton account can be given one.
+
+They are sent an invitation and see nothing until they accept. A viewer reads
+the calendar; an editor changes it too.
+
+Usage:
+  proton calendar settings calendars share add REF EMAIL [flags]
+
+Examples:
+  proton calendar settings calendars share add Work jane@proton.me
+  proton calendar settings calendars share add Work jane@proton.me --access editor
+
+Flags:
+      --access string   What they may do with it: viewer, editor (default "viewer")
+  -h, --help            help for add
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-share-add

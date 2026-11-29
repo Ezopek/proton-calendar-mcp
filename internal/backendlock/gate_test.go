@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const lockedVersion = "5.5.0"
+const lockedVersion = "5.6.0"
 
 var goodBinary = []byte("pretend this is the locked proton executable\n")
 
@@ -247,17 +247,17 @@ func TestActiveOverrideRelaxesOnlyTheChecksum(t *testing.T) {
 func TestOverrideNeverRelaxesTheVersion(t *testing.T) {
 	versions := map[string]string{
 		"older release":           "5.4.0",
-		"another patch":           "5.5.1",
+		"another patch":           "5.6.1",
 		"another base":            "6.0.0",
-		"a fork build":            "5.5.0-ezop.1",
+		"a fork build":            "5.6.0-ezop.1",
 		"empty":                   "",
-		"leading space":           " 5.5.0",
-		"trailing newline":        "5.5.0\n",
-		"v prefix":                "v5.5.0",
-		"longer suffix":           "5.5.0-dirty",
+		"leading space":           " 5.6.0",
+		"trailing newline":        "5.6.0\n",
+		"v prefix":                "v5.6.0",
+		"longer suffix":           "5.6.0-dirty",
 		"prefix of the real one":  "5.5",
-		"snapshot":                "5.5.0-SNAPSHOT-191035f",
-		"two versions":            "5.5.0 5.4.0",
+		"snapshot":                "5.6.0-SNAPSHOT-d1de537",
+		"two versions":            "5.6.0 5.4.0",
 		"locked version, padded":  lockedVersion + "\x00",
 		"locked version, doubled": lockedVersion + lockedVersion,
 	}
@@ -324,8 +324,8 @@ func TestProbeSeesTheContext(t *testing.T) {
 func TestHostileVersionTextIsCappedAndPrintable(t *testing.T) {
 	for name, v := range map[string]string{
 		"very long":     strings.Repeat("9", 1<<20),
-		"control chars": "5.5.0\x1b[31m\nINJECTED",
-		"non ascii":     "5.5.0-\u202edirty",
+		"control chars": "5.6.0\x1b[31m\nINJECTED",
+		"non ascii":     "5.6.0-\u202edirty",
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := check(t, newGate(goodBinary, &fakeProbe{version: v}), writeBinary(t, goodBinary))
@@ -595,7 +595,7 @@ func TestTheEmbeddedLockIsUsableByTheGate(t *testing.T) {
 	g := Gate{Lock: lock, Platform: "linux/amd64", Probe: probe}
 	r := check(t, g, writeBinary(t, goodBinary)) // not the real binary
 	wantFail(t, r, ReasonChecksumMismatch)
-	if r.ExpectedSHA256 != lock.Platforms["linux/amd64"].BinarySHA256 || r.ExpectedVersion != "5.5.0" {
+	if r.ExpectedSHA256 != lock.Platforms["linux/amd64"].BinarySHA256 || r.ExpectedVersion != "5.6.0" {
 		t.Fatalf("expectation from the embedded lock: %+v", r)
 	}
 	if len(probe.paths) != 0 {

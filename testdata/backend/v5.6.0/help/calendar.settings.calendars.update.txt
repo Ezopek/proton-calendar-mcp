@@ -1,0 +1,31 @@
+Rename or recolor a calendar, or change what it gives new events.
+
+Defaults are set per calendar, so a work calendar can open half-hour
+meetings with a reminder while a personal one does not. --default-duration
+and --default apply only to a personal calendar of your own, and a holidays
+calendar takes only --color, --remind-all-day, --no-remind and --busy.
+
+Usage:
+  proton calendar settings calendars update REF [flags]
+
+Examples:
+  proton calendar settings calendars update Work --name Office
+  proton calendar settings calendars update Work --color enzian
+  proton calendar settings calendars update Work --default-duration 30m --remind 15m
+  proton calendar settings calendars update Personal --busy off
+  proton calendar settings calendars update Work --default
+  proton calendar settings calendars update 'Holidays in Austria' --remind-all-day 1d
+
+Flags:
+      --busy string                  Whether events here make you look busy to others: on, off
+      --color string                 New accent color, by name (purple) or hex (#8080FF)
+      --default                      Make new events go here when nothing names another calendar
+      --default-duration string      How long a new event lasts unless it says otherwise (e.g. 30m, 1h)
+  -h, --help                         help for update
+      --name string                  New name
+      --no-remind                    Give new events no reminder by default
+      --remind stringArray           Default reminder for a new event, as DURATION or DURATION:email (repeatable)
+      --remind-all-day stringArray   Default reminder for a new all-day event (repeatable)
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-update

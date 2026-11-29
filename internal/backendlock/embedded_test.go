@@ -7,22 +7,22 @@ import (
 	lockdata "github.com/Ezopek/proton-calendar-manager"
 )
 
-// evidence is typed from the verified official release record for v5.5.0; the lock
+// evidence is typed from the verified official release record for v5.6.0; the lock
 // must match it exactly.
 type evidenceRow struct{ asset, archive, member, binary string }
 
 var evidence = map[string]evidenceRow{
 	"linux/amd64": {
-		asset:   "proton-cli_5.5.0_linux_amd64.tar.gz",
-		archive: "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+		asset:   "proton-cli_5.6.0_linux_amd64.tar.gz",
+		archive: "023a38050ecc9762dd42bb26bf11e310e1e6d0f3d055430039811955d344f6b8",
 		member:  "proton",
-		binary:  "3daf0a60c6a9f00073e9a42021d79df47eb3ab19864e6c06618f45e8b38d1dab",
+		binary:  "81d7c96fde1d6e53245ab420f2c067223a5078a495ec6b297fe442d769f4f4f4",
 	},
 	"windows/amd64": {
-		asset:   "proton-cli_5.5.0_windows_amd64.zip",
-		archive: "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
+		asset:   "proton-cli_5.6.0_windows_amd64.zip",
+		archive: "a8f3b3393597cf46bd9bb585b579713219a53e28f8ec01360b3446e50d6fed99",
 		member:  "proton.exe",
-		binary:  "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467",
+		binary:  "4673fc1d102b32e980570ed0840d8e5fd55c82a5fd7698562201c40fc96c4914",
 	},
 }
 
@@ -31,7 +31,7 @@ func TestEmbeddedLockMatchesTheEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Repo != "roman-16/proton-cli" || l.Tag != "v5.5.0" || l.Version != "5.5.0" {
+	if l.Repo != "roman-16/proton-cli" || l.Tag != "v5.6.0" || l.Version != "5.6.0" {
 		t.Fatalf("header: repo %q tag %q version %q", l.Repo, l.Tag, l.Version)
 	}
 	if len(l.Platforms) != len(evidence) {
