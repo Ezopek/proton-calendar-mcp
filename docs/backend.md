@@ -38,6 +38,38 @@ Current pin: **v5.5.0** (published 2026-11-13).
   --confirm`) is present with the same meaning.
 - The three commands the write Tools use (`calendar events create`, `calendar events update` and `calendar events delete`) were run against a development account and their output recorded (`testdata/backend/v5.5.0/create`, `update` and `delete`), and the Server's write Tools were run end to end over MCP on that account by the opt-in live acceptance (`test/live`).
 
+## The weekly check
+
+Nothing else watches the pinned backend: it is not a Go dependency, so no
+dependency updater sees it, and govulncheck is not part of the gate. The workflow
+`.github/workflows/backend-watch.yml` runs every Monday (05:17 UTC) and by hand,
+on a GitHub-hosted Linux runner, and always on the default branch. It installs
+the `linux/amd64` backend with `tools/backendfetch` (archive and executable
+hashes checked), runs `govulncheck -mode=binary` on the installed file, reads
+the latest non-draft, non-pre-release upstream release and compares its tag with
+the `tag` in `backend.lock.json`. It never changes the pin, pushes or opens a
+pull request.
+
+The result is one GitHub issue titled "Pinned backend: newer release or known
+vulnerability". A difference of tags or a govulncheck finding creates it, or
+updates its body when it is open; a clean run closes an open one with a comment
+linking the run. If the fetch, a hash check, the release lookup or govulncheck
+itself fails, the run fails and the issue is left alone. govulncheck is pinned
+to an exact version in the workflow (`GOVULNCHECK_VERSION`); raise it by hand.
+
+By hand: Actions, "backend-watch", "Run workflow". The decision and the text of
+the issue are `tools/backendwatch`; it needs no GitHub, so
+`go test ./tools/backendwatch` exercises it, and
+`go run ./tools/backendwatch --latest-tag TAG --latest-url URL --govulncheck FILE
+--issue-open=false --body-file OUT` prints the action (`create`, `update`,
+`close` or `none`) for a recorded `govulncheck -mode=binary -format json` file.
+
+When the issue opens, the pin is moved only by the operator:
+
+- a newer release: follow "Moving the pin" below;
+- a vulnerability: check whether an upstream release fixes it (the issue links
+  each finding on pkg.go.dev) and file the pin move.
+
 ## Moving the pin
 
 1. Download the archives and `checksums.txt` and `checksums.txt.sig` of the new
