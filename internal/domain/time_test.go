@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
-	_ "time/tzdata" // the zone cases must not depend on the host's zone data
+	_ "time/tzdata" // fallback only: used when the host has no zone data; the cases rely on transitions that are already past
 )
 
 func mustZone(t *testing.T, name string) *time.Location {

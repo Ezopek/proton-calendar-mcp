@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	_ "time/tzdata"
+	_ "time/tzdata" // fallback only: used when the host has no zone data; the cases rely on transitions that are already past
 
 	"github.com/Ezopek/proton-calendar-manager/internal/backend"
 	"github.com/Ezopek/proton-calendar-manager/internal/domain"
