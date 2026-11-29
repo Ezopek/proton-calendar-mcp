@@ -547,7 +547,7 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 	}
 	sum := sha256.Sum256(bin)
 	lock := &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.5.0", Version: "5.5.0",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.6.0", Version: "5.6.0",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: hex.EncodeToString(sum[:]),
 		}},

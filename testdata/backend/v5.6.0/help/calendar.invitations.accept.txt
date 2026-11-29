@@ -1,0 +1,14 @@
+Take a calendar somebody offered you.
+
+It then lists as shared. With editor access you can change what is on it;
+with viewer access you can only read it. `settings calendars leave` gives
+it up again.
+
+Usage:
+  proton calendar invitations accept REF... [flags]
+
+Examples:
+  proton calendar invitations accept Work
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/invitations/#accept

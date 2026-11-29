@@ -40,10 +40,10 @@ var versionToken = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$`)
 
 // parseVersion reads the output of `proton version`, which looks like
 //
-//	Version:   5.5.0
+//	Version:   5.6.0
 //	Go:        go1.27.4
 //	Platform:  linux/amd64
-//	Revision:  191035f79e7e
+//	Revision:  d1de5377e973
 //
 // (observed with the real locked binary). It takes the one line that starts
 // with `Version:` at the first column; the other lines are ignored. A missing,

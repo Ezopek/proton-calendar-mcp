@@ -8,13 +8,13 @@ exception: the dated `allow_unlocked_backend_until` setting (see
 until the end of the UTC day it names. It relaxes the checksum only, never the
 version check. Only `linux/amd64` and `windows/amd64` are pinned.
 
-Current pin: **v5.5.0** (published 2026-11-13).
+Current pin: **v5.6.0** (published 2026-11-23). It replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0 stay under `testdata/backend/v5.5.0/`.
 
-## What was verified before pinning v5.5.0
+## What was verified before pinning v5.6.0
 
 - The release exists upstream, is not a draft or pre-release, and its tag
-  `v5.5.0` is an annotated tag on commit `191035f79e7e600dd0122e6e8f23a56616b53966`.
-  The Linux binary reports `Revision: 191035f79e7e` in `proton version`.
+  `v5.6.0` is an annotated tag on commit `d1de5377e973a2d686c638bfba3693a2b13029f5`.
+  The Linux binary reports `Revision: d1de5377e973` in `proton version`.
 - Both archives hash to the values in `checksums.txt` and in the lock; the
   executables inside (`proton`, `proton.exe`) hash to the values listed for the
   raw `proton-cli_linux_amd64` and `proton-cli_windows_amd64.exe` binaries in
@@ -25,14 +25,16 @@ Current pin: **v5.5.0** (published 2026-11-13).
   verifies (`gpg --verify checksums.txt.sig checksums.txt`) against the RSA-4096
   key with fingerprint `90AD 153D B419 0D93 5361 6387 8B01 EDD0 48C0 91D0`. That
   key was taken from two upstream locations that are byte-identical:
-  `internal/selfmanage/release-key.asc` at the `v5.5.0` tag, and the project's
+  `internal/selfmanage/release-key.asc` at the `v5.6.0` tag, and the project's
   published `gpg.key` (the one used to sign its APT repository). No other
   party certifies the key, so this proves the files came from whoever holds
-  that key, not who that is. The Windows executable was verified by checksum
+  that key, not who that is. The key is unchanged since v5.5.0: the file at the
+  `v5.6.0` tag is byte-identical to the one at `v5.5.0`. The Windows executable was verified by checksum
   only; it was never run.
 - The help text of every `calendar` command was captured with
-  `scripts/capture-help.sh` into `testdata/backend/v5.5.0/help/` and compared
-  with the previous capture. Every command and flag the read path uses
+  `scripts/capture-help.sh` into `testdata/backend/v5.6.0/help/` and compared
+  with the v5.5.0 capture: 49 command paths, and the only difference is
+  `version.txt` (the version and the revision). Every command and flag the read path uses
   (`calendar settings calendars list|get`, `calendar events list|get`, the
   global flags `--profile --config --output --quiet --no-input --no-log --zone
   --confirm`) is present with the same meaning.

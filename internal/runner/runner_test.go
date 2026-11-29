@@ -97,11 +97,11 @@ func wantFailure(t *testing.T, err error, kind FailureKind) {
 }
 
 func TestSpawnRunsVersionAndCapturesOutput(t *testing.T) {
-	r, err := spawn(t, "version\n5.5.0")
+	r, err := spawn(t, "version\n5.6.0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.ExitCode != 0 || r.Truncated || !strings.Contains(string(r.Stdout), "Version:   5.5.0\n") {
+	if r.ExitCode != 0 || r.Truncated || !strings.Contains(string(r.Stdout), "Version:   5.6.0\n") {
 		t.Fatalf("%+v / %q", r, r.Stdout)
 	}
 }
@@ -160,7 +160,7 @@ func TestSpawnGivesTheBackendOnlyTheAllowlistedEnvironmentAndAPrivateHome(t *tes
 		t.Setenv("XDG_CONFIG_HOME", realHome)
 	}
 	cwd, _ := os.Getwd()
-	r, err := spawn(t, "dump\n5.5.0")
+	r, err := spawn(t, "dump\n5.6.0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestTheTimeoutCanOnlyBeShortenedNeverExtended(t *testing.T) {
 }
 
 func TestSpawnBoundsOutput(t *testing.T) {
-	r, err := spawn(t, "huge\n5.5.0")
+	r, err := spawn(t, "huge\n5.6.0")
 	wantFailure(t, err, FailOutput)
 	if !r.Truncated || len(r.Stdout) != OutputLimit {
 		t.Fatalf("truncated=%v len=%d, want exactly %d bytes kept", r.Truncated, len(r.Stdout), OutputLimit)
@@ -320,7 +320,7 @@ func waitFor(limit time.Duration, cond func() bool) bool {
 }
 
 func TestSpawnDoesNotHangOnAProcessThatKeepsTheOutputOpen(t *testing.T) {
-	path := backend(t, "grandchild\n5.5.0")
+	path := backend(t, "grandchild\n5.6.0")
 	reapGrandchild(t, path)
 	start := time.Now()
 	_, err := Spawn(context.Background(), Request{Kind: KindGateVersion, Path: path, Timeout: 20 * time.Second})
@@ -332,7 +332,7 @@ func TestSpawnDoesNotHangOnAProcessThatKeepsTheOutputOpen(t *testing.T) {
 
 func TestSpawnRefusesInvalidRequestsWithoutStartingAnything(t *testing.T) {
 	dir := t.TempDir()
-	good := backend(t, "version\n5.5.0")
+	good := backend(t, "version\n5.6.0")
 	cases := map[string]Request{
 		"no kind":        {Path: good},
 		"unknown kind":   {Kind: 99, Path: good},
@@ -355,7 +355,7 @@ func TestSpawnRefusesInvalidRequestsWithoutStartingAnything(t *testing.T) {
 // A relative name that really exists in the working directory must still be
 // refused: it is the form a PATH-style or cwd-relative lookup would take.
 func TestSpawnRefusesARelativePathEvenIfTheFileExistsHere(t *testing.T) {
-	good := backend(t, "version\n5.5.0")
+	good := backend(t, "version\n5.6.0")
 	t.Chdir(filepath.Dir(good))
 	for _, rel := range []string{filepath.Base(good), "." + string(filepath.Separator) + filepath.Base(good)} {
 		_, err := Spawn(context.Background(), Request{Kind: KindGateVersion, Path: rel})

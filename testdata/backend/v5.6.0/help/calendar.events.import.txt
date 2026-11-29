@@ -1,0 +1,25 @@
+Read events in from an .ics file, or from stdin with -.
+
+An event is addressed by its UID, so reading a file back changes that event
+rather than making a second one.
+
+Participants are left out. An imported event is a record; no invitations
+are sent.
+
+A color in the file becomes the nearest of Proton's twenty accent colors,
+since those are the only ones it stores.
+
+Usage:
+  proton calendar events import PATH [flags]
+
+Examples:
+  proton calendar events import holidays.ics
+  proton calendar events import --calendar Work team.ics
+  curl -s https://example.com/team.ics | proton calendar events import -
+
+Flags:
+      --calendar string   Which calendar to import into, by name or ID (default: your default calendar)
+  -h, --help              help for import
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/#import

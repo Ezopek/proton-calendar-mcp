@@ -1,0 +1,31 @@
+Create a calendar, subscribe to one, or add public holidays.
+
+--url takes the address of an .ics file. Proton fetches it on a schedule
+and fills the calendar from it, so those events are read-only. An address
+Proton cannot read is refused before the calendar is made.
+
+--holidays takes a country by name or code, as `settings holidays list`
+shows them. The calendar takes the name Proton gives it, and its events
+are read-only. A country with holidays in more than one language needs
+--language.
+
+Usage:
+  proton calendar settings calendars create [flags]
+
+Examples:
+  proton calendar settings calendars create --name Work
+  proton calendar settings calendars create --name Personal --color pacific
+  proton calendar settings calendars create --name Timetable --url https://example.com/team.ics
+  proton calendar settings calendars create --holidays Austria
+  proton calendar settings calendars create --holidays Switzerland --language Français
+
+Flags:
+      --color string      Accent color, by name (purple) or hex (#8080FF) (default "#8080FF")
+  -h, --help              help for create
+      --holidays string   Add this country's public holidays instead of making an empty calendar
+      --language string   Which language the holidays are in, for a country with more than one
+      --name string       Name for the new calendar
+      --url string        Subscribe to the calendar published at this address instead of making an empty one
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-create

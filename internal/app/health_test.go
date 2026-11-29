@@ -62,7 +62,7 @@ func (s *fakeSession) DeleteEvent(context.Context, backend.EventDelete) (backend
 func (s *fakeSession) Close() { s.p.closed++ }
 
 func goodGate() GateState {
-	return GateState{OK: true, Pinned: "5.5.0", Detected: "5.5.0", ChecksumMatch: true}
+	return GateState{OK: true, Pinned: "5.6.0", Detected: "5.6.0", ChecksumMatch: true}
 }
 
 func newHealth(p backend.Port, g GateState) *Health {
@@ -101,7 +101,7 @@ func TestHealthReportsEverythingWithOneAuthenticatedRead(t *testing.T) {
 		}
 	}
 	be := got["backend"].(map[string]any)
-	if be["pinned_version"] != "5.5.0" || be["detected_version"] != "5.5.0" || be["checksum_match"] != true || be["gate"] != "ok" {
+	if be["pinned_version"] != "5.6.0" || be["detected_version"] != "5.6.0" || be["checksum_match"] != true || be["gate"] != "ok" {
 		t.Errorf("backend: %v", be)
 	}
 	if _, has := be["override"]; has {
@@ -136,9 +136,9 @@ func TestAnExpiredSessionIsReportedInsideASuccessNotAsAnError(t *testing.T) {
 
 func TestAGateMismatchIsReportedWithNoSessionAndNoBackendCall(t *testing.T) {
 	for _, g := range []GateState{
-		{OK: false, Reason: "checksum_mismatch", Pinned: "5.5.0"},
-		{OK: false, Reason: "version_mismatch", Pinned: "5.5.0", Detected: "5.1.0", ChecksumMatch: true},
-		{OK: false, Reason: "backend_missing", Pinned: "5.5.0"},
+		{OK: false, Reason: "checksum_mismatch", Pinned: "5.6.0"},
+		{OK: false, Reason: "version_mismatch", Pinned: "5.6.0", Detected: "5.1.0", ChecksumMatch: true},
+		{OK: false, Reason: "backend_missing", Pinned: "5.6.0"},
 	} {
 		p := &fakePort{state: backend.SessionState{Usable: true}}
 		rep, e := newHealth(p, g).Run(context.Background(), HealthInput{})
@@ -151,7 +151,7 @@ func TestAGateMismatchIsReportedWithNoSessionAndNoBackendCall(t *testing.T) {
 		if rep.Session != nil {
 			t.Fatalf("%s: session %+v, want null", g.Reason, rep.Session)
 		}
-		if rep.Backend.Gate != "mismatch" || rep.Backend.MismatchReason != g.Reason || rep.Backend.Detected != g.Detected || rep.Backend.PinnedVersion != "5.5.0" {
+		if rep.Backend.Gate != "mismatch" || rep.Backend.MismatchReason != g.Reason || rep.Backend.Detected != g.Detected || rep.Backend.PinnedVersion != "5.6.0" {
 			t.Fatalf("%s: %+v", g.Reason, rep.Backend)
 		}
 	}
@@ -167,7 +167,7 @@ func TestAnOverrideIsReportedWithItsExpiryAndWhetherItWasUsed(t *testing.T) {
 		t.Fatalf("%+v %+v", o, rep.Backend)
 	}
 	// configured but lapsed: still reported, and not active
-	g = GateState{OK: false, Reason: "checksum_mismatch", Pinned: "5.5.0", OverrideUntil: "2020-01-01"}
+	g = GateState{OK: false, Reason: "checksum_mismatch", Pinned: "5.6.0", OverrideUntil: "2020-01-01"}
 	rep, _ = newHealth(&fakePort{}, g).Run(context.Background(), HealthInput{})
 	if o := rep.Backend.Override; o == nil || o.Active || o.Used || o.Until != "2020-01-01" {
 		t.Fatalf("%+v", o)
@@ -205,12 +205,12 @@ func TestTheServingGateRefusesWhatTheGateRefusedAndPassesWhatItPassed(t *testing
 	if e := goodGate().Refusal(); e != nil {
 		t.Fatalf("%+v", e)
 	}
-	e := GateState{OK: false, Reason: "version_mismatch", Pinned: "5.5.0", Detected: "5.1.0"}.Refusal()
-	want := domain.BackendMismatchDetails{Expected: "5.5.0", Actual: "5.1.0", Reason: "version_mismatch"}
+	e := GateState{OK: false, Reason: "version_mismatch", Pinned: "5.6.0", Detected: "5.1.0"}.Refusal()
+	want := domain.BackendMismatchDetails{Expected: "5.6.0", Actual: "5.1.0", Reason: "version_mismatch"}
 	if e == nil || e.Code != domain.CodeBackendVersionMismatch || e.Retryable || e.Details != want {
 		t.Fatalf("%+v", e)
 	}
-	if e := (GateState{OK: false, Reason: "backend_missing", Pinned: "5.5.0"}).Refusal(); e == nil || e.Details.(domain.BackendMismatchDetails).Reason != "backend_missing" {
+	if e := (GateState{OK: false, Reason: "backend_missing", Pinned: "5.6.0"}).Refusal(); e == nil || e.Details.(domain.BackendMismatchDetails).Reason != "backend_missing" {
 		t.Fatalf("%+v", e)
 	}
 	// a zero GateState is not a pass: fail closed

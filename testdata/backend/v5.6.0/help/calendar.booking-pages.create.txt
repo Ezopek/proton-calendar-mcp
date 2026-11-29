@@ -1,0 +1,43 @@
+Make a booking page and print its link.
+
+Anyone with the link can see when you are free and book an appointment, which
+lands in --calendar as an event.
+
+--available is when appointments can be booked, as DAY=START-END, repeatable.
+A weekday repeats every week; a date is that day alone, and a page is one or
+the other:
+
+  mon=09:00-17:00         every Monday
+  mon-fri=09:00-12:00     every weekday morning
+  mon,wed=14:00-18:00     every Monday and Wednesday afternoon
+  2026-10-05=09:00-12:00  that morning only
+
+Without it, a page offers Monday to Friday, 09:00-17:00, every week. Times are
+read in your zone, and 24:00 ends a window at midnight.
+
+Without --duration, an appointment lasts what a new event lasts in --calendar.
+Without --location, each appointment gets a Proton Meet link. A page offers at
+most 200 appointments. How many pages you may have depends on your plan; a free
+plan allows none.
+
+Usage:
+  proton calendar booking-pages create [flags]
+
+Examples:
+  proton calendar booking-pages create --title 'Intro call'
+  proton calendar booking-pages create --title 'Office hours' --calendar Work --duration 1h --available tue=14:00-18:00 --notice 48h
+  proton calendar booking-pages create --title 'Site visit' --available 2026-10-05=09:00-12:00 --available 2026-10-06=14:00-17:00 --location 'Hauptplatz 1, Graz'
+
+Flags:
+      --available stringArray    When appointments can be booked, as DAY=START-END (repeatable)
+      --blocked-by stringArray   Another calendar whose events keep a time from being booked, by name or ID (repeatable)
+      --calendar string          Which calendar bookings go into, by name or ID (default: your default calendar)
+      --description string       Set what people read before they book
+      --duration string          Set how long an appointment lasts: 15m, 30m, 1h, 1h30m, 2h
+  -h, --help                     help for create
+      --location string          Set where appointments take place (default: a Proton Meet link)
+      --notice string            Set how soon before an appointment it can still be booked: none, 2h, 48h, next-day (default "none")
+      --title string             Set the title
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/booking-pages/#create

@@ -60,7 +60,7 @@ func TestHealthOutputAcceptsTheReportAndEveryErrorCode(t *testing.T) {
 	}
 	full := app.HealthReport{
 		ServerVersion: "1", ContractVersion: "0.1.0", Phase: Phase, Profile: "main", Audit: app.AuditNoRecordsYet,
-		Backend: app.BackendHealth{PinnedVersion: "5.5.0", Detected: "5.5.0", ChecksumMatch: true, Gate: "ok",
+		Backend: app.BackendHealth{PinnedVersion: "5.6.0", Detected: "5.6.0", ChecksumMatch: true, Gate: "ok",
 			Override: &app.OverrideHealth{Until: "2099-01-01"}},
 		Session: &app.SessionHealth{Usable: false, Reason: "auth_required", Command: "x login"},
 		Mode:    "read-only",

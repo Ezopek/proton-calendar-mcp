@@ -1,0 +1,19 @@
+Delete events.
+
+A reference that names one occurrence of a recurring event deletes only that
+occurrence. Add --onwards to delete it and every later one, or drop the @ part
+of the reference to delete the whole series.
+
+Usage:
+  proton calendar events delete REF... [flags]
+
+Examples:
+  proton calendar events delete Dentist
+  proton calendar events delete 4f2a1b9c@2026-05-04T09:00 --onwards
+
+Flags:
+  -h, --help      help for delete
+      --onwards   Also delete every later occurrence of the series
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/#delete

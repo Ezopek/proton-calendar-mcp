@@ -1,0 +1,23 @@
+Publish a calendar as a link anyone can follow.
+
+The link is an .ics feed, so any calendar app can follow it and stays up to
+date. A limited link shows only whether you are busy; a full one shows every
+detail of every event, and Proton reads them to serve it.
+
+--name is yours alone and is never shown to anyone following the link. A
+calendar carries at most five links.
+
+Usage:
+  proton calendar settings links create REF [flags]
+
+Examples:
+  proton calendar settings links create Work
+  proton calendar settings links create Work --access full --name 'Team feed'
+
+Flags:
+      --access string   What they may do with it: limited, full (default "limited")
+  -h, --help            help for create
+      --name string     Name for the new link, which only you see
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links-create

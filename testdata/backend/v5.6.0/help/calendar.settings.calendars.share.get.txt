@@ -1,0 +1,13 @@
+Show who has a calendar.
+
+Somebody who has not answered yet is listed as pending. They can see nothing
+until they accept.
+
+Usage:
+  proton calendar settings calendars share get REF [flags]
+
+Examples:
+  proton calendar settings calendars share get Work
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-share-get

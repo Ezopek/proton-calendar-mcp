@@ -1,0 +1,10 @@
+When other people are busy
+
+Usage:
+  proton calendar busy-times <command>
+
+Commands:
+  list  List when people are busy in a date range
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/busy-times/

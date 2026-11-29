@@ -163,7 +163,7 @@ func newFixture(t *testing.T, o fixtureOpts) *fixture {
 		locked = strings.Repeat("0", 64)
 	}
 	entry := backendlock.Platform{Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: locked}
-	lock := backendlock.Lock{Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.5.0", Version: "5.5.0",
+	lock := backendlock.Lock{Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.6.0", Version: "5.6.0",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): entry}}
 	lb, _ := json.Marshal(lock)
 	f.lock = filepath.Join(f.dir, "lock.json")
@@ -329,7 +329,7 @@ func TestTheServerListsHealthAndReportsEverythingOverRealStdio(t *testing.T) {
 		}
 	}
 	be := obj(t, r, "backend")
-	if be["pinned_version"] != "5.5.0" || be["detected_version"] != "5.5.0" || be["checksum_match"] != true || be["gate"] != "ok" {
+	if be["pinned_version"] != "5.6.0" || be["detected_version"] != "5.6.0" || be["checksum_match"] != true || be["gate"] != "ok" {
 		t.Errorf("backend: %v", be)
 	}
 	if _, has := be["override"]; has {
@@ -424,7 +424,7 @@ func TestAMismatchedBackendClosesEveryToolButHealthAndStillServes(t *testing.T) 
 	}{
 		"checksum":        {fixtureOpts{lockedDiffers: true}, "checksum_mismatch", 0, ""}, // an unverified binary is never run
 		"version":         {fixtureOpts{fakeVersion: "5.1.0"}, "version_mismatch", 1, "5.1.0"},
-		"upstream tag":    {fixtureOpts{fakeVersion: "5.5.1"}, "version_mismatch", 1, "5.5.1"},
+		"upstream tag":    {fixtureOpts{fakeVersion: "5.6.1"}, "version_mismatch", 1, "5.6.1"},
 		"override lapsed": {fixtureOpts{lockedDiffers: true, override: "2020-01-01"}, "checksum_mismatch", 0, ""},
 	}
 	for name, c := range cases {
@@ -434,7 +434,7 @@ func TestAMismatchedBackendClosesEveryToolButHealthAndStillServes(t *testing.T) 
 			for i := 0; i < 2; i++ { // twice: the Server keeps serving after answering
 				r := health(t, cs)
 				be := obj(t, r, "backend")
-				if be["gate"] != "mismatch" || be["mismatch_reason"] != c.reason || be["pinned_version"] != "5.5.0" {
+				if be["gate"] != "mismatch" || be["mismatch_reason"] != c.reason || be["pinned_version"] != "5.6.0" {
 					t.Fatalf("backend: %v", be)
 				}
 				if got, _ := be["detected_version"].(string); got != c.detected {
@@ -447,7 +447,7 @@ func TestAMismatchedBackendClosesEveryToolButHealthAndStillServes(t *testing.T) 
 				e := obj(t, env, "error")
 				d := obj(t, e, "details")
 				if !isErr || e["code"] != "backend_version_mismatch" || e["retryable"] != false ||
-					d["expected"] != "5.5.0" || d["reason"] != c.reason || d["actual"] != c.detected {
+					d["expected"] != "5.6.0" || d["reason"] != c.reason || d["actual"] != c.detected {
 					t.Fatalf("%v", env)
 				}
 			}
@@ -693,7 +693,7 @@ func TestTheShippedBinaryServesHealthWithItsEmbeddedLock(t *testing.T) {
 	}
 	r := health(t, cs)
 	be := obj(t, r, "backend")
-	if r["server_version"] != "9.9.9-test" || be["gate"] != "mismatch" || be["mismatch_reason"] != "backend_missing" || be["pinned_version"] != "5.5.0" {
+	if r["server_version"] != "9.9.9-test" || be["gate"] != "mismatch" || be["mismatch_reason"] != "backend_missing" || be["pinned_version"] != "5.6.0" {
 		t.Fatalf("%v", r)
 	}
 	if v, present := r["session"]; !present || v != nil {

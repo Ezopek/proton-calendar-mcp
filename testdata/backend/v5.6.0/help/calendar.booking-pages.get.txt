@@ -1,0 +1,13 @@
+Show one booking page, link and all.
+
+The link appears here and when the page is made, never in a listing.
+
+Usage:
+  proton calendar booking-pages get REF [flags]
+
+Examples:
+  proton calendar booking-pages get 'Intro call'
+  proton calendar booking-pages get 'Intro call' --output json
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/booking-pages/#get

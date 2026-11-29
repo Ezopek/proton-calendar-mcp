@@ -38,7 +38,7 @@ go build -mod=readonly -o "$PCM_DIR/proton-calendar-manager" ./cmd/proton-calend
 
 **2. Fetch the Backend**
 
-`backend.lock.json` pins one official `proton-cli` release (v5.5.0) and the SHA-256 of its archive and executable. `tools/backendfetch` downloads exactly that release, verifies it against the lock and installs the executable as `$PCM_DIR/backend/proton`. It never runs the file.
+`backend.lock.json` pins one official `proton-cli` release (v5.6.0) and the SHA-256 of its archive and executable. `tools/backendfetch` downloads exactly that release, verifies it against the lock and installs the executable as `$PCM_DIR/backend/proton`. It never runs the file.
 
 ```sh
 go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"
@@ -110,7 +110,7 @@ hermes plugins enable proton-calendar-manager
 Start `claude` in the project from step 5, approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
 
 1. **The server is connected.** In the Claude Code session, `/mcp` shows `proton-calendar` as connected. In `read-only` mode it advertises exactly five Tools, `calendar_get`, `calendars_list`, `event_get`, `events_list` and `health`, each annotated read-only (`readOnlyHint`).
-2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.5.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
+2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.6.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
 3. **`health`, after `login`.** Same, with `session.usable` `true`.
 4. **`calendars_list`.** Every Calendar of the account with its ID, kind, name and colour. The Calendar you set as `default_calendar` is among them.
 5. **`calendar_get` with no arguments.** The `default_calendar`. If the account has a second Calendar, call it once more with `calendar` set to that Calendar's ID: that one is returned. If `default_calendar` names no Calendar, the answer is `not_found` naming the key, never a guess.

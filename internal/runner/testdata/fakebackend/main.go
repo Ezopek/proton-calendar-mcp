@@ -67,7 +67,7 @@ func main() {
 	case "noversion":
 		fmt.Print("hello\nGo: go1.27.0\n")
 	case "dupversion":
-		fmt.Print(versionBlock("5.5.0") + "Version:   5.5.1\n")
+		fmt.Print(versionBlock("5.6.0") + "Version:   5.6.1\n")
 	case "huge":
 		chunk := strings.Repeat("x", 1023) + "\n"
 		for i := 0; i < 1024; i++ {
