@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // testLog writes the harness's progress lines to the test log.
@@ -26,25 +26,25 @@ func (l testLog) Write(p []byte) (int, error) {
 }
 
 // TestRecordFirstFixtures is the first live recording. It runs only
-// with the build tag live and PROTON_CALENDAR_MANAGER_LIVE=1, by the Operator, on the dev
+// with the build tag live and PROTON_CALENDAR_MCP_LIVE=1, by the Operator, on the dev
 // Profile after a login. It
-// reads PROTON_CALENDAR_MANAGER_LIVE_CONFIG, the path of the Server configuration the login
+// reads PROTON_CALENDAR_MCP_LIVE_CONFIG, the path of the Server configuration the login
 // used, takes the Profile, the state directory, the test Calendar ID and the
 // Backend path from it, refuses (Refuse) before anything is run, checks the gate
 // on the Backend, and then records through internal/runner.
 func TestRecordFirstFixtures(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE") != "1" {
-		t.Skip("the live tier is opt-in: set PROTON_CALENDAR_MANAGER_LIVE=1 and PROTON_CALENDAR_MANAGER_LIVE_CONFIG=<the Server configuration of the dev Profile> and PROTON_CALENDAR_MANAGER_LIVE_CALENDAR=<the ID of the MCP Test Calendar>")
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE") != "1" {
+		t.Skip("the live tier is opt-in: set PROTON_CALENDAR_MCP_LIVE=1 and PROTON_CALENDAR_MCP_LIVE_CONFIG=<the Server configuration of the dev Profile> and PROTON_CALENDAR_MCP_LIVE_CALENDAR=<the ID of the MCP Test Calendar>")
 	}
-	path := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG")
+	path := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG")
 	if !filepath.IsAbs(path) {
-		t.Fatal("PROTON_CALENDAR_MANAGER_LIVE_CONFIG must be the absolute path of the Server configuration the login used; nothing was run")
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG must be the absolute path of the Server configuration the login used; nothing was run")
 	}
 	cfg, err := config.Load(config.Options{Path: path})
 	if err != nil {
 		t.Fatalf("%v; nothing was run", err)
 	}
-	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CALENDAR"))
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MCP_LIVE_CALENDAR"))
 	if err := Refuse(s); err != nil {
 		t.Fatalf("refusing to start; nothing was run:\n%v", err)
 	}
@@ -80,16 +80,16 @@ func TestRecordFirstFixtures(t *testing.T) {
 
 // TestRecordCreateFixtures records the write stage (RunWrites): Events are created in
 // the MCP Test Calendar of the dev Profile, read back, and deleted again. It runs only
-// with the build tag live and PROTON_CALENDAR_MANAGER_LIVE_WRITE=1, and otherwise
+// with the build tag live and PROTON_CALENDAR_MCP_LIVE_WRITE=1, and otherwise
 // needs what TestRecordFirstFixtures needs. The configuration it reads is the
 // Operator's own copy of the dev Profile's, with mode read-write and backend_path set.
 func TestRecordCreateFixtures(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_WRITE") != "1" {
-		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE_WRITE") != "1" {
+		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MCP_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
 	}
-	path := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG")
+	path := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG")
 	if !filepath.IsAbs(path) {
-		t.Fatal("PROTON_CALENDAR_MANAGER_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
 	}
 	cfg, err := config.Load(config.Options{Path: path})
 	if err != nil {
@@ -98,7 +98,7 @@ func TestRecordCreateFixtures(t *testing.T) {
 	if cfg.Mode != config.ReadWrite {
 		t.Fatal("the configuration's mode is not read-write: the Server would refuse these writes, and so does this test; nothing was run")
 	}
-	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CALENDAR"))
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MCP_LIVE_CALENDAR"))
 	s.Writes = true
 	if err := Refuse(s); err != nil {
 		t.Fatalf("refusing to start; nothing was run:\n%v", err)
@@ -132,16 +132,16 @@ func TestRecordCreateFixtures(t *testing.T) {
 
 // TestRecordUpdateFixtures records the update stage (RunUpdates): Events are created in
 // the MCP Test Calendar of the dev Profile, changed, read back, and deleted again. It runs only
-// with the build tag live and PROTON_CALENDAR_MANAGER_LIVE_WRITE=1, and otherwise
+// with the build tag live and PROTON_CALENDAR_MCP_LIVE_WRITE=1, and otherwise
 // needs what TestRecordFirstFixtures needs. The configuration it reads is the
 // Operator's own copy of the dev Profile's, with mode read-write and backend_path set.
 func TestRecordUpdateFixtures(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_WRITE") != "1" {
-		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE_WRITE") != "1" {
+		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MCP_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
 	}
-	path := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG")
+	path := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG")
 	if !filepath.IsAbs(path) {
-		t.Fatal("PROTON_CALENDAR_MANAGER_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
 	}
 	cfg, err := config.Load(config.Options{Path: path})
 	if err != nil {
@@ -150,7 +150,7 @@ func TestRecordUpdateFixtures(t *testing.T) {
 	if cfg.Mode != config.ReadWrite {
 		t.Fatal("the configuration's mode is not read-write: the Server would refuse these writes, and so does this test; nothing was run")
 	}
-	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CALENDAR"))
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MCP_LIVE_CALENDAR"))
 	s.Writes = true
 	if err := Refuse(s); err != nil {
 		t.Fatalf("refusing to start; nothing was run:\n%v", err)
@@ -184,16 +184,16 @@ func TestRecordUpdateFixtures(t *testing.T) {
 
 // TestRecordDeleteFixtures records the delete stage (RunDeletes): Events are created in
 // the MCP Test Calendar of the dev Profile, deleted, read back, and whatever is left is deleted. It runs only
-// with the build tag live and PROTON_CALENDAR_MANAGER_LIVE_WRITE=1, and otherwise
+// with the build tag live and PROTON_CALENDAR_MCP_LIVE_WRITE=1, and otherwise
 // needs what TestRecordFirstFixtures needs. The configuration it reads is the
 // Operator's own copy of the dev Profile's, with mode read-write and backend_path set.
 func TestRecordDeleteFixtures(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_WRITE") != "1" {
-		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE_WRITE") != "1" {
+		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MCP_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
 	}
-	path := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG")
+	path := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG")
 	if !filepath.IsAbs(path) {
-		t.Fatal("PROTON_CALENDAR_MANAGER_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
 	}
 	cfg, err := config.Load(config.Options{Path: path})
 	if err != nil {
@@ -202,7 +202,7 @@ func TestRecordDeleteFixtures(t *testing.T) {
 	if cfg.Mode != config.ReadWrite {
 		t.Fatal("the configuration's mode is not read-write: the Server would refuse these writes, and so does this test; nothing was run")
 	}
-	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CALENDAR"))
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MCP_LIVE_CALENDAR"))
 	s.Writes = true
 	if err := Refuse(s); err != nil {
 		t.Fatalf("refusing to start; nothing was run:\n%v", err)

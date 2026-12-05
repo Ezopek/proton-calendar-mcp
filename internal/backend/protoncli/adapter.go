@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // Config is what the Adapter needs to run the Backend in a Profile: where the

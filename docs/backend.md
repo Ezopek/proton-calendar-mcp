@@ -19,7 +19,7 @@ Current pin: **v5.6.0** (published 2026-11-23). It replaced v5.5.0 (published 20
   executables inside (`proton`, `proton.exe`) hash to the values listed for the
   raw `proton-cli_linux_amd64` and `proton-cli_windows_amd64.exe` binaries in
   `checksums.txt`, and to the lock. `go test` with
-  `PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1` repeats this against the public
+  `PROTON_CALENDAR_MCP_RELEASE_CHECK=1` repeats this against the public
   release (`internal/backendlock`, `tools/backendfetch`).
 - `checksums.txt.sig` is a detached OpenPGP signature over `checksums.txt`. It
   verifies (`gpg --verify checksums.txt.sig checksums.txt`) against the RSA-4096

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // Everything here is synthetic: invented identifiers, no Proton data, no Backend.

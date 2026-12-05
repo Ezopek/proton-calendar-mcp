@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
 )
 
 const (
@@ -49,7 +49,7 @@ func TestCommandOutputIsRedacted(t *testing.T) {
 // Control: ordinary output is not touched.
 func TestOrdinaryOutputIsUnchanged(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := run([]string{"version"}, &out, &errOut); code != exitOK || out.String() != "proton-calendar-manager "+version+"\n" || errOut.Len() != 0 {
+	if code := run([]string{"version"}, &out, &errOut); code != exitOK || out.String() != "proton-calendar-mcp "+version+"\n" || errOut.Len() != 0 {
 		t.Fatalf("%d %q %q", code, out.String(), errOut.String())
 	}
 	out.Reset()

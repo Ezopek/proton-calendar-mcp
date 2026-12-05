@@ -15,18 +15,18 @@ func kinds(vs []Violation) []string {
 
 func TestAllowedEdgesProduceNoViolation(t *testing.T) {
 	graph := map[string][]string{
-		"cmd/proton-calendar-manager": {"internal/mcp", "internal/app", "internal/config", "internal/backend/protoncli", "internal/backendlock"},
-		"internal/mcp":                {"internal/registry", "internal/domain", "internal/redact"},
-		"internal/registry":           {"internal/app", "internal/domain"},
-		"internal/app":                {"internal/domain", "internal/audit", "internal/backend", "internal/config"},
-		"internal/backend/protoncli":  {"internal/backend", "internal/runner", "internal/domain"},
-		"internal/runner":             {"internal/backendlock", "internal/domain", "internal/redact"},
-		"internal/audit":              {"internal/domain", "internal/redact"},
-		"internal/backendlock":        {"internal/domain"},
-		"internal/domain":             nil,
-		"internal/config":             nil,
-		"internal/redact":             nil,
-		"internal/backend":            nil,
+		"cmd/proton-calendar-mcp":    {"internal/mcp", "internal/app", "internal/config", "internal/backend/protoncli", "internal/backendlock"},
+		"internal/mcp":               {"internal/registry", "internal/domain", "internal/redact"},
+		"internal/registry":          {"internal/app", "internal/domain"},
+		"internal/app":               {"internal/domain", "internal/audit", "internal/backend", "internal/config"},
+		"internal/backend/protoncli": {"internal/backend", "internal/runner", "internal/domain"},
+		"internal/runner":            {"internal/backendlock", "internal/domain", "internal/redact"},
+		"internal/audit":             {"internal/domain", "internal/redact"},
+		"internal/backendlock":       {"internal/domain"},
+		"internal/domain":            nil,
+		"internal/config":            nil,
+		"internal/redact":            nil,
+		"internal/backend":           nil,
 	}
 	if got := CheckGraph(graph); len(got) != 0 {
 		t.Fatalf("expected no violations, got %v", kinds(got))

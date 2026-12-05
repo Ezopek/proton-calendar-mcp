@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	lockdata "github.com/Ezopek/proton-calendar-manager"
+	lockdata "github.com/Ezopek/proton-calendar-mcp"
 )
 
 // evidence is typed from the verified official release record for v5.6.0; the lock

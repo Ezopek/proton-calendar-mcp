@@ -7,8 +7,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
 )
 
 // `login` and `logout` are the Operator's own commands. They run
@@ -25,8 +25,8 @@ import (
 // (the structure tests pin that), and the Server never signs in by itself.
 
 const (
-	loginUsage  = "usage: proton-calendar-manager login [--config <path>]\n"
-	logoutUsage = "usage: proton-calendar-manager logout [--config <path>]\n"
+	loginUsage  = "usage: proton-calendar-mcp login [--config <path>]\n"
+	logoutUsage = "usage: proton-calendar-mcp logout [--config <path>]\n"
 )
 
 // runLoginMain is `login` or `logout` as main runs it: the production lock and

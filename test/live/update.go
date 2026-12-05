@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // The update stage records what event_update does against the real Backend, on the

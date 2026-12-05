@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // The server-tier fake Backend replays a fixture manifest.

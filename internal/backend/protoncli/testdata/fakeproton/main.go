@@ -61,7 +61,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 func read(path, def string) string {

@@ -16,7 +16,7 @@ import (
 	"os"
 	"regexp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 const usage = "usage: backendfetch --target DIR [--platform os/arch]\n"

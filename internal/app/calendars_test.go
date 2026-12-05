@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // calPort is a Backend port over a fixed account. It records what the use cases

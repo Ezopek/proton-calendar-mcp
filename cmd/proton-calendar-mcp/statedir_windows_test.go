@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
 )
 
 // These tests run only on Windows and use the real resolver, real directories and

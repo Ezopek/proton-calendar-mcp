@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // fakePort is a Backend port that records what the use case asks of it.
@@ -70,7 +70,7 @@ func newHealth(p backend.Port, g GateState) *Health {
 		ServerVersion: "1.2.3", ContractVersion: "0.1.0", Phase: "R1",
 		Profile:      "main",
 		Mode:         config.ReadWrite,
-		LoginCommand: "proton-calendar-manager login", Deadline: 40 * time.Second,
+		LoginCommand: "proton-calendar-mcp login", Deadline: 40 * time.Second,
 		Gate: g, Backend: p,
 	}
 }
@@ -126,7 +126,7 @@ func TestAnExpiredSessionIsReportedInsideASuccessNotAsAnError(t *testing.T) {
 	if e != nil {
 		t.Fatalf("an expired session must not be an error: %+v", e)
 	}
-	if rep.Session == nil || rep.Session.Usable || rep.Session.Reason != "auth_required" || rep.Session.Command != "proton-calendar-manager login" {
+	if rep.Session == nil || rep.Session.Usable || rep.Session.Reason != "auth_required" || rep.Session.Command != "proton-calendar-mcp login" {
 		t.Fatalf("%+v", rep.Session)
 	}
 	if rep.Backend.Gate != "ok" {
@@ -226,7 +226,7 @@ func TestSessionErrorIsTheAuthenticationErrorOfATool(t *testing.T) {
 	if e := SessionError(backend.SessionState{Usable: true}); e != nil {
 		t.Fatalf("a usable session is an error: %+v", e)
 	}
-	details := domain.AuthDetails{Profile: "main", Command: "proton-calendar-manager login"}
+	details := domain.AuthDetails{Profile: "main", Command: "proton-calendar-mcp login"}
 	for _, code := range []domain.ErrorCode{domain.CodeAuthRequired, domain.CodeHumanVerificationNeeded} {
 		st := backend.SessionState{Reason: string(code), Failure: &backend.Failure{Code: string(code), Message: "run it", Details: details}}
 		e := SessionError(st)
@@ -243,7 +243,7 @@ func TestSessionErrorIsTheAuthenticationErrorOfATool(t *testing.T) {
 func TestHealthReportsACaptchaDemandAsAnUnusableSessionWithTheCommand(t *testing.T) {
 	p := &fakePort{state: backend.SessionState{Usable: false, Reason: "human_verification_required"}}
 	rep, e := newHealth(p, goodGate()).Run(context.Background(), HealthInput{})
-	if e != nil || rep.Session == nil || rep.Session.Usable || rep.Session.Reason != "human_verification_required" || rep.Session.Command != "proton-calendar-manager login" {
+	if e != nil || rep.Session == nil || rep.Session.Usable || rep.Session.Reason != "human_verification_required" || rep.Session.Command != "proton-calendar-mcp login" {
 		t.Fatalf("%+v %+v", rep.Session, e)
 	}
 }

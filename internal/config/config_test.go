@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
 )
 
 const canary = "SECRET-CANARY-9f3a"
@@ -92,7 +92,7 @@ func refused(t *testing.T, body string, e env) string {
 func TestMinimalFileTakesEveryDefault(t *testing.T) {
 	c := mustLoad(t, minimal, env{"HOME": "/home/op"})
 	want := config.Config{
-		Profile: "main", DefaultZone: "Europe/Warsaw", StateDir: "/home/op/.local/state/proton-calendar-manager",
+		Profile: "main", DefaultZone: "Europe/Warsaw", StateDir: "/home/op/.local/state/proton-calendar-mcp",
 		Mode: config.ReadOnly, ToolDeadlineS: 50, Path: "/etc/pcm/config.toml",
 	}
 	got := *c
@@ -134,7 +134,7 @@ func TestTheFileIsReadExactlyOnce(t *testing.T) {
 		}
 	}
 	// the default location is used when no path is given, still once
-	r := &reader{files: map[string]string{"/home/op/.config/proton-calendar-manager/config.toml": minimal}}
+	r := &reader{files: map[string]string{"/home/op/.config/proton-calendar-mcp/config.toml": minimal}}
 	if _, err := config.Load(config.Options{Platform: linux(env{}), ReadFile: r.ReadFile}); err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +244,7 @@ func TestDefaultCalendar(t *testing.T) {
 		t.Error("a non-string is not refused by key")
 	}
 	// the environment may override it only when the file opts in, under the same rule
-	e := env{"PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR": "Other"}
+	e := env{"PROTON_CALENDAR_MCP_DEFAULT_CALENDAR": "Other"}
 	if c := mustLoad(t, minimal+"default_calendar = \"Home\"\n", e).DefaultCalendar; c != "Home" {
 		t.Fatalf("an unlisted variable changed it to %q", c)
 	}
@@ -252,7 +252,7 @@ func TestDefaultCalendar(t *testing.T) {
 	if c := mustLoad(t, listed, e).DefaultCalendar; c != "Other" {
 		t.Fatalf("a listed variable was not applied: %q", c)
 	}
-	if msg := refused(t, listed, env{"PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR": ""}); !strings.Contains(msg, "PROTON_CALENDAR_MANAGER_DEFAULT_CALENDAR") {
+	if msg := refused(t, listed, env{"PROTON_CALENDAR_MCP_DEFAULT_CALENDAR": ""}); !strings.Contains(msg, "PROTON_CALENDAR_MCP_DEFAULT_CALENDAR") {
 		t.Fatalf("the refusal does not name the variable: %s", msg)
 	}
 }
@@ -273,7 +273,7 @@ func TestMode(t *testing.T) {
 		}
 	}
 	// the mode may be overridden from the environment only when the file opts in, and is checked the same way
-	e := env{"PROTON_CALENDAR_MANAGER_MODE": "read-write"}
+	e := env{"PROTON_CALENDAR_MCP_MODE": "read-write"}
 	if m := mustLoad(t, minimal, e).Mode; m != config.ReadOnly {
 		t.Fatalf("an unlisted variable changed the mode to %q", m)
 	}
@@ -281,7 +281,7 @@ func TestMode(t *testing.T) {
 	if m := mustLoad(t, listed, e).Mode; m != config.ReadWrite {
 		t.Fatalf("a listed variable was not applied: %q", m)
 	}
-	if msg := refused(t, listed, env{"PROTON_CALENDAR_MANAGER_MODE": canary}); !strings.Contains(msg, "PROTON_CALENDAR_MANAGER_MODE") {
+	if msg := refused(t, listed, env{"PROTON_CALENDAR_MCP_MODE": canary}); !strings.Contains(msg, "PROTON_CALENDAR_MCP_MODE") {
 		t.Fatalf("the refusal does not name the variable: %s", msg)
 	}
 }
@@ -316,7 +316,7 @@ func TestRemovedKeysAreRefusedAndNamed(t *testing.T) {
 		if key == "policies" {
 			continue // it was a table, never an environment variable
 		}
-		name := "PROTON_CALENDAR_MANAGER_" + strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
+		name := "PROTON_CALENDAR_MCP_" + strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
 		t.Run("env/"+key, func(t *testing.T) {
 			msg := refused(t, minimal, env{name: canary})
 			if !strings.Contains(msg, name) || !strings.Contains(msg, "no longer supported") {
@@ -338,13 +338,13 @@ func TestPinnedVersionAndChecksumKeysAreRefused(t *testing.T) {
 		})
 	}
 	// as an opted-in environment variable it is refused too, never applied
-	msg := refused(t, minimal+"allow_env_overrides = [\"pinned_version\"]\n", env{"PROTON_CALENDAR_MANAGER_PINNED_VERSION": "1.0.0"})
+	msg := refused(t, minimal+"allow_env_overrides = [\"pinned_version\"]\n", env{"PROTON_CALENDAR_MCP_PINNED_VERSION": "1.0.0"})
 	if !strings.Contains(msg, "allow_env_overrides") {
 		t.Fatalf("%s", msg)
 	}
 	// and it cannot relax the gate in any other way: only allow_unlocked_backend_until exists
-	c := mustLoad(t, minimal, env{"PROTON_CALENDAR_MANAGER_PINNED_VERSION": "1.0.0", "PROTON_CALENDAR_MANAGER_BACKEND_SHA256": "abc"})
-	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_BACKEND_SHA256,PROTON_CALENDAR_MANAGER_PINNED_VERSION" {
+	c := mustLoad(t, minimal, env{"PROTON_CALENDAR_MCP_PINNED_VERSION": "1.0.0", "PROTON_CALENDAR_MCP_BACKEND_SHA256": "abc"})
+	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MCP_BACKEND_SHA256,PROTON_CALENDAR_MCP_PINNED_VERSION" {
 		t.Fatalf("ignored env %v", c.IgnoredEnv)
 	}
 }
@@ -406,11 +406,11 @@ func TestPathsMustBeAbsoluteForThePlatform(t *testing.T) {
 
 func TestLogFileMustBeUnderTheStateLogDirectory(t *testing.T) {
 	for v, good := range map[string]bool{
-		"/home/op/.local/state/proton-calendar-manager/log/server.log": true,
-		"/home/op/.local/state/proton-calendar-manager/log/a/b.log":    true,
-		"/tmp/server.log": false, "/home/op/.local/state/proton-calendar-manager/server.log": false,
-		"/home/op/.local/state/proton-calendar-manager/log/../x.log": false, "log/server.log": false,
-		"/home/op/.local/state/proton-calendar-manager/log": false,
+		"/home/op/.local/state/proton-calendar-mcp/log/server.log": true,
+		"/home/op/.local/state/proton-calendar-mcp/log/a/b.log":    true,
+		"/tmp/server.log": false, "/home/op/.local/state/proton-calendar-mcp/server.log": false,
+		"/home/op/.local/state/proton-calendar-mcp/log/../x.log": false, "log/server.log": false,
+		"/home/op/.local/state/proton-calendar-mcp/log": false,
 	} {
 		_, _, err := load(t, fmt.Sprintf("%slog_file = %q\n", minimal, v), env{"HOME": "/home/op"})
 		if good != (err == nil) {
@@ -466,11 +466,11 @@ func TestDefaultPaths(t *testing.T) {
 		config, state string
 		stateErr      bool
 	}{
-		{"linux home", linux(env{}), "/home/op/.config/proton-calendar-manager/config.toml", "/home/op/.local/state/proton-calendar-manager", false},
-		{"linux xdg state", linux(env{"XDG_STATE_HOME": "/xdg/state"}), "/home/op/.config/proton-calendar-manager/config.toml", "/xdg/state/proton-calendar-manager", false},
-		{"linux relative xdg is ignored", linux(env{"XDG_STATE_HOME": "relative"}), "/home/op/.config/proton-calendar-manager/config.toml", "/home/op/.local/state/proton-calendar-manager", false},
-		{"windows", windows(env{"LOCALAPPDATA": `C:\Users\op\AppData\Local`}), `C:\Users\op\AppData\Roaming\proton-calendar-manager\config.toml`, `C:\Users\op\AppData\Local\proton-calendar-manager`, false},
-		{"windows without LOCALAPPDATA", windows(env{}), `C:\Users\op\AppData\Roaming\proton-calendar-manager\config.toml`, "", true},
+		{"linux home", linux(env{}), "/home/op/.config/proton-calendar-mcp/config.toml", "/home/op/.local/state/proton-calendar-mcp", false},
+		{"linux xdg state", linux(env{"XDG_STATE_HOME": "/xdg/state"}), "/home/op/.config/proton-calendar-mcp/config.toml", "/xdg/state/proton-calendar-mcp", false},
+		{"linux relative xdg is ignored", linux(env{"XDG_STATE_HOME": "relative"}), "/home/op/.config/proton-calendar-mcp/config.toml", "/home/op/.local/state/proton-calendar-mcp", false},
+		{"windows", windows(env{"LOCALAPPDATA": `C:\Users\op\AppData\Local`}), `C:\Users\op\AppData\Roaming\proton-calendar-mcp\config.toml`, `C:\Users\op\AppData\Local\proton-calendar-mcp`, false},
+		{"windows without LOCALAPPDATA", windows(env{}), `C:\Users\op\AppData\Roaming\proton-calendar-mcp\config.toml`, "", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -489,9 +489,9 @@ func TestDefaultPaths(t *testing.T) {
 		t.Error("no home directory and no XDG_STATE_HOME must be refused")
 	}
 	// the Windows state directory flows into the effective config and its log directory
-	r := &reader{files: map[string]string{`C:\pcm\config.toml`: minimal + `log_file = 'C:\Users\op\AppData\Local\proton-calendar-manager\log\s.log'` + "\n"}}
+	r := &reader{files: map[string]string{`C:\pcm\config.toml`: minimal + `log_file = 'C:\Users\op\AppData\Local\proton-calendar-mcp\log\s.log'` + "\n"}}
 	c, err := config.Load(config.Options{Path: `C:\pcm\config.toml`, Platform: windows(env{"LOCALAPPDATA": `C:\Users\op\AppData\Local`}), ReadFile: r.ReadFile})
-	if err != nil || c.StateDir != `C:\Users\op\AppData\Local\proton-calendar-manager` {
+	if err != nil || c.StateDir != `C:\Users\op\AppData\Local\proton-calendar-mcp` {
 		t.Fatalf("%v %+v", err, c)
 	}
 }
@@ -499,14 +499,14 @@ func TestDefaultPaths(t *testing.T) {
 // An ambient variable overrides nothing unless the file lists its key.
 func TestEnvironmentOverridesAreOptInPerKey(t *testing.T) {
 	e := env{
-		"PROTON_CALENDAR_MANAGER_PROFILE": "other", "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "20",
-		"PROTON_CALENDAR_MANAGER_UNRELATED": "1", "OTHER": "z",
+		"PROTON_CALENDAR_MCP_PROFILE": "other", "PROTON_CALENDAR_MCP_TOOL_DEADLINE_S": "20",
+		"PROTON_CALENDAR_MCP_UNRELATED": "1", "OTHER": "z",
 	}
 	c := mustLoad(t, minimal, e)
 	if c.Profile != "main" || c.ToolDeadlineS != 50 {
 		t.Fatalf("an unlisted variable changed the config: %+v", *c)
 	}
-	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_PROFILE,PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S,PROTON_CALENDAR_MANAGER_UNRELATED" {
+	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MCP_PROFILE,PROTON_CALENDAR_MCP_TOOL_DEADLINE_S,PROTON_CALENDAR_MCP_UNRELATED" {
 		t.Fatalf("ignored %v", c.IgnoredEnv)
 	}
 	listed := minimal + `allow_env_overrides = ["profile", "tool_deadline_s"]` + "\n"
@@ -514,7 +514,7 @@ func TestEnvironmentOverridesAreOptInPerKey(t *testing.T) {
 	if c.Profile != "other" || c.ToolDeadlineS != 20 {
 		t.Fatalf("listed variables were not applied: %+v", *c)
 	}
-	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MANAGER_UNRELATED" {
+	if strings.Join(c.IgnoredEnv, ",") != "PROTON_CALENDAR_MCP_UNRELATED" {
 		t.Fatalf("ignored %v", c.IgnoredEnv)
 	}
 	// a listed key without a variable keeps the file's value
@@ -537,10 +537,10 @@ func TestAnEnvironmentValueIsHeldToTheSameRules(t *testing.T) {
 		e    env
 		want string
 	}{
-		"range":          {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": "500"}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
-		"not a number":   {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S": canary}, "PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S"},
-		"bool is strict": {listed("debug"), env{"PROTON_CALENDAR_MANAGER_DEBUG": "yes"}, "PROTON_CALENDAR_MANAGER_DEBUG"},
-		"bad profile":    {listed("profile"), env{"PROTON_CALENDAR_MANAGER_PROFILE": canary + "!"}, "PROTON_CALENDAR_MANAGER_PROFILE"},
+		"range":          {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MCP_TOOL_DEADLINE_S": "500"}, "PROTON_CALENDAR_MCP_TOOL_DEADLINE_S"},
+		"not a number":   {listed("tool_deadline_s"), env{"PROTON_CALENDAR_MCP_TOOL_DEADLINE_S": canary}, "PROTON_CALENDAR_MCP_TOOL_DEADLINE_S"},
+		"bool is strict": {listed("debug"), env{"PROTON_CALENDAR_MCP_DEBUG": "yes"}, "PROTON_CALENDAR_MCP_DEBUG"},
+		"bad profile":    {listed("profile"), env{"PROTON_CALENDAR_MCP_PROFILE": canary + "!"}, "PROTON_CALENDAR_MCP_PROFILE"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			msg := refused(t, tc.body, tc.e)

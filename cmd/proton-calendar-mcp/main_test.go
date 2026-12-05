@@ -17,7 +17,7 @@ func TestRunVersion(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit code %d, stderr %q", code, errOut.String())
 	}
-	want := "proton-calendar-manager " + version + "\n"
+	want := "proton-calendar-mcp " + version + "\n"
 	if out.String() != want {
 		t.Fatalf("stdout %q, want %q", out.String(), want)
 	}
@@ -85,7 +85,7 @@ func TestBinaryVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("version: %v", err)
 	}
-	if got, want := strings.TrimSpace(string(out)), "proton-calendar-manager "+version; got != want {
+	if got, want := strings.TrimSpace(string(out)), "proton-calendar-mcp "+version; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
@@ -96,7 +96,7 @@ func TestBinaryVersionCanBeSetAtLinkTime(t *testing.T) {
 	if err != nil {
 		t.Fatalf("version: %v", err)
 	}
-	if got, want := strings.TrimSpace(string(out)), "proton-calendar-manager 9.8.7-test"; got != want {
+	if got, want := strings.TrimSpace(string(out)), "proton-calendar-mcp 9.8.7-test"; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }

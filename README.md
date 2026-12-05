@@ -1,4 +1,4 @@
-# proton-calendar-manager
+# proton-calendar-mcp
 
 An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that gives an AI client access to a Proton Calendar. It is not affiliated with Proton. It does not talk to Proton itself: it drives the official [`proton-cli`](https://github.com/roman-16/proton-cli) command line as its *Backend*, pinned to one release and checked at every start.
 
@@ -20,21 +20,21 @@ You need `git`, Go 1.27.3 or newer (the version in `go.mod`), and a Claude Code 
 The Server and the Backend must sit side by side: the Server looks for the Backend at `backend/proton` next to its own executable. Pick the two locations once; the examples below use them.
 
 ```sh
-export PCM_DIR="$HOME/.local/opt/proton-calendar-manager"
-export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-manager/config.toml"
+export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp"
+export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.toml"
 ```
 
 **1. Fresh clone and build**
 
 ```sh
-git clone ssh://git@github.com/Ezopek/proton-calendar-manager.git
-cd proton-calendar-manager
+git clone ssh://git@github.com/Ezopek/proton-calendar-mcp.git
+cd proton-calendar-mcp
 mkdir -p "$PCM_DIR"
-go build -mod=readonly -o "$PCM_DIR/proton-calendar-manager" ./cmd/proton-calendar-manager
-"$PCM_DIR/proton-calendar-manager" version
+go build -mod=readonly -o "$PCM_DIR/proton-calendar-mcp" ./cmd/proton-calendar-mcp
+"$PCM_DIR/proton-calendar-mcp" version
 ```
 
-`version` prints `proton-calendar-manager 0.0.0-dev` unless you build with `-ldflags "-X main.version=<version>"`.
+`version` prints `proton-calendar-mcp 0.0.0-dev` unless you build with `-ldflags "-X main.version=<version>"`.
 
 **2. Fetch the Backend**
 
@@ -42,7 +42,7 @@ go build -mod=readonly -o "$PCM_DIR/proton-calendar-manager" ./cmd/proton-calend
 
 ```sh
 go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"
-"$PCM_DIR/proton-calendar-manager" doctor --gate-only
+"$PCM_DIR/proton-calendar-mcp" doctor --gate-only
 ```
 
 `doctor --gate-only` reads no configuration and no network: it checks the installed Backend against the lock and exits 0 only if it matches. The Server runs the same check at every start and refuses a Backend of another version, and one whose checksum differs from the lock unless the dated override in the configuration is set. See [docs/backend.md](docs/backend.md) for what was verified about the pinned release and how to move the pin.
@@ -70,13 +70,13 @@ Use the zone you want times shown in, and the name or ID of a Calendar of the ac
 Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program, and there is no option to pass a password or code on the command line.
 
 ```sh
-"$PCM_DIR/proton-calendar-manager" login
+"$PCM_DIR/proton-calendar-mcp" login
 ```
 
-The session is kept in the Server's own state directory (`~/.local/state/proton-calendar-manager` by default), separate from any `proton` login you may already have. To end it:
+The session is kept in the Server's own state directory (`~/.local/state/proton-calendar-mcp` by default), separate from any `proton` login you may already have. To end it:
 
 ```sh
-"$PCM_DIR/proton-calendar-manager" logout
+"$PCM_DIR/proton-calendar-mcp" logout
 ```
 
 With the pinned Backend, `logout` ends the session at Proton and removes it from this machine. If Proton cannot be reached the session stays, and you run `logout` again. Both commands accept `--config <path>` like `serve`.
@@ -87,7 +87,7 @@ Acceptance is live use, so sign in the profile `calendar-dev` with a development
 
 ```sh
 cd /path/to/the/project/that/should/see/it
-claude mcp add --transport stdio --scope project proton-calendar -- "$PCM_DIR/proton-calendar-manager" serve
+claude mcp add --transport stdio --scope project proton-calendar -- "$PCM_DIR/proton-calendar-mcp" serve
 ```
 
 This writes a `.mcp.json` with the command `serve` (add `--config <path>` after it if the file is not at the default location). Claude Code asks you to approve a project-scoped server the first time you start `claude` there. `--scope user` and `--scope local` register it in your own Claude Code settings instead; the command is otherwise the same. Use the absolute path to the executable.
@@ -107,14 +107,14 @@ To start the Server again:
 
 ## Use it from Hermes Agent
 
-The `hermes/` directory is a thin [Agent Plugins v1](https://agent-plugins.org) package for Hermes Agent: `plugin.json`, `mcp.json` (which starts the installed `proton-calendar-manager serve`) and one skill that tells the model what the Tools do and the difference between `read-only` and `read-write`. It has no Calendar logic and no binary; Hermes runs the same Server, with the same configuration file and `mode`.
+The `hermes/` directory is a thin [Agent Plugins v1](https://agent-plugins.org) package for Hermes Agent: `plugin.json`, `mcp.json` (which starts the installed `proton-calendar-mcp serve`) and one skill that tells the model what the Tools do and the difference between `read-only` and `read-write`. It has no Calendar logic and no binary; Hermes runs the same Server, with the same configuration file and `mode`.
 
 ```sh
-hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-manager.git#hermes --no-enable
-hermes plugins enable proton-calendar-manager
+hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-mcp.git#hermes --no-enable
+hermes plugins enable proton-calendar-mcp
 ```
 
-`proton-calendar-manager` must be on the `PATH` of the Hermes process. [docs/hermes.md](docs/hermes.md) has the prerequisites, choosing the mode, verifying the Tools, limiting Tools on the Hermes side (host configuration, not part of the product), the manual `mcp_servers` entry for a Hermes that cannot install the package, and how to disable, remove and roll back. Claude Code usage (step 5 above) is unchanged.
+`proton-calendar-mcp` must be on the `PATH` of the Hermes process. [docs/hermes.md](docs/hermes.md) has the prerequisites, choosing the mode, verifying the Tools, limiting Tools on the Hermes side (host configuration, not part of the product), the manual `mcp_servers` entry for a Hermes that cannot install the package, and how to disable, remove and roll back. Claude Code usage (step 5 above) is unchanged.
 
 ## Read-only acceptance checklist
 
@@ -168,9 +168,9 @@ It creates and changes only Events whose title starts with `pcm-accept-` and a s
 Make two configuration files for the development Profile, outside the repository, that differ only in `mode`, and have the same `state_dir` (the one the `login` of that Profile used) and `backend_path` (the installed Backend):
 
 ```sh
-PROTON_CALENDAR_MANAGER_LIVE=1 PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 \
-PROTON_CALENDAR_MANAGER_LIVE_CONFIG=/abs/path/read-write.toml \
-PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO=/abs/path/read-only.toml \
+PROTON_CALENDAR_MCP_LIVE=1 PROTON_CALENDAR_MCP_LIVE_WRITE=1 \
+PROTON_CALENDAR_MCP_LIVE_CONFIG=/abs/path/read-write.toml \
+PROTON_CALENDAR_MCP_LIVE_CONFIG_RO=/abs/path/read-only.toml \
 go test -mod=readonly -tags live -count=1 -v -timeout 40m -run TestAcceptWrites ./test/live
 ```
 
@@ -186,6 +186,16 @@ The two Servers share the Profile's session and its lock, which is taken per Bac
 - `following` cannot take the first Occurrence of a Series: the Backend refuses it, so use `series`. The live acceptance covers `occurrence` and `series`; `following` is covered by recorded Backend fixtures and unit tests only.
 - The Backend answers a second deletion of a cancelled Occurrence as a success. The Server reads the Event first, so it answers `not_found` and does not claim a deletion that did not happen.
 - The live acceptance has been run on Linux only; Windows live use is not qualified.
+
+## Migrating from `proton-calendar-manager`
+
+The project was renamed from `proton-calendar-manager` to `proton-calendar-mcp`. An existing install needs these changes:
+
+- **Executable:** the build output is now `proton-calendar-mcp` (from `./cmd/proton-calendar-mcp`). Rebuild, then point your client registration at the new path. The client-side registration name `proton-calendar` does not change.
+- **Config and state directory:** the default directory name changed from `proton-calendar-manager` to `proton-calendar-mcp`, in both the config and the state location. Move the old directories to the new names, or keep them and pass `--config` and set `state_dir` to the old locations.
+- **Environment variables:** the prefix changed from `PROTON_CALENDAR_MANAGER_` to `PROTON_CALENDAR_MCP_`. Rename every variable you set.
+- **Git remote:** `git remote set-url origin ssh://git@github.com/Ezopek/proton-calendar-mcp.git`.
+- **Hermes:** the package name is now `proton-calendar-mcp`; reinstall and enable it under that name.
 
 ## Development
 

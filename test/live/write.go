@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // The write stage records what event_create does against the real Backend, on the

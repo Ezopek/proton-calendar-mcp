@@ -27,7 +27,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 // The four actions, as printed on stdout.

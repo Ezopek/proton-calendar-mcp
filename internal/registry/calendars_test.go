@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
 )
 
 func TestTheCalendarToolsAreRegisteredWithTheirDeclaredNamesAndContracts(t *testing.T) {

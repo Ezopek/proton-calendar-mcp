@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // humanVerificationWords are how the pinned build (v5.6.0) words a

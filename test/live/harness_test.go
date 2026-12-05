@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // Synthetic Backend answers: invented identifiers and names, nothing from Proton.

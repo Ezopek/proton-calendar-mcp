@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 func del(t *testing.T, e *Events, in EventDeleteInput) EventDeleteResult {

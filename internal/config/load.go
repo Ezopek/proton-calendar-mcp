@@ -59,7 +59,7 @@ var (
 	pinWords  = []string{"version", "checksum", "sha256", "sha-256", "sha_256", "pinned", "digest", "hash"}
 )
 
-// overridable reports whether a PROTON_CALENDAR_MANAGER_<KEY> variable may be opted in for key.
+// overridable reports whether a PROTON_CALENDAR_MCP_<KEY> variable may be opted in for key.
 func overridable(key string) bool {
 	if key == "allow_env_overrides" {
 		return false
@@ -187,7 +187,7 @@ func shortReason(err error) string {
 	return err.Error()
 }
 
-// environment returns the PROTON_CALENDAR_MANAGER_* variables of the process.
+// environment returns the PROTON_CALENDAR_MCP_* variables of the process.
 func environment(p Platform) map[string]string {
 	out := map[string]string{}
 	for _, kv := range p.Environ() {

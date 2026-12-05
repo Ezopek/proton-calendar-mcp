@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // A listing that is longer than the Server reads is an explicit error that

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // The served names of the Calendar Tools. They are declared here and not in the

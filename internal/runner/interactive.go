@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // The interactive_auth row: the Operator's own sign-in and sign-out,

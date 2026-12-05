@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // An ambiguous answer is useful only if the caller can take a

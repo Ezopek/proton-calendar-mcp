@@ -18,11 +18,11 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/registry"
+	"github.com/Ezopek/proton-calendar-mcp/internal/registry"
 )
 
 const (
-	pluginName = "proton-calendar-manager"
+	pluginName = "proton-calendar-mcp"
 	skillName  = "proton-calendar"
 )
 
@@ -109,8 +109,8 @@ func TestPackageHoldsOnlyTheThreeFiles(t *testing.T) {
 		t.Errorf("mcp.json schema = %v", mcp["$schema"])
 	}
 	_, command, args := launchOf(t, pkg)
-	if command != "proton-calendar-manager" || strings.Join(args, " ") != "serve" {
-		t.Errorf("mcp.json launches %q %v, want proton-calendar-manager serve (no path, no --config: the file is per host)", command, args)
+	if command != "proton-calendar-mcp" || strings.Join(args, " ") != "serve" {
+		t.Errorf("mcp.json launches %q %v, want proton-calendar-mcp serve (no path, no --config: the file is per host)", command, args)
 	}
 }
 
@@ -167,11 +167,11 @@ func TestSkillDescribesTheTools(t *testing.T) {
 func buildServer(t *testing.T) string {
 	t.Helper()
 	bin := t.TempDir()
-	name := "proton-calendar-manager"
+	name := "proton-calendar-mcp"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	cmd := exec.Command("go", "build", "-mod=readonly", "-o", filepath.Join(bin, name), "./cmd/proton-calendar-manager")
+	cmd := exec.Command("go", "build", "-mod=readonly", "-o", filepath.Join(bin, name), "./cmd/proton-calendar-mcp")
 	cmd.Dir = moduleRoot(t)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
@@ -182,7 +182,7 @@ func buildServer(t *testing.T) string {
 // serverConfig writes the per-host configuration the packaged command reads by default, under a fresh HOME.
 func serverConfig(t *testing.T, home, mode, stateDir string) {
 	t.Helper()
-	dir := filepath.Join(home, ".config", "proton-calendar-manager")
+	dir := filepath.Join(home, ".config", "proton-calendar-mcp")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +473,7 @@ func TestHermesInstallEnableDisableRemove(t *testing.T) {
 // real Server and lists its Tools, in each mode.
 func TestHermesManualEntry(t *testing.T) {
 	h := newThrowaway(t, "read-only")
-	withEntry := strings.Replace(seedConfig, "mcp_servers:\n", "mcp_servers:\n  proton-calendar:\n    command: proton-calendar-manager\n    args: [serve]\n", 1)
+	withEntry := strings.Replace(seedConfig, "mcp_servers:\n", "mcp_servers:\n  proton-calendar:\n    command: proton-calendar-mcp\n    args: [serve]\n", 1)
 	h.write("config.yaml", withEntry)
 	for _, mode := range []string{"read-only", "read-write"} {
 		serverConfig(t, h.root, mode, filepath.Join(h.root, "state"))

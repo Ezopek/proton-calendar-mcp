@@ -4,7 +4,7 @@ Onboarding baseline for agents working in this repository. Read `README.md` firs
 
 ## Project state
 
-This is an unofficial project and is not affiliated with Proton. The repository holds a Go module (`github.com/Ezopek/proton-calendar-manager`) with the imported server source, its tests, the license and the CI gate. Do not assume features beyond what you see in the tree.
+This is an unofficial project and is not affiliated with Proton. The repository holds a Go module (`github.com/Ezopek/proton-calendar-mcp`) with the imported server source, its tests, the license and the CI gate. Do not assume features beyond what you see in the tree.
 
 ## Local checks
 

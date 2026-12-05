@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // The acceptance run (TestAcceptWrites, accept_live_test.go) drives the shipped

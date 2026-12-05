@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // Kind is the sort of value a placeholder stands for.

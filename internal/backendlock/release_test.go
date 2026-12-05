@@ -18,10 +18,10 @@ import (
 
 // This test is the check that the lock matches the public release. It is the
 // only test that uses the network, needs no login and no Proton account, and
-// is skipped unless PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1:
+// is skipped unless PROTON_CALENDAR_MCP_RELEASE_CHECK=1:
 //
-//	PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1 go test -count=1 -run Release -v ./internal/backendlock/
-const releaseCheckEnv = "PROTON_CALENDAR_MANAGER_RELEASE_CHECK"
+//	PROTON_CALENDAR_MCP_RELEASE_CHECK=1 go test -count=1 -run Release -v ./internal/backendlock/
+const releaseCheckEnv = "PROTON_CALENDAR_MCP_RELEASE_CHECK"
 
 const maxArchiveBytes = 100 << 20
 

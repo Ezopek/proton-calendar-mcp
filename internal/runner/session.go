@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // The call Session is the only scope for Backend work apart from the

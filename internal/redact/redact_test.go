@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // The samples are synthetic. Their shapes follow what Proton's client library

@@ -15,7 +15,8 @@ Changes made on import:
 
 - the module path, the binary, the configuration and state directory name and
   the environment-variable prefix now derive from `proton-calendar-manager`
-  (`PROTON_CALENDAR_MANAGER_*`);
+  (`PROTON_CALENDAR_MANAGER_*`); the project was later renamed to
+  `proton-calendar-mcp` (`PROTON_CALENDAR_MCP_*`);
 - references to the source repository's planning documents were removed from
   comments and documentation;
 - the one test that read such a planning document, and the layering-test entry

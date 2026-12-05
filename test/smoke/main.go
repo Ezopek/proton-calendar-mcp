@@ -41,12 +41,12 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
-	"github.com/Ezopek/proton-calendar-manager/internal/registry"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/registry"
 )
 
 const lockedVersion = "5.6.0"
@@ -158,9 +158,9 @@ func build(fakePath, work, mode string, lg *logger) (*sdk.Server, *protoncli.Ada
 	health := &app.Health{
 		ServerVersion: "smoke", ContractVersion: mcp.ContractVersion, Phase: mcp.Phase, Profile: "smoke",
 		Mode:         config.ReadOnly,
-		LoginCommand: "proton-calendar-manager login", Deadline: 20 * time.Second, Gate: state, Backend: adapter,
+		LoginCommand: "proton-calendar-mcp login", Deadline: 20 * time.Second, Gate: state, Backend: adapter,
 	}
-	server, reg := mcp.NewServing("proton-calendar-manager-smoke", "smoke", state.Refusal)
+	server, reg := mcp.NewServing("proton-calendar-mcp-smoke", "smoke", state.Refusal)
 	calendars := &app.Calendars{Deadline: 20 * time.Second, Backend: adapter}
 	events := &app.Events{Deadline: 20 * time.Second, Backend: adapter, DefaultZone: "UTC", Now: time.Now}
 	if err := mcp.RegisterAll(reg, map[string]mcp.Handler{

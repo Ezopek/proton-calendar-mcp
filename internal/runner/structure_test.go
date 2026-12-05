@@ -244,8 +244,8 @@ func TestOnlyTheOperatorsCommandsCanReachTheInteractiveRow(t *testing.T) {
 		t.Fatalf("the interactive row is named outside the runner by %v, want only internal/backend/protoncli/signin.go", got)
 	}
 	// SignIn/SignOut are defined in signin.go (a method declaration is not a selector use) and called by cmd's login.go only
-	if got := files(adapterUses); len(got) != 1 || !got["cmd/proton-calendar-manager/login.go"] {
-		t.Fatalf("SignIn/SignOut are named by %v, want only cmd/proton-calendar-manager/login.go", got)
+	if got := files(adapterUses); len(got) != 1 || !got["cmd/proton-calendar-mcp/login.go"] {
+		t.Fatalf("SignIn/SignOut are named by %v, want only cmd/proton-calendar-mcp/login.go", got)
 	}
 }
 

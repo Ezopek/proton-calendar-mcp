@@ -13,9 +13,9 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
-	"github.com/Ezopek/proton-calendar-manager/internal/registry"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/registry"
 )
 
 // The supported MCP protocol range.

@@ -21,14 +21,14 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
-	"github.com/Ezopek/proton-calendar-manager/internal/registry"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/registry"
 )
 
 // The server tier: a real `serve` process (this test binary, re-executed) talks
@@ -37,7 +37,7 @@ import (
 // process through serveDeps. Nothing here is the shipped lock and no Proton
 // account, credential or network is involved.
 
-const helperEnv = "PROTON_CALENDAR_MANAGER_TEST_SERVE"
+const helperEnv = "PROTON_CALENDAR_MCP_TEST_SERVE"
 
 var fakeProtonExe string // the Go-built fake Backend of the health tests
 
@@ -51,7 +51,7 @@ type extraOut struct {
 // same serving gate, so the gate has something besides health to close.
 func helperServe() int {
 	var lock backendlock.Lock
-	raw, err := os.ReadFile(os.Getenv("PROTON_CALENDAR_MANAGER_TEST_LOCK"))
+	raw, err := os.ReadFile(os.Getenv("PROTON_CALENDAR_MCP_TEST_LOCK"))
 	if err == nil {
 		err = json.Unmarshal(raw, &lock)
 	}
@@ -60,13 +60,13 @@ func helperServe() int {
 		return 70
 	}
 	d := serveDeps{
-		executable: func() (string, error) { return os.Getenv("PROTON_CALENDAR_MANAGER_TEST_EXE"), nil },
+		executable: func() (string, error) { return os.Getenv("PROTON_CALENDAR_MCP_TEST_EXE"), nil },
 		lock:       &lock, probe: protoncli.GateProbe{Timeout: 10 * time.Second}, platform: config.HostPlatform(),
 	}
-	if v := os.Getenv("PROTON_CALENDAR_MANAGER_TEST_NOW"); v != "" { // the clock that decides what "today" is
+	if v := os.Getenv("PROTON_CALENDAR_MCP_TEST_NOW"); v != "" { // the clock that decides what "today" is
 		now, err := time.Parse(time.RFC3339, v)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "helper: PROTON_CALENDAR_MANAGER_TEST_NOW is not a time")
+			fmt.Fprintln(os.Stderr, "helper: PROTON_CALENDAR_MCP_TEST_NOW is not a time")
 			return 70
 		}
 		d.now = func() time.Time { return now }
@@ -202,9 +202,9 @@ func ctxT(t *testing.T) context.Context {
 // user profile pointed at the fixture's own (os.UserHomeDir reads USERPROFILE on
 // Windows; elsewhere the variable is not read and the profile rule does not apply).
 func (f *fixture) env() []string {
-	env := append(os.Environ(), helperEnv+"=1", "PROTON_CALENDAR_MANAGER_TEST_LOCK="+f.lock, "PROTON_CALENDAR_MANAGER_TEST_EXE="+f.backend, "USERPROFILE="+f.profile)
+	env := append(os.Environ(), helperEnv+"=1", "PROTON_CALENDAR_MCP_TEST_LOCK="+f.lock, "PROTON_CALENDAR_MCP_TEST_EXE="+f.backend, "USERPROFILE="+f.profile)
 	if f.now != "" {
-		env = append(env, "PROTON_CALENDAR_MANAGER_TEST_NOW="+f.now)
+		env = append(env, "PROTON_CALENDAR_MCP_TEST_NOW="+f.now)
 	}
 	return env
 }
@@ -658,7 +658,7 @@ func TestStartupRefusalsExplainThemselvesAndWriteNothingToStdout(t *testing.T) {
 	}
 	// usage
 	cmd = exec.Command(os.Args[0], "--bogus")
-	cmd.Env = append(os.Environ(), helperEnv+"=1", "PROTON_CALENDAR_MANAGER_TEST_LOCK="+f.lock)
+	cmd.Env = append(os.Environ(), helperEnv+"=1", "PROTON_CALENDAR_MCP_TEST_LOCK="+f.lock)
 	if err := cmd.Run(); err == nil || err.(*exec.ExitError).ExitCode() != 2 {
 		t.Fatalf("%v", err)
 	}

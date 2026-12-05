@@ -1,6 +1,6 @@
 package runner
 
-import "github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+import "github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 
 // Gate and Accepted name the types of the Host's gate fields. The command may
 // import the gate but not the runner, and the adapter may import the runner but

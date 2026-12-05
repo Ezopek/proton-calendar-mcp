@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // ---- the Server-owned private Backend configuration ----
@@ -134,7 +134,7 @@ func TestAnUnwritableConfigIsAFailureNotASilentDefault(t *testing.T) {
 // ---- a missing or expired session, and a CAPTCHA demand ----
 
 func TestAnExitOfTwoIsToldApartByTheWordsOfThePinnedBuild(t *testing.T) {
-	login := "proton-calendar-manager login --config /etc/pcm/config.toml"
+	login := "proton-calendar-mcp login --config /etc/pcm/config.toml"
 	for mode, want := range map[string]string{
 		"expired":    string(domain.CodeAuthRequired),
 		"unsigned":   string(domain.CodeAuthRequired),

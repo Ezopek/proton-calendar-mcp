@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 // The checks a fetch can fail on. Every failure is a *CheckError naming one of
@@ -197,7 +197,7 @@ func get(ctx context.Context, c *http.Client, url string, limit int64) ([]byte, 
 	if err != nil {
 		return nil, 0, err
 	}
-	req.Header.Set("User-Agent", "proton-calendar-manager-backendfetch")
+	req.Header.Set("User-Agent", "proton-calendar-mcp-backendfetch")
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, 0, err

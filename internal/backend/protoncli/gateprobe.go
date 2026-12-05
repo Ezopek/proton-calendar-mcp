@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // GateProbe asks a Backend executable for its version by running the fixed

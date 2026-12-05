@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 func TestHealthIsDeclaredOnceAndFirst(t *testing.T) {
