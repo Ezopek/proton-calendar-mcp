@@ -1,0 +1,68 @@
+name: release
+
+# Pushing a tag vX.Y.Z builds the Linux and Windows archives and creates a DRAFT
+# release. The operator reviews the draft and publishes it. Runs only on
+# GitHub-hosted runners: this job has write access and must never run on a
+# self-hosted one.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GOFLAGS: -mod=readonly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Require a strict vX.Y.Z tag on a commit of main
+        shell: bash
+        run: |
+          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag $GITHUB_REF_NAME is not of the form vX.Y.Z" >&2
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "commit $GITHUB_SHA is not on main" >&2
+            exit 1
+          fi
+
+      - name: Build the archives
+        shell: bash
+        run: scripts/release.sh "${GITHUB_REF_NAME#v}" dist
+
+      - name: Smoke test the Linux archive
+        shell: bash
+        run: |
+          check=$(mktemp -d)
+          tar -xzf dist/*_linux_amd64.tar.gz -C "$check"
+          "$check"/*/proton-calendar-mcp doctor --gate-only
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      - name: Create the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            dist/*.tar.gz dist/*.zip dist/SHA256SUMS
