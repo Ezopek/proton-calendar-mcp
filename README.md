@@ -13,6 +13,23 @@ The unit tests use a fake Backend and recorded, scrubbed fixtures, among them re
 | Linux (amd64) | Build, unit tests and the install below. Live use is what the checklist tests. |
 | Windows (amd64) | CI cross-compiles and vets it from Linux; no Windows test runs in CI while the repository is private (see [Development](#development)). Live use is not yet qualified; [docs/windows.md](docs/windows.md) is the install guide and the procedure for the first live run. |
 
+## Install from a release
+
+A release archive holds the Server, the pinned Backend, the licences and a ready layout, so you need neither Go nor a clone. Releases are listed on the repository's Releases page; each has a Linux archive (`proton-calendar-mcp_<version>_linux_amd64.tar.gz`), a Windows archive (`..._windows_amd64.zip`) and `SHA256SUMS`.
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS
+mkdir -p "$HOME/.local/opt"
+tar -xzf proton-calendar-mcp_<version>_linux_amd64.tar.gz -C "$HOME/.local/opt"
+export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp_<version>_linux_amd64"
+export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.toml"
+"$PCM_DIR/proton-calendar-mcp" doctor --gate-only
+```
+
+`doctor --gate-only` exits 0 only if the Backend in `$PCM_DIR/backend/` is the one this Server was built for. Then continue with steps 3 to 5 of [Install on Linux](#install-on-linux) (configure, sign in, add the Server to Claude Code); skip steps 1 and 2. For Windows, follow [docs/windows.md](docs/windows.md).
+
+Do not update the Backend yourself (for example with its own `update` command): the Server refuses any other Backend. Take the next release instead; it carries the Server and the Backend that belong together.
+
 ## Install on Linux
 
 You need `git`, Go 1.27.3 or newer (the version in `go.mod`), and a Claude Code that can run stdio MCP servers.
@@ -205,4 +222,4 @@ go build -mod=readonly ./... && go vet -mod=readonly ./... && gofmt -l .
 
 `gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux. For Windows the gate runs `GOOS=windows GOARCH=amd64 go build ./...` and `go vet ./...` on Linux, which compiles the Windows build and type-checks the test files but runs no Windows test. While the repository is private, every CI job runs on a self-hosted runner, because GitHub-hosted minutes are not available. Before or at publication, Linux returns to GitHub-hosted runners and the Windows unit tests (including the junction tests of the state directory) return to `windows-latest`, because a self-hosted runner on a public repository with forks is unsafe. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](AGENTS.md) for how changes are delivered, [docs/provenance.md](docs/provenance.md) for where the source came from, and [test/smoke/README.md](test/smoke/README.md) for the fake-backed client smoke test.
 
-The repository is MIT licensed; see [LICENSE](LICENSE).
+The repository is MIT licensed; see [LICENSE](LICENSE). Release archives also carry `THIRD_PARTY_NOTICES`: the licences of the modules linked into the Server, of the bundled `proton-cli` Backend and its modules, and of the Go standard library. `scripts/release.sh` generates it with `tools/notices`.
