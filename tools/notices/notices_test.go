@@ -3,21 +3,20 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
 
-const buildInfo = "bin: go1.27.4\n" +
-	"\tpath\texample.com/app/cmd/app\n" +
-	"\tmod\texample.com/app\tv1.2.3\t\n" +
-	"\tdep\texample.com/a\tv0.1.0\th1:aaa=\n" +
-	"\tdep\texample.com/old\tv0.2.0\n" +
-	"\t=>\texample.com/new\tv0.3.0\th1:bbb=\n" +
-	"\t\n" +
-	"\tbuild\tGOOS=windows\n"
-
-func TestParseBuildInfo(t *testing.T) {
-	got, err := ParseBuildInfo(buildInfo)
+func TestModulesFromBuildInfo(t *testing.T) {
+	bi := &debug.BuildInfo{
+		Main: debug.Module{Path: "example.com/app", Version: "v1.2.3"},
+		Deps: []*debug.Module{
+			{Path: "example.com/a", Version: "v0.1.0"},
+			{Path: "example.com/old", Version: "v0.2.0", Replace: &debug.Module{Path: "example.com/new", Version: "v0.3.0"}},
+		},
+	}
+	got, err := ModulesFromBuildInfo(bi)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,15 +35,31 @@ func TestParseBuildInfo(t *testing.T) {
 	}
 }
 
-func TestParseBuildInfoRefuses(t *testing.T) {
-	for name, in := range map[string]string{
-		"no modules":    "not a go binary\n",
-		"local replace": "\tdep\texample.com/a\tv1.0.0\n\t=>\t../a\n",
-		"no version":    "\tdep\texample.com/a\n",
+func TestModulesFromBuildInfoRefuses(t *testing.T) {
+	for name, bi := range map[string]*debug.BuildInfo{
+		"no modules":    {},
+		"local replace": {Main: debug.Module{Path: "m", Version: "v1.0.0"}, Deps: []*debug.Module{{Path: "a", Version: "v1.0.0", Replace: &debug.Module{Path: "../a"}}}},
+		"devel main":    {Main: debug.Module{Path: "m", Version: "(devel)"}},
 	} {
-		if _, err := ParseBuildInfo(in); err == nil {
+		if _, err := ModulesFromBuildInfo(bi); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+func TestParseDownloads(t *testing.T) {
+	fetch, err := ParseDownloads(strings.NewReader(`{"Path":"example.com/a","Version":"v1.0.0","Dir":"/cache/a"}` + "\n" + `{"Path":"example.com/b","Version":"v2.0.0","Dir":"/cache/b"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dir, err := fetch(Module{Path: "example.com/b", Version: "v2.0.0"}); err != nil || dir != "/cache/b" {
+		t.Errorf("got %q, %v", dir, err)
+	}
+	if _, err := fetch(Module{Path: "example.com/b", Version: "v1.0.0"}); err == nil {
+		t.Error("a version that was not downloaded was found")
+	}
+	if _, err := ParseDownloads(strings.NewReader(`{"Path":"example.com/a","Version":"v1.0.0","Error":"gone"}`)); err == nil {
+		t.Error("a failed download was accepted")
 	}
 }
 

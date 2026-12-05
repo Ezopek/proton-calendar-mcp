@@ -1,10 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strings"
 )
@@ -18,34 +21,58 @@ type Module struct {
 	ReplacedPath string
 }
 
-// ParseBuildInfo reads the output of `go version -m BINARY` and returns the
-// main module and every dependency of the binary, honouring replacements.
-func ParseBuildInfo(text string) ([]Module, error) {
+// ModulesFromBuildInfo returns the main module and every dependency of a Go
+// binary, honouring replacements.
+func ModulesFromBuildInfo(bi *debug.BuildInfo) ([]Module, error) {
 	var mods []Module
-	for _, line := range strings.Split(text, "\n") {
-		f := strings.Split(strings.TrimRight(line, "\r"), "\t")
-		if len(f) < 3 || f[0] != "" {
-			continue
+	if bi.Main.Path != "" {
+		mods = append(mods, Module{Path: bi.Main.Path, Version: bi.Main.Version})
+	}
+	for _, d := range bi.Deps {
+		m := Module{Path: d.Path, Version: d.Version}
+		if r := d.Replace; r != nil {
+			if r.Version == "" {
+				return nil, fmt.Errorf("%s is replaced by a local path %q, which cannot be fetched", d.Path, r.Path)
+			}
+			m = Module{Path: r.Path, Version: r.Version, ReplacedPath: d.Path}
 		}
-		switch f[1] {
-		case "mod", "dep":
-			if len(f) < 4 || f[2] == "" || f[3] == "" {
-				return nil, fmt.Errorf("build info line without a version: %q", line)
-			}
-			mods = append(mods, Module{Path: f[2], Version: f[3]})
-		case "=>":
-			if len(mods) == 0 || len(f) < 4 || f[3] == "" || strings.HasPrefix(f[2], ".") || strings.HasPrefix(f[2], "/") {
-				return nil, fmt.Errorf("replacement that cannot be fetched: %q", line)
-			}
-			last := &mods[len(mods)-1]
-			last.ReplacedPath = last.Path
-			last.Path, last.Version = f[2], f[3]
+		mods = append(mods, m)
+	}
+	for _, m := range mods {
+		if m.Version == "" || m.Version == "(devel)" {
+			return nil, fmt.Errorf("module %s has no version in the build info", m.Path)
 		}
 	}
 	if len(mods) == 0 {
-		return nil, errors.New("no module in the build info (is the file a Go binary?)")
+		return nil, errors.New("no module in the build info")
 	}
 	return mods, nil
+}
+
+// ParseDownloads reads the stream of JSON objects that `go mod download -json`
+// prints and returns a Fetcher over it.
+func ParseDownloads(r io.Reader) (Fetcher, error) {
+	dirs := map[string]string{}
+	dec := json.NewDecoder(r)
+	for {
+		var d struct{ Path, Version, Dir, Error string }
+		if err := dec.Decode(&d); err == io.EOF {
+			break
+		} else if err != nil {
+			return nil, err
+		}
+		if d.Error != "" {
+			return nil, fmt.Errorf("%s@%s: %s", d.Path, d.Version, d.Error)
+		}
+		dirs[d.Path+"@"+d.Version] = d.Dir
+	}
+	return func(m Module) (string, error) {
+		dir, ok := dirs[m.Path+"@"+m.Version]
+		if !ok || dir == "" {
+			return "", errors.New("not in the downloaded modules")
+		}
+		return dir, nil
+	}, nil
 }
 
 // ParseModuleList reads lines of "path version", as printed by `go list -deps`
