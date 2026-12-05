@@ -4,7 +4,7 @@ This page records the adopted design in one page. It describes what the reposito
 
 ## Shape
 
-One Go MCP server, `proton-calendar-manager`, speaking MCP over stdio. A thin Hermes Agent package lives in this repository as well (`hermes/`: `plugin.json`, `mcp.json` and one skill, no code and no binary). It only has Hermes start that same Server through Hermes' built-in MCP client and tells the model what the Tools do; it does not reimplement any Calendar logic, and the read-only or read-write choice is the Server's `mode`, set in the host's configuration file. There is one place that decides what a Tool does. See [docs/hermes.md](docs/hermes.md).
+One Go MCP server, `proton-calendar-mcp`, speaking MCP over stdio. A thin Hermes Agent package lives in this repository as well (`hermes/`: `plugin.json`, `mcp.json` and one skill, no code and no binary). It only has Hermes start that same Server through Hermes' built-in MCP client and tells the model what the Tools do; it does not reimplement any Calendar logic, and the read-only or read-write choice is the Server's `mode`, set in the host's configuration file. There is one place that decides what a Tool does. See [docs/hermes.md](docs/hermes.md).
 
 ## Backend
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 func runCLI(t *testing.T, s *scenario, args ...string) (code int, stdout, stderr string) {

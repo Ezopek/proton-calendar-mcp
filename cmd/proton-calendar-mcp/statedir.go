@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
 )
 
 // The state directory holds the Backend's session, so where it may be

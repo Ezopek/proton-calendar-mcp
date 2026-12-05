@@ -16,9 +16,9 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
 )
 
 // `login` and `logout` are the Operator's own commands.
@@ -28,14 +28,14 @@ import (
 // processes (this test binary, re-executed) with pipes for the terminal, against
 // the fake Backend and a test lock; no account, no credential, no network.
 
-const helperSignInEnv = "PROTON_CALENDAR_MANAGER_TEST_SIGNIN"
+const helperSignInEnv = "PROTON_CALENDAR_MCP_TEST_SIGNIN"
 
 // helperSignIn is the body of the re-executed test binary for login/logout: the
 // production command with the test lock and the fake Backend, the real standard
 // streams as the terminal.
 func helperSignIn(which string) int {
 	var lock backendlock.Lock
-	raw, err := os.ReadFile(os.Getenv("PROTON_CALENDAR_MANAGER_TEST_LOCK"))
+	raw, err := os.ReadFile(os.Getenv("PROTON_CALENDAR_MCP_TEST_LOCK"))
 	if err == nil {
 		err = json.Unmarshal(raw, &lock)
 	}
@@ -44,7 +44,7 @@ func helperSignIn(which string) int {
 		return 70
 	}
 	d := serveDeps{
-		executable: func() (string, error) { return os.Getenv("PROTON_CALENDAR_MANAGER_TEST_EXE"), nil },
+		executable: func() (string, error) { return os.Getenv("PROTON_CALENDAR_MCP_TEST_EXE"), nil },
 		lock:       &lock, probe: protoncli.GateProbe{Timeout: 10 * time.Second}, platform: config.HostPlatform(),
 	}
 	args := os.Args[1:]
@@ -157,7 +157,7 @@ func TestLoginAndLogoutTakeNoCredentialAndNoOtherArgument(t *testing.T) {
 			cmd.Stderr = &stderr
 			err := cmd.Run()
 			ee, ok := err.(*exec.ExitError)
-			if !ok || ee.ExitCode() != 2 || !strings.Contains(stderr.String(), "usage: proton-calendar-manager "+which) {
+			if !ok || ee.ExitCode() != 2 || !strings.Contains(stderr.String(), "usage: proton-calendar-mcp "+which) {
 				t.Errorf("%s %v: %v %q", which, args, err, stderr.String())
 			}
 			if len(f.starts()) != 0 {

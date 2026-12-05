@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 type okInput struct {
@@ -469,7 +469,7 @@ func TestAuthDetailsAreClosedInTheOutputSchema(t *testing.T) {
 		return b
 	}
 	for _, code := range []string{"auth_required", "human_verification_required"} {
-		if bad := val.Validate(envelope(code, domain.AuthDetails{Profile: "main", Command: "proton-calendar-manager login"})); bad != nil {
+		if bad := val.Validate(envelope(code, domain.AuthDetails{Profile: "main", Command: "proton-calendar-mcp login"})); bad != nil {
 			t.Errorf("%s: valid details refused: %+v", code, *bad)
 		}
 		for name, details := range map[string]any{

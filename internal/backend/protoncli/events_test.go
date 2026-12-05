@@ -15,9 +15,9 @@ import (
 	"time"
 	_ "time/tzdata" // fallback only: used when the host has no zone data; the cases rely on transitions that are already past
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // The Event listing. Recorded output is read-only

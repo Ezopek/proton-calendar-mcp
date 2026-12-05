@@ -8,8 +8,8 @@
 .worktrees/
 
 # Go build and test output
-/proton-calendar-manager
-/proton-calendar-manager.exe
+/proton-calendar-mcp
+/proton-calendar-mcp.exe
 *.test
 *.out
 coverage.txt

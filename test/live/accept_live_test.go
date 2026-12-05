@@ -19,9 +19,9 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // TestAcceptWrites is the live acceptance of the write Tools. It starts the shipped
@@ -39,18 +39,18 @@ import (
 // whether the steps passed or not. Its log holds step names and outcomes only: no
 // reference, no ID and no account data.
 //
-// It needs the build tag live, PROTON_CALENDAR_MANAGER_LIVE=1,
-// PROTON_CALENDAR_MANAGER_LIVE_WRITE=1, PROTON_CALENDAR_MANAGER_LIVE_CONFIG (the
+// It needs the build tag live, PROTON_CALENDAR_MCP_LIVE=1,
+// PROTON_CALENDAR_MCP_LIVE_WRITE=1, PROTON_CALENDAR_MCP_LIVE_CONFIG (the
 // absolute path of a read-write configuration of the dev Profile) and
-// PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO (the same with mode read-only). Both set
+// PROTON_CALENDAR_MCP_LIVE_CONFIG_RO (the same with mode read-only). Both set
 // backend_path and state_dir.
 func TestAcceptWrites(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_LIVE") != "1" || os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_WRITE") != "1" {
-		t.Skip("the live acceptance is opt-in: set PROTON_CALENDAR_MANAGER_LIVE=1, PROTON_CALENDAR_MANAGER_LIVE_WRITE=1, PROTON_CALENDAR_MANAGER_LIVE_CONFIG=<read-write configuration of the dev Profile> and PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO=<the same, read-only>")
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE") != "1" || os.Getenv("PROTON_CALENDAR_MCP_LIVE_WRITE") != "1" {
+		t.Skip("the live acceptance is opt-in: set PROTON_CALENDAR_MCP_LIVE=1, PROTON_CALENDAR_MCP_LIVE_WRITE=1, PROTON_CALENDAR_MCP_LIVE_CONFIG=<read-write configuration of the dev Profile> and PROTON_CALENDAR_MCP_LIVE_CONFIG_RO=<the same, read-only>")
 	}
-	rwPath, roPath := os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG"), os.Getenv("PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO")
+	rwPath, roPath := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG"), os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG_RO")
 	if !filepath.IsAbs(rwPath) || !filepath.IsAbs(roPath) {
-		t.Fatal("PROTON_CALENDAR_MANAGER_LIVE_CONFIG and PROTON_CALENDAR_MANAGER_LIVE_CONFIG_RO must be absolute paths; nothing was run")
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG and PROTON_CALENDAR_MCP_LIVE_CONFIG_RO must be absolute paths; nothing was run")
 	}
 	rwCfg, err := config.Load(config.Options{Path: rwPath})
 	if err != nil {
@@ -71,8 +71,8 @@ func TestAcceptWrites(t *testing.T) {
 		t.Fatal("default_zone is not a known zone; nothing was run")
 	}
 
-	bin := filepath.Join(t.TempDir(), "proton-calendar-manager")
-	build := exec.Command("go", "build", "-mod=readonly", "-o", bin, "../../cmd/proton-calendar-manager")
+	bin := filepath.Join(t.TempDir(), "proton-calendar-mcp")
+	build := exec.Command("go", "build", "-mod=readonly", "-o", bin, "../../cmd/proton-calendar-mcp")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cannot build the Server: %v\n%s", err, out)
 	}

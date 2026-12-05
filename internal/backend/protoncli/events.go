@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"time"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // The Event listing. One read invocation per page.

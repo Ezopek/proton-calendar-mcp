@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // The command an authentication error tells the Operator to
@@ -17,7 +17,7 @@ import (
 
 const (
 	hashDir     = "abcd0123456789abcd0123456789abcd01" // 34 characters: a realistic directory name
-	recoveryCmd = "proton-calendar-manager login --config /home/me/.config/" + hashDir + "/config.toml"
+	recoveryCmd = "proton-calendar-mcp login --config /home/me/.config/" + hashDir + "/config.toml"
 	tokenish    = "sk-0123456789abcdefABCDEF"
 )
 
@@ -93,7 +93,7 @@ func TestOnlyTheExactCommandTheServerComputedIsExempt(t *testing.T) {
 func TestALearnedSecretInTheCommandIsStillMasked(t *testing.T) {
 	const learned = "https://link.invalid/share/9f8e7d6c5b4a39281706f5e4d3c2b1a0"
 	redact.Learn(learned)
-	cmd := "proton-calendar-manager login --config /home/me/" + learned + "/config.toml"
+	cmd := "proton-calendar-mcp login --config /home/me/" + learned + "/config.toml"
 	env := authResult(t, cmd, authFail(domain.CodeAuthRequired, "run "+cmd, domain.AuthDetails{Profile: "main", Command: cmd}))
 	e := env["error"].(map[string]any)
 	if strings.Contains(e["message"].(string), "9f8e7d6c5b4a") || strings.Contains(e["details"].(map[string]any)["command"].(string), "9f8e7d6c5b4a") {
@@ -121,7 +121,7 @@ func TestASecretShapedPathInTheCommandIsMasked(t *testing.T) {
 		"a bearer token":    {"/tmp/bearer 0123456789abcdef/config.toml", "0123456789abcdef"},
 		"a hash and a pair": {"/tmp/" + hashDir + "/token=s3cr3tvalue/config.toml", "s3cr3tvalue"},
 	} {
-		cmd := "proton-calendar-manager login --config " + tc.path
+		cmd := "proton-calendar-mcp login --config " + tc.path
 		env := authResult(t, cmd, authFail(domain.CodeAuthRequired, "run "+cmd+" then retry", domain.AuthDetails{Profile: "main", Command: cmd}))
 		e := env["error"].(map[string]any)
 		got := e["details"].(map[string]any)["command"].(string)
@@ -143,7 +143,7 @@ func TestALongBenignPathRoundTripsInTheCommand(t *testing.T) {
 		"/home/me/" + strings.Repeat("0123456789abcdef", 4) + "/pcm_config-v2/config.toml", // 64-hex digest directory
 		"/srv/" + hashDir + "-" + hashDir + "/config.toml",                                 // joined, with a dash
 	} {
-		cmd := "proton-calendar-manager login --config " + path
+		cmd := "proton-calendar-mcp login --config " + path
 		env := authResult(t, cmd, authFail(domain.CodeAuthRequired, "run "+cmd+" then retry", domain.AuthDetails{Profile: "main", Command: cmd}))
 		e := env["error"].(map[string]any)
 		if got := e["details"].(map[string]any)["command"]; got != cmd {
@@ -161,7 +161,7 @@ func TestALongBenignPathRoundTripsInTheCommand(t *testing.T) {
 // long-run guess, or the exemption is withdrawn for the whole error.
 func TestALearnedValueSpanningTheCommandAndTheMessageIsMasked(t *testing.T) {
 	// its own directory: what is learned here is process-wide and must not touch the other tests' commands
-	cmd := "proton-calendar-manager login --config /home/me/.config/span0123456789span0123456789span01/config.toml"
+	cmd := "proton-calendar-mcp login --config /home/me/.config/span0123456789span0123456789span01/config.toml"
 	for name, tc := range map[string]struct{ learned, leak string }{
 		"text before the command": {"run " + cmd, "run proton"},
 		"text after the command":  {"span01/config.toml then retry", "config.toml then"},

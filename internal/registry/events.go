@@ -1,6 +1,6 @@
 package registry
 
-import "github.com/Ezopek/proton-calendar-manager/internal/app"
+import "github.com/Ezopek/proton-calendar-mcp/internal/app"
 
 // untrustedEventText is what the Event Tools say about the text they return: it
 // comes from Proton, and from other people who invite or share.

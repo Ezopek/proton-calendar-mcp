@@ -17,7 +17,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
 )
 
 // The smoke program is what a real MCP client is pointed at (README.md). These

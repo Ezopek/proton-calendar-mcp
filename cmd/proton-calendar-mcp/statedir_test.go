@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
 )
 
 // Windows: a state_dir outside the user profile is refused. These tests
@@ -34,7 +34,7 @@ func winPlatform(home string, homeErr error) config.Platform {
 
 func TestWindowsStateDirectoriesInsideTheProfileAreAllowed(t *testing.T) {
 	for _, dir := range []string{
-		`C:\Users\alice\AppData\Local\proton-calendar-manager`,
+		`C:\Users\alice\AppData\Local\proton-calendar-mcp`,
 		`C:\Users\alice\state`,
 		`c:/users/alice/appdata/local/x`,    // another spelling of the same place
 		`C:\Users\alice\AppData\Local\x\`,   // trailing separator
@@ -417,8 +417,8 @@ func TestServeRefusesAWindowsStateDirectoryOutsideTheProfileBeforeAnything(t *te
 		state, home string
 		ok          bool
 	}{
-		"inside the profile (control)": {`C:\Users\alice\AppData\Local\proton-calendar-manager`, `C:\Users\alice`, true},
-		"the shared Public profile":    {`C:\Users\Public\proton-calendar-manager`, `C:\Users\alice`, false},
+		"inside the profile (control)": {`C:\Users\alice\AppData\Local\proton-calendar-mcp`, `C:\Users\alice`, true},
+		"the shared Public profile":    {`C:\Users\Public\proton-calendar-mcp`, `C:\Users\alice`, false},
 		"another user's profile":       {`C:\Users\someone\state`, `C:\Users\alice`, false},
 		"profile unknown":              {`C:\Users\alice\state`, ``, false},
 	} {

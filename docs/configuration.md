@@ -4,12 +4,12 @@ The Server reads one TOML file, once, at startup. This page describes what `inte
 
 ## Where the file is
 
-`--config <path>`, or by default `<user config dir>/proton-calendar-manager/config.toml`:
+`--config <path>`, or by default `<user config dir>/proton-calendar-mcp/config.toml`:
 
 | Platform | Default |
 |---|---|
-| Linux | `$XDG_CONFIG_HOME` or `~/.config`, plus `/proton-calendar-manager/config.toml` |
-| Windows | `%AppData%\proton-calendar-manager\config.toml` |
+| Linux | `$XDG_CONFIG_HOME` or `~/.config`, plus `/proton-calendar-mcp/config.toml` |
+| Windows | `%AppData%\proton-calendar-mcp\config.toml` |
 
 The file is read exactly once and is at most 1 MiB. Nothing reloads it.
 
@@ -21,7 +21,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 |---|---|---|---|
 | `profile` | string | required | `^[a-z0-9][a-z0-9-]{0,63}$`; one Server instance serves one Profile |
 | `default_zone` | string | required | an IANA name such as `Europe/Warsaw`; not empty and not `Local` (the host zone is never the default); the zone a call uses when it names none: times are printed in it, and `event_create` reads a start or end given without an offset as wall-clock time in it (the call's `zone` overrides it) |
-| `state_dir` | string | Linux `$XDG_STATE_HOME` or `~/.local/state`; Windows `%LOCALAPPDATA%`; plus `/proton-calendar-manager` | absolute path, no `..` |
+| `state_dir` | string | Linux `$XDG_STATE_HOME` or `~/.local/state`; Windows `%LOCALAPPDATA%`; plus `/proton-calendar-mcp` | absolute path, no `..` |
 | `mode` | `read-only`, `read-write` | `read-only` | see below; any other value refuses start |
 | `default_calendar` | string | unset | a Calendar ID or exact name (case-sensitive), not empty, at most 256 bytes, no control characters; see below |
 | `ics_dir` | string | unset | absolute path |
@@ -48,17 +48,17 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 
 While `default_calendar` is set, `events_list` cannot list every Calendar: pass `calendar` once per Calendar instead. When a call names no Calendar and `default_calendar` is not set, `events_list` lists every Calendar, and a Tool that acts on one Calendar, `event_create`, `event_update` and `event_delete` included, answer `validation` on `calendar` (reason `required`); it never picks a Calendar and changes nothing. A `default_calendar` that matches no Calendar answers `not_found`, and one that is the name of several Calendars answers `ambiguous` with the candidates; both name the key `default_calendar` and never its value, and both are fixed by correcting the key (an ID is never ambiguous) or by passing `calendar`. An explicit `calendar` that does not resolve is an error of its own and is never replaced by the default.
 
-**Removed keys.** The earlier design of mutation policies is gone, and so are its keys: `policies` (and `policies.simple`, `.irreversible`, `.bulk`, `.outward`), `allow_loosen_gated_classes`, `write_allowlist`, `global_writes` and `preview_ttl_min`. A file that still has one, an `allow_env_overrides` list that names one, or an environment variable of one (`PROTON_CALENDAR_MANAGER_` plus the key) refuses start with an error that names it as no longer supported. Delete it, and set `mode` if the Server should write.
+**Removed keys.** The earlier design of mutation policies is gone, and so are its keys: `policies` (and `policies.simple`, `.irreversible`, `.bulk`, `.outward`), `allow_loosen_gated_classes`, `write_allowlist`, `global_writes` and `preview_ttl_min`. A file that still has one, an `allow_env_overrides` list that names one, or an environment variable of one (`PROTON_CALENDAR_MCP_` plus the key) refuses start with an error that names it as no longer supported. Delete it, and set `mode` if the Server should write.
 
 **The Pinned version and checksums are never configuration.** The lock (`backend.lock.json`) decides them. A key about the version, a checksum, a digest or a pin is refused with that explanation; so is any other unknown key.
 
 ## Environment variables
 
-An ambient variable overrides nothing by default. The file opts in per key: `allow_env_overrides = ["tool_deadline_s", "mode"]` lets `PROTON_CALENDAR_MANAGER_TOOL_DEADLINE_S` and `PROTON_CALENDAR_MANAGER_MODE` override those two keys. The variable name is `PROTON_CALENDAR_MANAGER_` plus the key in upper case, dots as underscores. Any key above may be listed except `allow_env_overrides` itself. A listed variable is held to exactly the same rules as the file (ranges, the mode values, the zone check); a bad value is refused naming the variable, never its value. Other `PROTON_CALENDAR_MANAGER_*` variables are ignored, and their names (never values) are reported in the effective configuration.
+An ambient variable overrides nothing by default. The file opts in per key: `allow_env_overrides = ["tool_deadline_s", "mode"]` lets `PROTON_CALENDAR_MCP_TOOL_DEADLINE_S` and `PROTON_CALENDAR_MCP_MODE` override those two keys. The variable name is `PROTON_CALENDAR_MCP_` plus the key in upper case, dots as underscores. Any key above may be listed except `allow_env_overrides` itself. A listed variable is held to exactly the same rules as the file (ranges, the mode values, the zone check); a bad value is refused naming the variable, never its value. Other `PROTON_CALENDAR_MCP_*` variables are ignored, and their names (never values) are reported in the effective configuration.
 
 ## Hermes Agent
 
-The Hermes package (`hermes/`, see [hermes.md](hermes.md)) starts the same `proton-calendar-manager serve` with no `--config`, so the file is read from the default place above, per host. Hermes gives a stdio server a filtered environment (`PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL`, `TMPDIR`), and passes on every `XDG_*` variable and `HERMES_HOME` of the Hermes process. So the default file and state directory follow the `XDG_*` variables of the Hermes process, which may differ from those of your shell; for a file elsewhere, give the Hermes entry `--config <path>` (and `state_dir` in that file) so that the result does not depend on the environment. `mode` means the same as for any client: Hermes sees the three write Tools only in `read-write`. Hermes' own per-Tool filters (`tools.include` and `tools.exclude` in its `mcp_servers` entry) are host configuration, not part of this file or of the Server.
+The Hermes package (`hermes/`, see [hermes.md](hermes.md)) starts the same `proton-calendar-mcp serve` with no `--config`, so the file is read from the default place above, per host. Hermes gives a stdio server a filtered environment (`PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL`, `TMPDIR`), and passes on every `XDG_*` variable and `HERMES_HOME` of the Hermes process. So the default file and state directory follow the `XDG_*` variables of the Hermes process, which may differ from those of your shell; for a file elsewhere, give the Hermes entry `--config <path>` (and `state_dir` in that file) so that the result does not depend on the environment. `mode` means the same as for any client: Hermes sees the three write Tools only in `read-write`. Hermes' own per-Tool filters (`tools.include` and `tools.exclude` in its `mcp_servers` entry) are host configuration, not part of this file or of the Server.
 
 ## What this package does not do
 

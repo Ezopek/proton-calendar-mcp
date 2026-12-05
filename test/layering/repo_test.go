@@ -13,7 +13,7 @@ import (
 
 // seed is the Go packages the repository is expected to hold.
 var seed = []string{
-	"cmd/proton-calendar-manager",
+	"cmd/proton-calendar-mcp",
 	"internal/mcp", "internal/registry", "internal/app", "internal/domain",
 	"internal/backend", "internal/backend/protoncli",
 	"internal/runner", "internal/backendlock", "internal/audit",
@@ -148,11 +148,11 @@ func TestNoInitDoesIOInTheRepository(t *testing.T) {
 
 func TestServerBinaryIncludesTimeTzdata(t *testing.T) {
 	root := moduleRoot(t)
-	deps := strings.Fields(goList(t, root, "-deps", "./cmd/proton-calendar-manager"))
+	deps := strings.Fields(goList(t, root, "-deps", "./cmd/proton-calendar-mcp"))
 	for _, d := range deps {
 		if d == "time/tzdata" {
 			return
 		}
 	}
-	t.Fatal("time/tzdata is not in the dependencies of cmd/proton-calendar-manager")
+	t.Fatal("time/tzdata is not in the dependencies of cmd/proton-calendar-mcp")
 }

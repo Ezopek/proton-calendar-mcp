@@ -1,6 +1,6 @@
 package registry
 
-import "github.com/Ezopek/proton-calendar-manager/internal/app"
+import "github.com/Ezopek/proton-calendar-mcp/internal/app"
 
 // ContractVersion is the version of the Tool contract, independent of
 // the Pinned version and of the Server version. It stays below 1.0 until the

@@ -6,18 +6,18 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 // This is the one test that contacts the network. It needs no login and no
 // Proton account, downloads the two public release archives named by the real
 // embedded lock into temporary directories (never into a runtime location),
-// and is skipped unless PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1:
+// and is skipped unless PROTON_CALENDAR_MCP_RELEASE_CHECK=1:
 //
-//	PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1 go test -count=1 -run Release -v ./tools/backendfetch/
+//	PROTON_CALENDAR_MCP_RELEASE_CHECK=1 go test -count=1 -run Release -v ./tools/backendfetch/
 func TestFetchFromThePublicRelease(t *testing.T) {
-	if os.Getenv("PROTON_CALENDAR_MANAGER_RELEASE_CHECK") != "1" {
-		t.Skip("opt-in: set PROTON_CALENDAR_MANAGER_RELEASE_CHECK=1 to download the public release archives")
+	if os.Getenv("PROTON_CALENDAR_MCP_RELEASE_CHECK") != "1" {
+		t.Skip("opt-in: set PROTON_CALENDAR_MCP_RELEASE_CHECK=1 to download the public release archives")
 	}
 	lock, err := backendlock.Embedded()
 	if err != nil {

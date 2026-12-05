@@ -14,17 +14,17 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/app"
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/config"
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/app"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/config"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
 )
 
-const serveUsage = "usage: proton-calendar-manager serve [--config <path>]\n"
+const serveUsage = "usage: proton-calendar-mcp serve [--config <path>]\n"
 
 // serverName is what the Server calls itself in the MCP handshake.
-const serverName = "proton-calendar-manager"
+const serverName = "proton-calendar-mcp"
 
 const (
 	// gateTimeout bounds the startup gate (it runs `proton version` once).

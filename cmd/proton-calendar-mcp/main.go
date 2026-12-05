@@ -1,4 +1,4 @@
-// Command proton-calendar-manager is the entrypoint of the Proton Calendar MCP
+// Command proton-calendar-mcp is the entrypoint of the Proton Calendar MCP
 // server. It answers "version", "doctor --gate-only", "serve" (the MCP server over
 // stdio, serving the read Tools: health, calendars_list, calendar_get, events_list
 // and event_get) and the Operator's own "login" and "logout".
@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/mcp"
+	"github.com/Ezopek/proton-calendar-mcp/internal/mcp"
 
 	_ "time/tzdata" // IANA zone data must not depend on the host
 )
@@ -17,7 +17,7 @@ import (
 // version is overridden at link time: -ldflags "-X main.version=<v>".
 var version = "0.0.0-dev"
 
-const usage = "usage: proton-calendar-manager version | doctor --gate-only | serve [--config <path>] | login [--config <path>] | logout [--config <path>]\n"
+const usage = "usage: proton-calendar-mcp version | doctor --gate-only | serve [--config <path>] | login [--config <path>] | logout [--config <path>]\n"
 
 // Exit codes.
 const (
@@ -55,7 +55,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if len(args) != 1 {
 			return usageError(stderr, "version takes no arguments\n")
 		}
-		if _, err := fmt.Fprintf(stdout, "proton-calendar-manager %s\n", version); err != nil {
+		if _, err := fmt.Fprintf(stdout, "proton-calendar-mcp %s\n", version); err != nil {
 			// The version line is the whole result, so failing to deliver it is a
 			// failure. Say so on stderr when possible; if stderr is broken too
 			// there is nowhere left to report it and the exit code is the signal.

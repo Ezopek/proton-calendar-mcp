@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 // withArchive swaps the scenario's archive for a new one and keeps the lock

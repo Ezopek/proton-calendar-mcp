@@ -8,7 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // Protocol errors are worded by the SDK, not by a registered handler, and two of

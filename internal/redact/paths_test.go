@@ -37,15 +37,15 @@ type outbound struct {
 }
 
 var covered = map[string]outbound{
-	"cmd/proton-calendar-manager/main.go": {
+	"cmd/proton-calendar-mcp/main.go": {
 		"run wraps stdout and stderr with mcp.DiagnosticWriter, which is redact.Writer", "TestCommandOutputIsRedacted"},
-	"cmd/proton-calendar-manager/serve.go": {
+	"cmd/proton-calendar-mcp/serve.go": {
 		"runServe wraps stderr with mcp.DiagnosticWriter before anything is written; stdout is the protocol stream, which this file never prints to: the SDK writes it, through RedactingTransport",
 		"TestServeDiagnosticsAreRedacted"},
-	"cmd/proton-calendar-manager/login.go": {
+	"cmd/proton-calendar-mcp/login.go": {
 		"runSignInOut wraps its diagnostics with mcp.DiagnosticWriter before anything is written; the Backend's own prompts and answers go straight to the Operator's terminal through the files runLoginMain hands over, and are the Backend's, not the Server's, output: the Server reads and keeps none of it",
 		"TestSignInDiagnosticsAreRedacted"},
-	"cmd/proton-calendar-manager/doctor.go": {
+	"cmd/proton-calendar-mcp/doctor.go": {
 		"writes only to the writers run hands it, which are the redacting ones", "TestCommandOutputIsRedacted"},
 	"internal/mcp/wrapper.go": {
 		"respond passes every error envelope (message and details) through redact before it is serialized", "TestToolErrorsAreRedactedThroughTheRealSDK"},
@@ -224,16 +224,16 @@ func TestTheWiringIsWhatTheTableSays(t *testing.T) {
 		}
 		return hit
 	}
-	if !calls("cmd/proton-calendar-manager/main.go", "run", "DiagnosticWriter") {
+	if !calls("cmd/proton-calendar-mcp/main.go", "run", "DiagnosticWriter") {
 		t.Error("run no longer wraps its writers with mcp.DiagnosticWriter")
 	}
-	if !calls("cmd/proton-calendar-manager/serve.go", "runServe", "DiagnosticWriter") {
+	if !calls("cmd/proton-calendar-mcp/serve.go", "runServe", "DiagnosticWriter") {
 		t.Error("runServe no longer wraps stderr with mcp.DiagnosticWriter")
 	}
 	if !calls("internal/mcp/serve.go", "Serve", "RedactingTransport") {
 		t.Error("mcp.Serve no longer connects through RedactingTransport")
 	}
-	if !calls("cmd/proton-calendar-manager/login.go", "runSignInOut", "DiagnosticWriter") {
+	if !calls("cmd/proton-calendar-mcp/login.go", "runSignInOut", "DiagnosticWriter") {
 		t.Error("runSignInOut no longer wraps its diagnostics with mcp.DiagnosticWriter")
 	}
 	if !calls("internal/mcp/wrapper.go", "respond", "redactError") {

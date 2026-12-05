@@ -79,7 +79,7 @@ func TestShellWordIsParsedBackIntactByRealShells(t *testing.T) {
 // A safe path needs no quotes at all, so the usual command stays readable.
 func TestSafePathsAreNotQuoted(t *testing.T) {
 	for _, goos := range []string{"linux", "windows"} {
-		if got := shellWord(goos, "/home/me/.config/proton-calendar-manager/config.toml"); got != "/home/me/.config/proton-calendar-manager/config.toml" {
+		if got := shellWord(goos, "/home/me/.config/proton-calendar-mcp/config.toml"); got != "/home/me/.config/proton-calendar-mcp/config.toml" {
 			t.Errorf("%s: %q", goos, got)
 		}
 	}
@@ -112,13 +112,13 @@ func TestWindowsWordsAreChosenByWhatTheTwoShellsDoWithThem(t *testing.T) {
 }
 
 func TestTheLoginCommandNamesTheProgramAndTheConfigurationOnceQuoted(t *testing.T) {
-	if got := loginCommandFor("linux", ""); got != "proton-calendar-manager login" {
+	if got := loginCommandFor("linux", ""); got != "proton-calendar-mcp login" {
 		t.Fatalf("%q", got)
 	}
-	if got := loginCommandFor("linux", "/home/me/O'Neil/c.toml"); got != `proton-calendar-manager login --config '/home/me/O'\''Neil/c.toml'` {
+	if got := loginCommandFor("linux", "/home/me/O'Neil/c.toml"); got != `proton-calendar-mcp login --config '/home/me/O'\''Neil/c.toml'` {
 		t.Fatalf("%q", got)
 	}
-	if got := loginCommandFor("windows", `C:\Users\me\My Config\c.toml`); got != `proton-calendar-manager login --config "C:\Users\me\My Config\c.toml"` {
+	if got := loginCommandFor("windows", `C:\Users\me\My Config\c.toml`); got != `proton-calendar-mcp login --config "C:\Users\me\My Config\c.toml"` {
 		t.Fatalf("%q", got)
 	}
 }

@@ -1,6 +1,6 @@
 package registry
 
-import "github.com/Ezopek/proton-calendar-manager/internal/app"
+import "github.com/Ezopek/proton-calendar-mcp/internal/app"
 
 // untrustedCalendarText is what both Calendar Tools say about the text they
 // return: names and descriptions come from Proton, and from other

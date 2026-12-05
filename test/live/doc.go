@@ -6,14 +6,14 @@
 // logic (refuse.go, parse.go, harness.go, write.go) are plain code with offline tests that
 // use synthetic input and a fake Backend, so default CI covers them on Linux and
 // Windows. The one test that starts the real thing, TestRecordFirstFixtures
-// (live_test.go), needs the build tag live and PROTON_CALENDAR_MANAGER_LIVE=1; without them it
+// (live_test.go), needs the build tag live and PROTON_CALENDAR_MCP_LIVE=1; without them it
 // does not exist or skips, and starts no Backend.
 //
 // Every Backend invocation goes through internal/runner: a runner.Host
 // with a closed list of commands (Allowed), one call Session per invocation, the
 // read kind for reads. The first recording (Run) uses no other kind: it records nothing
 // that writes, not even a dry run. The write stages (RunWrites, TestRecordCreateFixtures; RunUpdates, TestRecordUpdateFixtures; RunDeletes, TestRecordDeleteFixtures)
-// are a second, separate opt-in: PROTON_CALENDAR_MANAGER_LIVE_WRITE=1 and a configuration
+// are a second, separate opt-in: PROTON_CALENDAR_MCP_LIVE_WRITE=1 and a configuration
 // in read-write mode. They run only on the dev Profile and in the test Calendar, create a
 // few synthetic Events (titles starting pcm-live-), change them, read them back, and delete every
 // Event they made, recorded or not; the only writes they may run are `calendar events create`,

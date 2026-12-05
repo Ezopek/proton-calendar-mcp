@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // Backend runs one invocation of the locked Backend. The production one is

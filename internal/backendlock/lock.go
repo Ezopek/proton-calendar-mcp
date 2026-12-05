@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	lockdata "github.com/Ezopek/proton-calendar-manager"
+	lockdata "github.com/Ezopek/proton-calendar-mcp"
 )
 
 // SchemaVersion is the only lock file format this code reads.

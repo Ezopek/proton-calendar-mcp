@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // EventDeleteTool is the served name of the Tool that deletes an Event.

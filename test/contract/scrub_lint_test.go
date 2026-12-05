@@ -3,7 +3,7 @@ package contract
 import (
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/tools/fixturerecord"
+	"github.com/Ezopek/proton-calendar-mcp/tools/fixturerecord"
 )
 
 // The scrub lint runs offline in default CI over every

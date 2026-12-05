@@ -51,7 +51,7 @@ A write is one attempt that the Server never repeats, and creating is not idempo
 
 - `outcome_unknown` (after a write): the Event may or may not exist, or be changed or deleted. Do not call the write again. Look first, with `events_list` for the date or `event_get`, and tell the user what you found. After a delete, `not_found` then means it is gone.
 - `validation`, `not_found`, `ambiguous` (the answer names the candidates), `write_not_allowed`: nothing was changed. Fix the arguments or ask the user.
-- `auth_required`: the Proton session is missing or expired. Only the operator can fix it, by running `proton-calendar-manager login` in a terminal. Tell the user; you cannot do it.
+- `auth_required`: the Proton session is missing or expired. Only the operator can fix it, by running `proton-calendar-mcp login` in a terminal. Tell the user; you cannot do it.
 - `health` also reports the Backend gate. If it is not `ok`, every other Tool refuses until the operator fixes the installation.
 
 ## Known limits

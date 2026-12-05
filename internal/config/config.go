@@ -12,10 +12,10 @@ import (
 )
 
 // AppDir is the directory name under the user's config and state directories.
-const AppDir = "proton-calendar-manager"
+const AppDir = "proton-calendar-mcp"
 
 // EnvPrefix starts the name of every environment override variable.
-const EnvPrefix = "PROTON_CALENDAR_MANAGER_"
+const EnvPrefix = "PROTON_CALENDAR_MCP_"
 
 // Mode is what the Server may do to the Calendar.
 type Mode string
@@ -48,7 +48,7 @@ type Config struct {
 	// the date has passed is the gate's decision, not this package's.
 	AllowUnlockedBackendUntil time.Time
 	AllowEnvOverrides         []string
-	// IgnoredEnv names (never values) the PROTON_CALENDAR_MANAGER_* variables that were present
+	// IgnoredEnv names (never values) the PROTON_CALENDAR_MCP_* variables that were present
 	// but not opted in by allow_env_overrides.
 	IgnoredEnv []string
 	// Path is the file that was read.
@@ -108,7 +108,7 @@ func (e *Error) sorted() *Error {
 	return e
 }
 
-// DefaultConfigPath is <user config dir>/proton-calendar-manager/config.toml.
+// DefaultConfigPath is <user config dir>/proton-calendar-mcp/config.toml.
 func DefaultConfigPath(p Platform) (string, error) {
 	dir, err := p.UserConfigDir()
 	if err != nil || dir == "" {
@@ -118,7 +118,7 @@ func DefaultConfigPath(p Platform) (string, error) {
 }
 
 // DefaultStateDir is $XDG_STATE_HOME (else ~/.local/state) on Linux and
-// %LOCALAPPDATA% on Windows, plus /proton-calendar-manager.
+// %LOCALAPPDATA% on Windows, plus /proton-calendar-mcp.
 func DefaultStateDir(p Platform) (string, error) {
 	if p.GOOS == "windows" {
 		base := lookup(p, "LOCALAPPDATA")

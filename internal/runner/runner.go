@@ -113,7 +113,7 @@ func Spawn(ctx context.Context, req Request) (Result, error) {
 	if err := checkPath(runtime.GOOS, req.Path); err != nil {
 		return Result{}, fail(FailInvalid, "path refused: %v", err)
 	}
-	home, err := os.MkdirTemp("", "proton-calendar-manager-"+k.name+"-")
+	home, err := os.MkdirTemp("", "proton-calendar-mcp-"+k.name+"-")
 	if err != nil {
 		return Result{}, fail(FailStart, "cannot create a private home")
 	}

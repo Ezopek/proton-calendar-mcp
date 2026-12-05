@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // slowGate makes the gate's hash re-check take as long as the test wants: the

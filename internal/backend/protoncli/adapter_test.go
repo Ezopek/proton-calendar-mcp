@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // rig is a state directory, a copy of the fake Backend that the lock trusts,
@@ -76,7 +76,7 @@ func newRig(t *testing.T, mode string) *rig {
 	r := &rig{exe: exe, state: t.TempDir()}
 	r.cfg = Config{Profile: "main", StateDir: r.state, BackendPath: exe, Gate: gate, Accepted: res,
 		ConfigPath:   filepath.Join(r.state, "backend-home", "main", "proton-cli", "config-test.yaml"),
-		LoginCommand: "proton-calendar-manager login --config /etc/pcm/config.toml"}
+		LoginCommand: "proton-calendar-mcp login --config /etc/pcm/config.toml"}
 	r.adapter = New(r.cfg)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

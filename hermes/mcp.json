@@ -3,7 +3,7 @@
   "mcpServers": {
     "proton-calendar": {
       "type": "stdio",
-      "command": "proton-calendar-manager",
+      "command": "proton-calendar-mcp",
       "args": ["serve"]
     }
   }

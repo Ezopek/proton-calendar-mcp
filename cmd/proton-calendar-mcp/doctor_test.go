@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
 var fakeExe string // the Go-built fake Backend (shared source with the runner tests)
@@ -341,7 +341,7 @@ func TestDoctorFailsClearlyWhenItCannotLocateItself(t *testing.T) {
 // what doctor does.
 //
 // The environment is hostile: a broken configuration file at the default
-// location, PROTON_CALENDAR_MANAGER_* overrides (including one that tries to unlock the
+// location, PROTON_CALENDAR_MCP_* overrides (including one that tries to unlock the
 // Backend), and every proxy variable pointing at a loopback listener that
 // counts connections. Doctor must behave exactly as in a clean environment,
 // leave the configuration directory as it was, and never connect.
@@ -375,7 +375,7 @@ func TestDoctorIgnoresConfigurationAndNeverConnects(t *testing.T) {
 	})
 
 	cfgRoot := t.TempDir()
-	cfgDir := filepath.Join(cfgRoot, "proton-calendar-manager")
+	cfgDir := filepath.Join(cfgRoot, "proton-calendar-mcp")
 	if err := os.MkdirAll(cfgDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -389,14 +389,14 @@ func TestDoctorIgnoresConfigurationAndNeverConnects(t *testing.T) {
 	hostile := []string{
 		"HOME=" + cfgRoot, "USERPROFILE=" + cfgRoot, "XDG_CONFIG_HOME=" + cfgRoot, "XDG_STATE_HOME=" + cfgRoot,
 		"APPDATA=" + cfgRoot, "LOCALAPPDATA=" + cfgRoot,
-		"PROTON_CALENDAR_MANAGER_PROFILE=Not A Valid Profile!", "PROTON_CALENDAR_MANAGER_DEFAULT_ZONE=Not/AZone",
-		"PROTON_CALENDAR_MANAGER_BACKEND_PATH=/definitely/not/here", "PROTON_CALENDAR_MANAGER_ALLOW_UNLOCKED_BACKEND_UNTIL=2099-12-31",
+		"PROTON_CALENDAR_MCP_PROFILE=Not A Valid Profile!", "PROTON_CALENDAR_MCP_DEFAULT_ZONE=Not/AZone",
+		"PROTON_CALENDAR_MCP_BACKEND_PATH=/definitely/not/here", "PROTON_CALENDAR_MCP_ALLOW_UNLOCKED_BACKEND_UNTIL=2099-12-31",
 		"HTTP_PROXY=" + proxy, "HTTPS_PROXY=" + proxy, "ALL_PROXY=" + proxy,
 		"http_proxy=" + proxy, "https_proxy=" + proxy, "all_proxy=" + proxy,
 	}
 
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "proton-calendar-manager")
+	exe := filepath.Join(dir, "proton-calendar-mcp")
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}
@@ -438,7 +438,7 @@ func TestDoctorIgnoresConfigurationAndNeverConnects(t *testing.T) {
 	})
 	t.Run("a backend that is not the locked one", func(t *testing.T) {
 		// Never run (its hash is not the lock's); in hang mode it would stall
-		// doctor if it were. The PROTON_CALENDAR_MANAGER_ALLOW_UNLOCKED_BACKEND_UNTIL override
+		// doctor if it were. The PROTON_CALENDAR_MCP_ALLOW_UNLOCKED_BACKEND_UNTIL override
 		// in the hostile environment must not make it acceptable.
 		if err := os.MkdirAll(filepath.Join(dir, "backend"), 0o755); err != nil {
 			t.Fatal(err)
@@ -501,7 +501,7 @@ func TestDoctorThroughTheBuiltExecutable(t *testing.T) {
 		t.Skip("the embedded lock has no entry for this platform")
 	}
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "proton-calendar-manager")
+	exe := filepath.Join(dir, "proton-calendar-mcp")
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}
@@ -560,12 +560,12 @@ func TestDoctorThroughTheBuiltExecutable(t *testing.T) {
 }
 
 // Opt-in: the real locked Backend, fetched by tools/backendfetch into a
-// directory with backend/proton[.exe]. PROTON_CALENDAR_MANAGER_REAL_BACKEND names that
+// directory with backend/proton[.exe]. PROTON_CALENDAR_MCP_REAL_BACKEND names that
 // directory. Nothing is installed; the real file is copied into a temp dir.
 func TestDoctorWithTheRealLockedBackend(t *testing.T) {
-	src := os.Getenv("PROTON_CALENDAR_MANAGER_REAL_BACKEND")
+	src := os.Getenv("PROTON_CALENDAR_MCP_REAL_BACKEND")
 	if src == "" {
-		t.Skip("opt-in: set PROTON_CALENDAR_MANAGER_REAL_BACKEND to a directory containing backend/proton[.exe] fetched by tools/backendfetch")
+		t.Skip("opt-in: set PROTON_CALENDAR_MCP_REAL_BACKEND to a directory containing backend/proton[.exe] fetched by tools/backendfetch")
 	}
 	lock, err := backendlock.Embedded()
 	if err != nil {
@@ -573,7 +573,7 @@ func TestDoctorWithTheRealLockedBackend(t *testing.T) {
 	}
 	dir := t.TempDir()
 	built := build(t, "")
-	exe := filepath.Join(dir, "proton-calendar-manager")
+	exe := filepath.Join(dir, "proton-calendar-mcp")
 	if runtime.GOOS == "windows" {
 		exe += ".exe"
 	}

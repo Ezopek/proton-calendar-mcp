@@ -15,7 +15,7 @@ import (
 // (internal/config/config.go at v5.5.0: no-update-check and no-log, both
 // booleans, decoded strictly, so an unknown key would be an error). The
 // no-wait setting is not written: its name is an open question.
-const backendConfig = "# Written by proton-calendar-manager for its own Backend runs. Changes are overwritten.\n" +
+const backendConfig = "# Written by proton-calendar-mcp for its own Backend runs. Changes are overwritten.\n" +
 	"no-update-check: true\n" +
 	"no-log: true\n"
 

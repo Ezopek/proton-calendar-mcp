@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json/v2"
 
-	port "github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // The change of an Event: one execution invocation of `calendar events update` that

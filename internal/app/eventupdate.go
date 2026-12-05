@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend"
-	"github.com/Ezopek/proton-calendar-manager/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend"
+	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
 )
 
 // EventUpdateTool is the served name of the Tool that changes an existing Event.

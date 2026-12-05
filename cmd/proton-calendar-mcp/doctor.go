@@ -10,11 +10,11 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/backend/protoncli"
-	"github.com/Ezopek/proton-calendar-manager/internal/backendlock"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backend/protoncli"
+	"github.com/Ezopek/proton-calendar-mcp/internal/backendlock"
 )
 
-const doctorUsage = "usage: proton-calendar-manager doctor --gate-only\n"
+const doctorUsage = "usage: proton-calendar-mcp doctor --gate-only\n"
 
 // gateExitCodes gives each way the gate can fail its own exit code, so an
 // installer can tell them apart. 0 is a pass, 1 an internal problem (the

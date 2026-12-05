@@ -1,4 +1,4 @@
-module github.com/Ezopek/proton-calendar-manager
+module github.com/Ezopek/proton-calendar-mcp
 
 go 1.27.3
 

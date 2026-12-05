@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/runner"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // deleteBackend answers the delete stage as the Backend would: a creation prints its confirmation with a

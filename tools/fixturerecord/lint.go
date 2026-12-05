@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Ezopek/proton-calendar-manager/internal/redact"
+	"github.com/Ezopek/proton-calendar-mcp/internal/redact"
 )
 
 // FixturesDir is the name of the directory that holds one fixture set. The lint
