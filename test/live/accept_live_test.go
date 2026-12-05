@@ -72,7 +72,27 @@ func TestAcceptWrites(t *testing.T) {
 		t.Fatal("default_zone is not a known zone; nothing was run")
 	}
 
-	bin := filepath.Join(t.TempDir(), "proton-calendar-mcp")
+	// The binary is not in t.TempDir(): on Windows an executable cannot be deleted while a
+	// process still runs from it or a scanner holds it, and the testing package would fail
+	// the whole test on that. The harness removes it itself, retrying, and only logs a failure.
+	binDir, err := os.MkdirTemp("", "proton-calendar-mcp-accept")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for i := 0; ; i++ {
+			err := os.RemoveAll(binDir)
+			if err == nil {
+				return
+			}
+			if i == 20 {
+				t.Logf("could not remove %s: %v", binDir, err)
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+	})
+	bin := filepath.Join(binDir, "proton-calendar-mcp")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
