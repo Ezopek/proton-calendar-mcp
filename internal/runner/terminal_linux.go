@@ -18,17 +18,30 @@ import (
 // Operator's terminal is as it was found. A file that is not a terminal changes
 // nothing. The restoring process may no longer be in the foreground group; the
 // signal that would stop it for that is ignored for the moment it takes.
-func saveTerminal(f *os.File) func() {
-	if f == nil {
-		return func() {}
+func saveTerminal(files ...*os.File) func() {
+	type saved struct {
+		f *os.File
+		t *unix.Termios
 	}
-	saved, err := unix.IoctlGetTermios(int(f.Fd()), unix.TCGETS)
-	if err != nil {
+	var all []saved
+	for _, f := range files {
+		if f == nil {
+			continue
+		}
+		t, err := unix.IoctlGetTermios(int(f.Fd()), unix.TCGETS)
+		if err != nil {
+			continue
+		}
+		all = append(all, saved{f, t})
+	}
+	if len(all) == 0 {
 		return func() {}
 	}
 	return func() {
 		signal.Ignore(syscall.SIGTTOU)
 		defer signal.Reset(syscall.SIGTTOU)
-		_ = unix.IoctlSetTermios(int(f.Fd()), unix.TCSETS, saved)
+		for _, s := range all {
+			_ = unix.IoctlSetTermios(int(s.f.Fd()), unix.TCSETS, s.t)
+		}
 	}
 }

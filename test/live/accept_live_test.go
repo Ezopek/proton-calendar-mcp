@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -72,6 +73,9 @@ func TestAcceptWrites(t *testing.T) {
 	}
 
 	bin := filepath.Join(t.TempDir(), "proton-calendar-mcp")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	build := exec.Command("go", "build", "-mod=readonly", "-o", bin, "../../cmd/proton-calendar-mcp")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("cannot build the Server: %v\n%s", err, out)
