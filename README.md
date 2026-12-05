@@ -11,7 +11,7 @@ The unit tests use a fake Backend and recorded, scrubbed fixtures, among them re
 | Platform | State |
 |---|---|
 | Linux (amd64) | Build, unit tests and the install below. Live use is what the checklist tests. |
-| Windows (amd64) | CI cross-compiles and vets it from Linux; no Windows test runs in CI while the repository is private (see [Development](#development)). Live use is not yet qualified; there is no install guide for it. |
+| Windows (amd64) | CI cross-compiles and vets it from Linux; no Windows test runs in CI while the repository is private (see [Development](#development)). Live use is not yet qualified; [docs/windows.md](docs/windows.md) is the install guide and the procedure for the first live run. |
 
 ## Install on Linux
 
