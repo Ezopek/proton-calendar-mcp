@@ -30,7 +30,8 @@ if [ -n "$(ls -A "$out")" ]; then
 fi
 out=$(cd "$out" && pwd)
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
+scratch=$(mktemp -d)
+trap 'rm -rf "$stage" "$scratch"' EXIT
 
 backend_tag=$(sed -n 's/^  "tag": "\(.*\)",$/\1/p' backend.lock.json)
 [ -n "$backend_tag" ] || { echo "release.sh: no tag in backend.lock.json" >&2; exit 1; }
@@ -46,8 +47,17 @@ for os in linux windows; do
   CGO_ENABLED=0 GOOS=$os GOARCH=amd64 go build -mod=readonly -trimpath \
     -ldflags "-s -w -X main.version=$version" -o "$dir/proton-calendar-mcp$exe" ./cmd/proton-calendar-mcp
   go run -mod=readonly ./tools/backendfetch --target "$dir" --platform "$os/amd64"
-  go run -mod=readonly ./tools/notices --goos "$os" --backend "$dir/backend/proton$exe" \
-    --backend-name "$backend_name" --out "$dir/THIRD_PARTY_NOTICES"
+  # The notices tool starts no process, so the Go commands run here.
+  list="$stage/$os.modules"
+  (GOOS=$os GOARCH=amd64 CGO_ENABLED=0 go list -deps \
+    -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/proton-calendar-mcp > "$list")
+  go run -mod=readonly ./tools/notices modules --server "$list" --backend "$dir/backend/proton$exe" > "$stage/$os.paths"
+  # Outside any module, so that the downloads do not depend on this one.
+  # shellcheck disable=SC2046
+  (cd "$scratch" && GOFLAGS=-mod=mod GOWORK=off go mod download -json $(cat "$stage/$os.paths")) > "$stage/$os.downloads"
+  go run -mod=readonly ./tools/notices render --server "$list" --backend "$dir/backend/proton$exe" \
+    --backend-name "$backend_name" --goos "$os" --downloads "$stage/$os.downloads" \
+    --goroot "$(go env GOROOT)" --out "$dir/THIRD_PARTY_NOTICES"
   cp LICENSE README.md "$dir/"
 
   if [ "$os" = linux ]; then

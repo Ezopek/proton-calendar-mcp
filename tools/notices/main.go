@@ -4,108 +4,114 @@
 // library. It fails, and writes nothing, when a module has no licence file.
 // Classifying the licences is left to the person who reviews the release.
 //
-//	notices --goos OS --backend FILE --backend-name TEXT --out FILE [--pkg PKG]
+// It starts no process (only internal/runner may). scripts/release.sh runs
+// the Go commands and calls it twice:
 //
-// Run it from the repository root. It needs the network (the Go module proxy)
-// unless the module cache already holds the modules.
+//	notices modules --server FILE --backend BINARY
+//	    prints "path@version" of every module of both binaries, one per line.
+//	    FILE holds the output of
+//	    go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' PKG
+//	    run with the GOOS of the Server build.
+//
+//	notices render --server FILE --backend BINARY --backend-name TEXT --goos OS
+//	               --downloads FILE --goroot DIR --out FILE
+//	    writes the notices. FILE of --downloads holds the output of
+//	    go mod download -json for the modules that "modules" printed.
 package main
 
 import (
-	"bytes"
-	"encoding/json"
+	"debug/buildinfo"
 	"flag"
 	"fmt"
+	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
+	"sort"
 )
 
+const usage = "usage: notices modules|render [flags]"
+
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "notices: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string) error {
-	fs := flag.NewFlagSet("notices", flag.ContinueOnError)
-	goos := fs.String("goos", "", "GOOS of the Server build (linux or windows)")
-	pkg := fs.String("pkg", "./cmd/proton-calendar-mcp", "Server main package")
+func run(args []string, stdout io.Writer) error {
+	if len(args) == 0 || (args[0] != "modules" && args[0] != "render") {
+		return fmt.Errorf(usage)
+	}
+	fs := flag.NewFlagSet("notices "+args[0], flag.ContinueOnError)
+	server := fs.String("server", "", "file with the module list of the Server")
 	backend := fs.String("backend", "", "installed Backend binary")
 	name := fs.String("backend-name", "", "name and tag of the Backend, for the section title")
+	goos := fs.String("goos", "", "GOOS of the Server build, for the section title")
+	downloads := fs.String("downloads", "", "file with the output of go mod download -json")
+	goroot := fs.String("goroot", "", "GOROOT of the Go toolchain")
 	out := fs.String("out", "", "file to write")
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
-	if *goos == "" || *backend == "" || *name == "" || *out == "" || fs.NArg() != 0 {
-		return fmt.Errorf("usage: notices --goos OS --backend FILE --backend-name TEXT --out FILE [--pkg PKG]")
+	if fs.NArg() != 0 || *server == "" || *backend == "" {
+		return fmt.Errorf(usage)
 	}
 
-	list, err := command([]string{"GOOS=" + *goos, "GOARCH=amd64", "CGO_ENABLED=0"}, "", "go", "list", "-deps",
-		"-f", "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}", *pkg)
+	list, err := os.ReadFile(*server)
 	if err != nil {
 		return err
 	}
-	server, err := ParseModuleList(list)
+	serverMods, err := ParseModuleList(string(list))
 	if err != nil {
 		return err
 	}
-	info, err := command(nil, "", "go", "version", "-m", *backend)
+	bi, err := buildinfo.ReadFile(*backend)
 	if err != nil {
 		return err
 	}
-	back, err := ParseBuildInfo(info)
+	backendMods, err := ModulesFromBuildInfo(bi)
 	if err != nil {
 		return err
 	}
-	goroot, err := command(nil, "", "go", "env", "GOROOT")
-	if err != nil {
-		return err
-	}
-	goLicense, err := os.ReadFile(filepath.Join(strings.TrimSpace(goroot), "LICENSE"))
-	if err != nil {
-		return err
-	}
-	// `go mod download` of a module outside any module context needs a scratch directory.
-	scratch, err := os.MkdirTemp("", "notices-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(scratch)
-	fetch := func(m Module) (string, error) {
-		o, err := command([]string{"GOFLAGS=-mod=mod", "GOWORK=off"}, scratch, "go", "mod", "download", "-json", m.Path+"@"+m.Version)
-		if err != nil {
-			return "", err
+
+	if args[0] == "modules" {
+		seen := map[string]bool{}
+		for _, m := range append(serverMods, backendMods...) {
+			seen[m.Path+"@"+m.Version] = true
 		}
-		var r struct{ Dir, Error string }
-		if err := json.Unmarshal([]byte(o), &r); err != nil {
-			return "", err
+		all := make([]string, 0, len(seen))
+		for k := range seen {
+			all = append(all, k)
 		}
-		if r.Error != "" || r.Dir == "" {
-			return "", fmt.Errorf("cannot download: %s", r.Error)
+		sort.Strings(all)
+		for _, k := range all {
+			fmt.Fprintln(stdout, k)
 		}
-		return r.Dir, nil
+		return nil
+	}
+
+	if *name == "" || *goos == "" || *downloads == "" || *goroot == "" || *out == "" {
+		return fmt.Errorf(usage)
+	}
+	f, err := os.Open(*downloads)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fetch, err := ParseDownloads(f)
+	if err != nil {
+		return err
+	}
+	goLicense, err := os.ReadFile(filepath.Join(*goroot, "LICENSE"))
+	if err != nil {
+		return err
 	}
 	text, err := Render([]Section{
-		{Title: "Server: proton-calendar-mcp (" + *goos + "/amd64)", Modules: server},
-		{Title: "Backend: " + *name, Modules: back},
+		{Title: "Server: proton-calendar-mcp (" + *goos + "/amd64)", Modules: serverMods},
+		{Title: "Backend: " + *name, Modules: backendMods},
 	}, fetch, string(goLicense))
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(*out, []byte(text), 0o644)
-}
-
-// command runs a program and returns its stdout.
-func command(env []string, dir, name string, args ...string) (string, error) {
-	cmd := exec.Command(name, args...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("%s %s: %v: %s", name, strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return stdout.String(), nil
 }
