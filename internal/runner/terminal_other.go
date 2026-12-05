@@ -1,10 +1,9 @@
-//go:build !linux
+//go:build !linux && !windows
 
 package runner
 
 import "os"
 
-// saveTerminal does nothing off Linux: the terminal's settings are not saved or
-// restored there (the Windows console's mode is not handled, and has not been
-// run). The project supports Linux, WSL and native Windows.
-func saveTerminal(*os.File) func() { return func() {} }
+// saveTerminal does nothing off Linux and Windows: the terminal's settings are
+// not saved or restored there.
+func saveTerminal(...*os.File) func() { return func() {} }

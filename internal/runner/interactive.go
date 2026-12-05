@@ -27,7 +27,7 @@ import (
 //   - the environment is the base one plus the display variables;
 //   - stdin, stdout and stderr are the caller's own terminal, passed through
 //     untouched: nothing is read, captured or logged here; the terminal's
-//     settings are saved before and put back after, on Linux, because the Backend
+//     settings (on Windows, the console mode) are saved before and put back after, because the Backend
 //     may leave without restoring them;
 //   - the Profile lock is held for the whole run, so no Tool call refreshes the
 //     session underneath it, and there is no ceiling: a person is typing.
@@ -172,7 +172,7 @@ func (s *Session) RunInteractive(_ context.Context, which Interactive, args []st
 			}
 		}
 	}()
-	defer saveTerminal(term.In)()
+	defer saveTerminal(term.In, term.Out)()
 
 	cmd := exec.Command(h.BackendPath, append(append([]string{}, words...), args...)...)
 	cmd.Env = InteractiveEnv(runtime.GOOS, os.Getenv, h.home())
