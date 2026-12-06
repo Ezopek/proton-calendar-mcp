@@ -46,6 +46,7 @@ gh attestation verify proton-calendar-mcp_<version>_linux_amd64.tar.gz -R Ezopek
 mkdir -p "$HOME/.local/opt"
 tar -xzf proton-calendar-mcp_<version>_linux_amd64.tar.gz -C "$HOME/.local/opt"
 export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp_<version>_linux_amd64"
+export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.toml"
 "$PCM_DIR/proton-calendar-mcp" doctor --gate-only
 ```
 
@@ -53,11 +54,11 @@ export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp_<version>_linux_amd64"
 
 Do not update the Backend yourself (for example with its own `update` command): the Server refuses any other Backend. Take the next release instead; it carries the Server and the Backend that belong together.
 
-The settings (the mode, the default Calendar and time zone, the state directory) are in a small configuration file: see [docs/configuration.md](docs/configuration.md).
+## Configure and sign in
 
-## Sign in
+Create the configuration file first; `login` needs it. Step 3 of [docs/linux.md](docs/linux.md) (or [docs/windows.md](docs/windows.md)) has a ready example, and [docs/configuration.md](docs/configuration.md) explains the keys. With a release archive, skip steps 1 and 2 of the Linux guide.
 
-Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program.
+Then sign in. Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program.
 
 ```sh
 "$PCM_DIR/proton-calendar-mcp" login
