@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       GOFLAGS: -mod=readonly
     steps:
@@ -57,6 +59,13 @@ jobs:
           tar -xzf dist/*_linux_amd64.tar.gz -C "$check"
           "$check"/*/proton-calendar-mcp doctor --gate-only
           (cd dist && sha256sum -c SHA256SUMS)
+
+      - name: Attest the archives
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
 
       - name: Create the draft release
         shell: bash
