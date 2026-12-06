@@ -19,6 +19,7 @@ A release archive holds the Server, the pinned Backend, the licences and a ready
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
+gh attestation verify proton-calendar-mcp_<version>_linux_amd64.tar.gz -R Ezopek/proton-calendar-mcp
 mkdir -p "$HOME/.local/opt"
 tar -xzf proton-calendar-mcp_<version>_linux_amd64.tar.gz -C "$HOME/.local/opt"
 export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp_<version>_linux_amd64"
@@ -27,6 +28,8 @@ export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.
 ```
 
 `doctor --gate-only` exits 0 only if the Backend in `$PCM_DIR/backend/` is the one this Server was built for. Then continue with steps 3 to 5 of [Install on Linux](#install-on-linux) (configure, sign in, add the Server to Claude Code); skip steps 1 and 2. For Windows, follow [docs/windows.md](docs/windows.md).
+
+`gh attestation verify` checks the archive's build provenance, which GitHub signed when the release workflow built it; it needs the GitHub CLI and works the same for the Windows archive.
 
 Do not update the Backend yourself (for example with its own `update` command): the Server refuses any other Backend. Take the next release instead; it carries the Server and the Backend that belong together.
 
