@@ -19,17 +19,15 @@ Download `proton-calendar-mcp_<version>_windows_amd64.zip` and `SHA256SUMS` from
 (Get-FileHash .\proton-calendar-mcp_<version>_windows_amd64.zip -Algorithm SHA256).Hash
 # compare with the matching line of SHA256SUMS
 gh attestation verify .\proton-calendar-mcp_<version>_windows_amd64.zip -R Ezopek/proton-calendar-mcp
-$PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp"
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
 Expand-Archive .\proton-calendar-mcp_<version>_windows_amd64.zip -DestinationPath "$env:LOCALAPPDATA\Programs"
-if (Test-Path $PCM_DIR) { Remove-Item -Recurse -Force $PCM_DIR }   # upgrade: stop every running Server first
-Rename-Item "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64" "proton-calendar-mcp"
+$PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64"
 & "$PCM_DIR\proton-calendar-mcp.exe" doctor --gate-only
 ```
 
 The archive holds the Server, the pinned Backend in `backend\proton.exe`, the licences and these docs, so skip steps 1b and 2 below. `gh attestation verify` needs the GitHub CLI and is optional. `doctor --gate-only` must exit 0 (`$LASTEXITCODE`). Continue with step 3. Do not replace the Backend yourself; take the next release.
 
-To upgrade, stop every running Server and run the same commands with the new archive: the `if` line removes the old installation first. Your configuration (`%AppData%\proton-calendar-mcp`) and the signed-in session (the state directory) lie outside `$PCM_DIR` and are kept, so skip steps 3 and 4 and only check `doctor --gate-only`.
+To upgrade, install the new archive into its own folder the same way, run `doctor --gate-only` from it, point your client registration at the new `proton-calendar-mcp.exe` (step 5) and restart the Server. Remove the old folder yourself once the new one works, after moving out of it any configuration or state directory you kept inside it. The default configuration (`%AppData%\proton-calendar-mcp`) and state directory (`%LOCALAPPDATA%\proton-calendar-mcp`) lie outside the install folder, so the new version reuses your configuration and signed-in session: skip steps 3 and 4.
 
 ## 1b. Build the Server from source
 
