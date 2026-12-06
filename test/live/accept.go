@@ -12,7 +12,7 @@ import (
 // The acceptance run (TestAcceptWrites, accept_live_test.go) drives the shipped
 // Server over MCP, in read-write mode, on the dev Profile and in the test Calendar.
 // The checks that keep it from touching anything else are here, in plain code with
-// offline tests, so default CI covers them on Linux and Windows.
+// offline tests, so the default gate runs them on every supported platform.
 
 // AcceptPrefix starts the title of every Event the acceptance run creates. It is not
 // titlePrefix (pcm-live-), which the recording stages use.

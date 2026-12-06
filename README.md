@@ -6,12 +6,14 @@ An unofficial [Model Context Protocol](https://modelcontextprotocol.io) (MCP) se
 
 The Server is read-only unless you say otherwise. It offers five read Tools, all annotated read-only: `health`, `calendars_list`, `calendar_get`, `events_list` and `event_get`. With `mode = "read-write"` in the configuration it also offers three write Tools: `event_create`, `event_update` and `event_delete`, which create, edit and reschedule, and delete Events, also one Occurrence or a whole Series of a repeating Event. There is no preview or confirmation step: a call that passes its checks is carried out. Answering an invitation (respond) is not offered yet (see [ARCHITECTURE.md](ARCHITECTURE.md)). The Server runs from Claude Code or from Hermes Agent: `hermes/` holds a small Hermes package (a manifest, an MCP launch file and one skill, no code) that starts the same Server; see [Use it from Hermes Agent](#use-it-from-hermes-agent).
 
-The unit tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of the three writes and of the reads that follow them, made on a development account. The write Tools also have an opt-in live acceptance test (`test/live`, see [Live acceptance test](#live-acceptance-test)) that drives the Server over MCP against a development account; it never runs in CI, and its evidence is not kept in this repository. The checklists below are how you perform the acceptance yourself.
+The unit tests use a fake Backend and recorded, scrubbed fixtures, among them recordings of the three writes and of the reads that follow them, made on a dedicated test account. The write Tools also have an opt-in live acceptance test (`test/live`, see [Live acceptance test](#live-acceptance-test)) that drives the Server over MCP against a dedicated test account; it never runs in CI, and its evidence is not kept in this repository. The checklists below are how you perform the acceptance yourself.
+
+Only `linux/amd64` and `windows/amd64` are offered; there is no macOS or arm64 build. A platform is *supported* when all three hold: `go test` runs on a GitHub-hosted runner of that OS in the gate; the live acceptance passes on that OS against a dedicated test account before each minor release; and there is an install guide in `docs/`. Anything less is *experimental*.
 
 | Platform | State |
 |---|---|
-| Linux (amd64) | Build, unit tests and the install below. Live use is what the checklist tests. |
-| Windows (amd64) | CI cross-compiles and vets it from Linux; no Windows test runs in CI while the repository is private (see [Development](#development)). Live use is not yet qualified; [docs/windows.md](docs/windows.md) is the install guide and the procedure for the first live run. |
+| Linux (amd64) | Supported. Install guide: [Install on Linux](#install-on-linux). |
+| Windows (amd64) | Supported. Install guide: [docs/windows.md](docs/windows.md). |
 
 ## Install from a release
 
@@ -27,7 +29,7 @@ export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.
 "$PCM_DIR/proton-calendar-mcp" doctor --gate-only
 ```
 
-`doctor --gate-only` exits 0 only if the Backend in `$PCM_DIR/backend/` is the one this Server was built for. Then continue with steps 3 to 5 of [Install on Linux](#install-on-linux) (configure, sign in, add the Server to Claude Code); skip steps 1 and 2. For Windows, follow [docs/windows.md](docs/windows.md).
+`doctor --gate-only` exits 0 only if the Backend in `$PCM_DIR/backend/` is the one this Server was built for. Then continue with steps 3 to 5 of [Install on Linux](#install-on-linux) (configure, sign in, add the Server to Claude Code); skip steps 1 and 2. For Windows, follow [docs/windows.md](docs/windows.md), which also covers the Windows archive.
 
 `gh attestation verify` checks the archive's build provenance, which GitHub signed when the release workflow built it; it needs the GitHub CLI and works the same for the Windows archive.
 
@@ -47,7 +49,7 @@ export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.
 **1. Fresh clone and build**
 
 ```sh
-git clone ssh://git@github.com/Ezopek/proton-calendar-mcp.git
+git clone https://github.com/Ezopek/proton-calendar-mcp.git
 cd proton-calendar-mcp
 mkdir -p "$PCM_DIR"
 go build -mod=readonly -o "$PCM_DIR/proton-calendar-mcp" ./cmd/proton-calendar-mcp
@@ -72,7 +74,7 @@ go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"
 Create the file at `$PCM_CONFIG`:
 
 ```toml
-# One Server instance serves one Backend profile. Acceptance uses the development profile.
+# One Server instance serves one Backend profile. Acceptance uses a dedicated test profile.
 profile = "calendar-dev"
 default_zone = "Europe/Warsaw"
 
@@ -101,7 +103,7 @@ The session is kept in the Server's own state directory (`~/.local/state/proton-
 
 With the pinned Backend, `logout` ends the session at Proton and removes it from this machine. If Proton cannot be reached the session stays, and you run `logout` again. Both commands accept `--config <path>` like `serve`.
 
-Acceptance is live use, so sign in the profile `calendar-dev` with a development Proton account, never your personal one.
+Acceptance is live use, so sign in the profile `calendar-dev` with a dedicated test Proton account, never your personal one.
 
 **5. Add the Server to Claude Code**
 
@@ -130,7 +132,7 @@ To start the Server again:
 The `hermes/` directory is a thin [Agent Plugins v1](https://agent-plugins.org) package for Hermes Agent: `plugin.json`, `mcp.json` (which starts the installed `proton-calendar-mcp serve`) and one skill that tells the model what the Tools do and the difference between `read-only` and `read-write`. It has no Calendar logic and no binary; Hermes runs the same Server, with the same configuration file and `mode`.
 
 ```sh
-hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-mcp.git#hermes --no-enable
+hermes plugins install https://github.com/Ezopek/proton-calendar-mcp.git#hermes --no-enable
 hermes plugins enable proton-calendar-mcp
 ```
 
@@ -163,7 +165,7 @@ Event titles, descriptions and attendee addresses come from Proton and from othe
 
 ## Write acceptance checklist (read-write mode)
 
-Do this on a development account only, in a Calendar made for it, never on your personal one. Use titles you will recognise, and delete what you create. Each line says what you should see; anything else is a finding. Set `mode = "read-write"`, restart `claude` (or the Server) and ask it to call the Tools below.
+Do this on a dedicated test account only, in a Calendar made for it (named `MCP Test` for the live acceptance), never on your personal one. Use titles you will recognise, and delete what you create. Each line says what you should see; anything else is a finding. Set `mode = "read-write"`, restart `claude` (or the Server) and ask it to call the Tools below.
 
 1. **The Tools.** `/mcp` shows `proton-calendar` with eight Tools: the five read Tools and `event_create`, `event_delete` and `event_update`; the three write Tools are not annotated read-only. `health` reports `mode` `read-write`.
 2. **`event_create`, a timed Event.** Give a title, a `start` and an `end` (or a `duration`), a description, a location and `reminders` such as `PT15M` and `P1D` (channel `email`). The result is a `ref` and a `calendar_id`. `event_get` with that `ref` and `calendar` returns the Event with the same fields and reminders; `events_list` for that day has a row with the title, and `event_get` with the row's `ref` returns the same Event.
@@ -185,7 +187,7 @@ Do this on a development account only, in a Calendar made for it, never on your 
 
 It creates and changes only Events whose title starts with `pcm-accept-` and a stamp of its own run, in that Calendar, and deletes only such Events that were not in the account before the run. A cleanup that runs even when a step fails sweeps four date windows (October 1 to December 15 of 2027 to 2030) for leftovers of the run, and fails if the Events in them are not what they were before the run. Its log holds step names and outcomes, never an ID or a reference.
 
-Make two configuration files for the development Profile, outside the repository, that differ only in `mode`, and have the same `state_dir` (the one the `login` of that Profile used) and `backend_path` (the installed Backend):
+Make two configuration files for the test Profile, outside the repository, that differ only in `mode`, and have the same `state_dir` (the one the `login` of that Profile used) and `backend_path` (the installed Backend):
 
 ```sh
 PROTON_CALENDAR_MCP_LIVE=1 PROTON_CALENDAR_MCP_LIVE_WRITE=1 \
@@ -205,7 +207,7 @@ The two Servers share the Profile's session and its lock, which is taken per Bac
 - A whole Series named by the reference of one Occurrence takes no change of time: the Backend takes a new start of a Series as the start of its first Occurrence. Change Occurrences with `occurrence` or `following`, or use the reference of the Series.
 - `following` cannot take the first Occurrence of a Series: the Backend refuses it, so use `series`. The live acceptance covers `occurrence` and `series`; `following` is covered by recorded Backend fixtures and unit tests only.
 - The Backend answers a second deletion of a cancelled Occurrence as a success. The Server reads the Event first, so it answers `not_found` and does not claim a deletion that did not happen.
-- The live acceptance has been run on Linux only; Windows live use is not qualified.
+- The live acceptance is run on Linux and on Windows against a dedicated test account.
 
 ## Migrating from `proton-calendar-manager`
 
@@ -214,7 +216,7 @@ The project was renamed from `proton-calendar-manager` to `proton-calendar-mcp`.
 - **Executable:** the build output is now `proton-calendar-mcp` (from `./cmd/proton-calendar-mcp`). Rebuild, then point your client registration at the new path. The client-side registration name `proton-calendar` does not change.
 - **Config and state directory:** the default directory name changed from `proton-calendar-manager` to `proton-calendar-mcp`, in both the config and the state location. Move the old directories to the new names, or keep them and pass `--config` and set `state_dir` to the old locations.
 - **Environment variables:** the prefix changed from `PROTON_CALENDAR_MANAGER_` to `PROTON_CALENDAR_MCP_`. Rename every variable you set.
-- **Git remote:** `git remote set-url origin ssh://git@github.com/Ezopek/proton-calendar-mcp.git`.
+- **Git remote:** `git remote set-url origin https://github.com/Ezopek/proton-calendar-mcp.git`.
 - **Hermes:** the package name is now `proton-calendar-mcp`; reinstall and enable it under that name.
 
 ## Development

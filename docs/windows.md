@@ -1,28 +1,45 @@
 # Installing on native Windows
 
-**Status: not qualified.** The Windows build compiles and is vetted in CI, and the pinned Backend's checksum was verified, but the Server and `proton.exe` have not yet been run against a real account on Windows. This guide is what you follow to do that first run. Anything that behaves differently from what is written here is a finding.
+**Status: supported** on Windows (amd64): `go test` runs on a GitHub-hosted Windows runner in the gate, and the live acceptance has passed on Windows against a dedicated test account. You can install from the release archive (the quick way) or build from source. Anything that behaves differently from what is written here is a finding.
 
 Windows 10 or 11 on amd64 (the only Windows platform the lock pins), in a normal console: `cmd.exe`, PowerShell or Windows Terminal. Commands below are PowerShell.
 
 ## What you need
 
-- Git and Go 1.27.3 or newer (the version in `go.mod`), both on `PATH`;
+- to build from source: Git and Go 1.27.3 or newer (the version in `go.mod`), both on `PATH`; the release archive needs neither;
 - network access to GitHub (the Backend is fetched from its official release);
 - a Claude Code that runs stdio MCP servers, if you want to use it from a client;
-- a development Proton account, never a personal one.
+- a dedicated test Proton account, never a personal one.
 
-## 1. Build the Server
+## 1a. Install from the release archive
+
+Download `proton-calendar-mcp_<version>_windows_amd64.zip` and `SHA256SUMS` from the repository's Releases page into one folder, then:
+
+```powershell
+(Get-FileHash .\proton-calendar-mcp_<version>_windows_amd64.zip -Algorithm SHA256).Hash
+# compare with the matching line of SHA256SUMS
+gh attestation verify .\proton-calendar-mcp_<version>_windows_amd64.zip -R Ezopek/proton-calendar-mcp
+$PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp"
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
+Expand-Archive .\proton-calendar-mcp_<version>_windows_amd64.zip -DestinationPath "$env:LOCALAPPDATA\Programs"
+Rename-Item "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64" $PCM_DIR
+& "$PCM_DIR\proton-calendar-mcp.exe" doctor --gate-only
+```
+
+The archive holds the Server, the pinned Backend in `backend\proton.exe`, the licences and these docs, so skip steps 1b and 2 below. `gh attestation verify` needs the GitHub CLI and is optional. `doctor --gate-only` must exit 0 (`$LASTEXITCODE`). Continue with step 3. Do not replace the Backend yourself; take the next release.
+
+## 1b. Build the Server from source
 
 ```powershell
 $PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp"
-git clone ssh://git@github.com/Ezopek/proton-calendar-mcp.git
+git clone https://github.com/Ezopek/proton-calendar-mcp.git
 cd proton-calendar-mcp
 New-Item -ItemType Directory -Force $PCM_DIR | Out-Null
 go build -mod=readonly -o "$PCM_DIR\proton-calendar-mcp.exe" ./cmd/proton-calendar-mcp
 & "$PCM_DIR\proton-calendar-mcp.exe" version
 ```
 
-## 2. Fetch the Backend
+## 2. Fetch the Backend (source builds only)
 
 The Server looks for the Backend at `backend\proton.exe` next to its own executable. `tools/backendfetch` downloads the pinned `proton-cli` release for `windows/amd64`, verifies it against `backend.lock.json` and installs it there. It never runs the file.
 
@@ -79,7 +96,7 @@ Use the absolute path to the executable. Add `--config <path>` after `serve` if 
 
 ## 6. Live acceptance
 
-`test/live` drives the real Server over MCP against the development account, in a Calendar named exactly `MCP Test`, creating and deleting only Events whose titles start with `pcm-accept-`. It needs two configuration files that differ only in `mode`, both with `profile = "calendar-dev"`, the same `state_dir` that `login` used (leave it unset to use the default), and `backend_path` set to `<PCM_DIR>\backend\proton.exe`. Then, from the repository root:
+`test/live` drives the real Server over MCP against a dedicated test account, in a Calendar named exactly `MCP Test`, creating and deleting only Events whose titles start with `pcm-accept-`. It needs two configuration files that differ only in `mode`, both with `profile = "calendar-dev"`, the same `state_dir` that `login` used (leave it unset to use the default), and `backend_path` set to `<PCM_DIR>\backend\proton.exe`. Then, from the repository root:
 
 ```powershell
 $env:PROTON_CALENDAR_MCP_LIVE = "1"

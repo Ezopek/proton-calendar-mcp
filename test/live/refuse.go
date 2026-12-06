@@ -15,7 +15,7 @@ const (
 	DevProfile = "calendar-dev"
 	// TestCalendarName is the one Calendar a live run may touch.
 	TestCalendarName = "MCP Test"
-	// MainCalendarName is the Operator's real Calendar: read-only, never recorded.
+	// MainCalendarName is a Calendar of a real account: read-only, never recorded.
 	MainCalendarName = "Main"
 )
 
