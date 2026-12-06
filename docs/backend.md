@@ -45,7 +45,7 @@ Current pin: **v5.6.0** (published 2026-11-23). It replaced v5.5.0 (published 20
 Nothing else watches the pinned backend: it is not a Go dependency, so no
 dependency updater sees it, and govulncheck is not part of the gate. The workflow
 `.github/workflows/backend-watch.yml` runs every Monday (05:17 UTC) and by hand,
-on the same self-hosted runner as the gate, and always on the default branch. It installs
+on a GitHub-hosted runner, and always on the default branch. It installs
 the `linux/amd64` backend with `tools/backendfetch` (archive and executable
 hashes checked), runs `govulncheck -mode=binary` on the installed file, reads
 the latest non-draft, non-pre-release upstream release and compares its tag with
