@@ -63,3 +63,13 @@ The Hermes package (`hermes/`, see [hermes.md](hermes.md)) starts the same `prot
 ## What this package does not do
 
 `internal/config` only computes `state_dir`. Creating it and the location checks (mode 0700 / group-and-world-access check on Linux, the rule that a Windows `state_dir` stays inside the user profile, the WSL `drvfs`/`9p` refusal) are done by `serve` before the Backend starts.
+
+## Migrating from `proton-calendar-manager`
+
+The project was renamed from `proton-calendar-manager` to `proton-calendar-mcp`. An existing install needs these changes:
+
+- **Executable:** the build output is now `proton-calendar-mcp` (from `./cmd/proton-calendar-mcp`). Rebuild, then point your client registration at the new path. The client-side registration name `proton-calendar` does not change.
+- **Config and state directory:** the default directory name changed from `proton-calendar-manager` to `proton-calendar-mcp`, in both the config and the state location. Move the old directories to the new names, or keep them and pass `--config` and set `state_dir` to the old locations.
+- **Environment variables:** the prefix changed from `PROTON_CALENDAR_MANAGER_` to `PROTON_CALENDAR_MCP_`. Rename every variable you set.
+- **Git remote:** `git remote set-url origin https://github.com/Ezopek/proton-calendar-mcp.git`.
+- **Hermes:** the package name is now `proton-calendar-mcp`; reinstall and enable it under that name.
