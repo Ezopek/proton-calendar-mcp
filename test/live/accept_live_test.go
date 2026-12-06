@@ -106,7 +106,8 @@ func TestAcceptWrites(t *testing.T) {
 
 	r := &acceptRun{t: t, bin: bin, loc: loc, calls: map[string]int{}}
 	r.rw = r.connect(rwPath)
-	t.Cleanup(func() { _ = r.rw.Close() })
+	rw := r.rw
+	t.Cleanup(func() { _ = rw.Close() })
 	r.checkRWServer()
 	r.calID = r.testCalendar()
 
