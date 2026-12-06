@@ -41,8 +41,7 @@ jobs:
             echo "tag $GITHUB_REF_NAME is not of the form vX.Y.Z" >&2
             exit 1
           fi
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "commit $GITHUB_SHA is not on main" >&2
             exit 1
           fi

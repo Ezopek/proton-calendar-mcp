@@ -22,13 +22,13 @@ for tool in go tar zip sha256sum; do
   command -v "$tool" > /dev/null || { echo "release.sh: $tool is required" >&2; exit 1; }
 done
 
-cd "$(dirname "$0")/.."
 mkdir -p "$out"
+out=$(cd "$out" && pwd)
 if [ -n "$(ls -A "$out")" ]; then
   echo "release.sh: $out is not empty" >&2
   exit 1
 fi
-out=$(cd "$out" && pwd)
+cd "$(dirname "$0")/.."
 stage=$(mktemp -d)
 scratch=$(mktemp -d)
 trap 'rm -rf "$stage" "$scratch"' EXIT
@@ -59,6 +59,7 @@ for os in linux windows; do
     --backend-name "$backend_name" --goos "$os" --downloads "$stage/$os.downloads" \
     --goroot "$(go env GOROOT)" --out "$dir/THIRD_PARTY_NOTICES"
   cp LICENSE README.md "$dir/"
+  cp -r docs "$dir/docs"
 
   if [ "$os" = linux ]; then
     tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
