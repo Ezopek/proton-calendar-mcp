@@ -49,7 +49,7 @@ A running Hermes keeps its Server until it stops, so after changing `mode` resta
 ## Install, enable, verify
 
 ```sh
-hermes plugins install ssh://git@github.com/Ezopek/proton-calendar-mcp.git#hermes --no-enable
+hermes plugins install https://github.com/Ezopek/proton-calendar-mcp.git#hermes --no-enable
 hermes plugins enable proton-calendar-mcp
 ```
 
@@ -119,22 +119,18 @@ Nothing here touches the Server's installation, its configuration, its Backend o
 
 `go test ./test/hermesplugin` checks the package files against the Server (no `hermes` needed) and, when a `hermes` executable is on `PATH` and `git` is available, runs install, enable, disable and remove, and the manual entry, against a **throwaway Hermes home** it creates in a temporary directory. The home is seeded with other MCP servers, a settings file, a session file and a credentials file, and the test fails if any of them differs after install or after removal. It sets `HOME` and `HERMES_HOME` to that directory, so it never reads or writes an existing Hermes profile, gateway, session or credential. It needs no Proton account: the Server is started without a Backend and only lists its Tools, and the package is installed from a local Git repository the test creates. The one network use is Hermes' own: the first Hermes command in a new Hermes home builds a Python runtime there (about 470 MB, removed with the temporary directory) and fetches its dependencies. Without `hermes` on `PATH` the Hermes tests skip, and the others (the package files against the Server's Tools, and the command of `mcp.json` run as Hermes runs it) need neither.
 
-## Live qualification
+## Live check
 
-The package was run in real Hermes conversations twice, on 2026-11-20, once on a development account and once on an automation account. Each time it used a Hermes home made for the run (nothing of an existing profile, gateway or credential was read or changed), the Server built from the then-current revision, the pinned Backend v5.5.0 and the Hermes build named above, with a model from the operator's existing subscription, a dedicated test Calendar and synthetic Events only. The tool filter was `-t skills,proton-calendar`.
+The package was run in real Hermes conversations against a dedicated test account, in a Hermes home made for the run (nothing of an existing profile, gateway or credential was read or changed), with the pinned Backend, a dedicated test Calendar and synthetic Events only.
 
-What both runs showed:
+What the runs showed:
 
 - **Read-only:** the model saw exactly the five read Tools, listed the Calendars, listed Events of the test Calendar by naming it, passed a returned reference to `event_get` and got a matching Event, and said it could not create or delete anything (no write Tool).
-- **Read-write:** the model saw all eight Tools. In the test Calendar it created a timed Event with a push reminder, edited its title and location, rescheduled it, turned it into an all-day Event with `all_day` and `end` only, created an all-day Event, created an annual Event (`FREQ=YEARLY`) and read back its recurrence and its next occurrence, then deleted everything it had made (the series with `scope: series`). Every step was confirmed by an `event_get` or `events_list` readback, and the Events of the two months touched were identical before and after.
+- **Read-write:** the model saw all eight Tools. In the test Calendar it created a timed Event with a push reminder, edited its title and location, rescheduled it, turned it into an all-day Event, created an all-day Event and an annual Event (`FREQ=YEARLY`) and read back its recurrence, then deleted everything it had made (the series with `scope: series`). Every step was confirmed by an `event_get` or `events_list` readback.
 - **Removal:** `hermes plugins remove` took the package out; `config.yaml` kept only the empty `plugins` lists and the version marker, and a new session had no Calendar Tool or skill.
 
-The development-account run used Server `0.0.0-dev+6ed2f2f` and the account's existing session. The automation-account run used Server `0.0.0-dev+a76e169`, a Backend session made for it in a state directory of its own, and a test Calendar that held no Events beforehand. The Server's `login` stopped at an interactive challenge that only a person could complete, so the sign-in was finished by a person; the model login was a separate, isolated one. For the read-only conversation one synthetic Event was created beforehand with a direct Server call (the Calendar was empty), and it was deleted in the read-write conversation with the others. Both runs also checked, with checksums, that the main Hermes configuration and the Server and Backend installed for everyday use were unchanged.
-
-Not qualified, or found on the way:
+Not covered, or found on the way:
 
 - Hermes asked for no approval before a write; a stale background gateway kept the previous `mode` (see above).
 - `following` scope, a series change of time given by an occurrence reference (a validation error) and `outcome_unknown` handling were not exercised live; `outcome_unknown` is never retried and a write is not idempotent.
-- Windows was not exercised live.
-- Each run used one model, one Hermes build and short conversations guided by explicit prompts; they show that the package works, not how often a model gets it right.
-- The two runs above did not run the existing calendar integration. A third run, on 2026-11-20, did: it ran that integration in a conversation of the same isolated Hermes home, on the automation account's test Calendar, and compared its outcomes with the package's. Reads, timed create, edit and reschedule, all-day create and an annual series behaved comparably; its advance reminder is not available, its delete failed in that run because the Backend CLI wanted an explicit confirmation flag it did not pass, an all-day Event is returned with an exclusive end timestamp instead of inclusive dates, and a yearly Event is a set of separate per-year Events instead of one recurring Event. That run found no operation of the bounded baseline that only the existing integration can do, and it is evidence for a later operator decision, not a decision: nothing here switches a host to the package or retires another integration.
+- The runs used one model and short conversations guided by explicit prompts; they show that the package works, not how often a model gets it right.

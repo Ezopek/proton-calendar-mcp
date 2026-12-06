@@ -65,7 +65,7 @@ type Override struct {
 const dateLayout = "2006-01-02"
 
 // ParseOverrideDate reads an override date. Only the exact form YYYY-MM-DD of
-// a real calendar date is accepted: no padding, no time, no other layout.
+// a valid calendar date is accepted: no padding, no time, no other layout.
 func ParseOverrideDate(s string) (Override, error) {
 	t, err := time.Parse(dateLayout, s)
 	if err != nil || t.Format(dateLayout) != s {

@@ -4,8 +4,8 @@
 //
 // Nothing here runs against Proton by default. The checks and the recording
 // logic (refuse.go, parse.go, harness.go, write.go) are plain code with offline tests that
-// use synthetic input and a fake Backend, so default CI covers them on Linux and
-// Windows. The one test that starts the real thing, TestRecordFirstFixtures
+// use synthetic input and a fake Backend, so the default gate runs them on every
+// supported platform. The one test that starts the real thing, TestRecordFirstFixtures
 // (live_test.go), needs the build tag live and PROTON_CALENDAR_MCP_LIVE=1; without them it
 // does not exist or skips, and starts no Backend.
 //

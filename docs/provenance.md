@@ -1,8 +1,8 @@
 # Provenance
 
 The server source in this repository was imported from commit
-`9341f6d6e262e86479409931d7bbf32e5f8ef474` of the repository
-`Ezopek/ezop-proton-calendar-mcp`.
+`9341f6d6e262e86479409931d7bbf32e5f8ef474` of the private predecessor
+repository.
 
 Only selected files were imported, as a fresh commit on this repository. No
 history, merge or subtree of the source repository is part of this one.
