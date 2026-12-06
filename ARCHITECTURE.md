@@ -1,6 +1,6 @@
 # Architecture
 
-This page records the adopted design in one page. It describes what the repository is meant to be; [README.md](README.md) says what works today.
+This page records the adopted design in one page. It describes what the repository is meant to be; [docs/tools.md](docs/tools.md) says what works today.
 
 ## Shape
 
@@ -8,7 +8,7 @@ One Go MCP server, `proton-calendar-mcp`, speaking MCP over stdio. A thin Hermes
 
 ## Backend
 
-The Server does not speak Proton's protocols. It runs the official `proton-cli` (`roman-16/proton-cli`, version 5.2 or later) as a child process and reads its JSON output. `backend.lock.json` pins one release and its checksums; the Server checks the installed Backend against the lock at every start and refuses another version, and another checksum unless a dated, explicit override is set. A fork of `proton-cli` is acceptable only for a patch that is shown to be missing upstream; there is none today. Moving the pin is a reviewed change ([docs/backend.md](docs/backend.md)).
+The Server does not speak Proton's protocols. It runs the community `proton-cli` (`roman-16/proton-cli`, version 5.2 or later) as a child process and reads its JSON output. `backend.lock.json` pins one release and its checksums; the Server checks the installed Backend against the lock at every start and refuses another version, and another checksum unless a dated, explicit override is set. A fork of `proton-cli` is acceptable only for a patch that is shown to be missing upstream; there is none today. Moving the pin is a reviewed change ([docs/backend.md](docs/backend.md)).
 
 Layers, from the outside in, each importing only inward (enforced by `test/layering`): `cmd` (commands, configuration, state directory) and `internal/mcp` (the MCP wrapper and its redacting transport) over `internal/registry` (the one declaration of each Tool) and `internal/app` (the use cases), over `internal/domain` (Calendars, Events, references, errors) and the `internal/backend` port, whose one implementation is `internal/backend/protoncli`, which starts the Backend through `internal/runner`.
 
@@ -28,7 +28,7 @@ A Tool that acts on a Calendar takes an explicit `calendar` argument (an ID, or 
 
 ## Testing
 
-Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`testdata/`); CI runs them on Linux and on Windows (see the README, "Development"). Anything that touches a real Proton account uses only a dedicated test Calendar of a dedicated test account (the `calendar-dev` profile for `test/live`), never a personal account or a shared Calendar, and is opt-in. The writes have a live acceptance there that drives the Server over MCP as a client would, in `read-write` mode, on Events it creates itself with recognisable titles and always deletes again; it also checks that `read-only` mode serves only the read Tools. It never runs in CI. The Hermes package has its own tests (`test/hermesplugin`): its files against the Server's Tools, and install, enable and removal against a throwaway Hermes home when a `hermes` executable is present; they skip without one. Neither exercises a live Hermes conversation; that was done by hand and is recorded with its limits in [docs/hermes.md](docs/hermes.md#live-check).
+Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`testdata/`); CI runs them on Linux and on Windows (see [docs/development.md](docs/development.md)). Anything that touches a real Proton account uses only a dedicated test Calendar of a dedicated test account (the `calendar-dev` profile for `test/live`), never a personal account or a shared Calendar, and is opt-in. The writes have a live acceptance there that drives the Server over MCP as a client would, in `read-write` mode, on Events it creates itself with recognisable titles and always deletes again; it also checks that `read-only` mode serves only the read Tools. It never runs in CI. The Hermes package has its own tests (`test/hermesplugin`): its files against the Server's Tools, and install, enable and removal against a throwaway Hermes home when a `hermes` executable is present; they skip without one. Neither exercises a live Hermes conversation; that was done by hand and is recorded with its limits in [docs/hermes.md](docs/hermes.md#live-check).
 
 ## Deferred
 

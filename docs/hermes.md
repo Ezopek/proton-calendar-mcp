@@ -6,7 +6,7 @@ The `hermes/` directory of this repository is a small [Agent Plugins v1](https:/
 - `mcp.json`, which tells Hermes to start `proton-calendar-mcp serve` as an MCP server over stdio;
 - `skills/proton-calendar/SKILL.md`, a skill that tells the model what the Tools do.
 
-The package contains no Calendar, Event, reference or permission logic, no Python and no binary. Hermes starts the same Go Server that Claude Code uses, so there is one implementation, one set of Tools and one `mode` setting. Using the Server from Claude Code is unchanged ([README](linux.md)).
+The package contains no Calendar, Event, reference or permission logic, no Python and no binary. Hermes starts the same Go Server that Claude Code uses, so there is one implementation, one set of Tools and one `mode` setting. Using the Server from Claude Code is unchanged ([the Linux guide](linux.md)).
 
 ## What was checked
 
@@ -25,7 +25,7 @@ What those say, and what the test in `test/hermesplugin` relies on:
 
 ## Prerequisites
 
-1. The Server and its Backend are installed, configured and signed in as the README says (steps 1 to 4 of [the Linux guide](linux.md)). `proton-calendar-mcp doctor --gate-only` exits 0.
+1. The Server and its Backend are installed, configured and signed in as the install guide says (steps 1 to 4 of [the Linux guide](linux.md)). `proton-calendar-mcp doctor --gate-only` exits 0.
 2. `proton-calendar-mcp` is on the `PATH` of the **Hermes process**. A service manager often starts Hermes with a shorter `PATH` than your shell. A symbolic link is enough; the Server finds the Backend next to the real file, or at `backend_path`:
 
    ```sh
@@ -58,7 +58,7 @@ Verify:
 
 1. `hermes plugins list` shows `proton-calendar-mcp` as enabled, and `hermes plugins doctor proton-calendar-mcp` passes.
 2. In a new session (`hermes mcp list` and `hermes tools list` show only servers from `config.yaml`, not the package's) the model has the Tools `mcp__proton_calendar__health`, `..._calendars_list`, `..._calendar_get`, `..._events_list` and `..._event_get`, plus the three write Tools if (and only if) `mode` is `read-write`. The skill is listed as `proton-calendar-mcp:proton-calendar`.
-3. Ask for `health`: it reports the `mode` you chose, `backend.gate` `ok` and `session.usable` `true` (see the [acceptance checklists](../README.md#read-only-acceptance-checklist)).
+3. Ask for `health`: it reports the `mode` you chose, `backend.gate` `ok` and `session.usable` `true` (see the [acceptance checklists](acceptance.md)).
 
 ## Limit the Tools on the Hermes side
 
@@ -112,7 +112,7 @@ hermes plugins remove proton-calendar-mcp      # take it away
 
 Restart Hermes. After `remove`, `config.yaml`, other MCP servers, sessions and credentials of Hermes are as they were before the install, except for the empty `plugins` lists and version marker that Hermes writes on its own; the test below checks this. Hermes keeps a data directory for the package (`plugin-data/agent-plugin-proton-calendar-mcp-…`) that holds nothing of the Server's and can be deleted. For the manual entry, delete the `proton-calendar` block and restart. If you kept the package for its skill, delete that block as well as removing the package: the entry would otherwise outlive it.
 
-Nothing here touches the Server's installation, its configuration, its Backend or its signed-in session. To go back to a read-only setup, set `mode = "read-only"` and restart Hermes. `logout` and deleting `$PCM_DIR` are described in the README.
+Nothing here touches the Server's installation, its configuration, its Backend or its signed-in session. To go back to a read-only setup, set `mode = "read-only"` and restart Hermes. `logout` and deleting `$PCM_DIR` are described in [the Linux guide](linux.md).
 
 ## Test
 

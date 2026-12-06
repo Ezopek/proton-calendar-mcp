@@ -23,7 +23,7 @@ go build -mod=readonly -o "$PCM_DIR/proton-calendar-mcp" ./cmd/proton-calendar-m
 
 **2. Fetch the Backend**
 
-`backend.lock.json` pins one official `proton-cli` release (v5.6.0) and the SHA-256 of its archive and executable. `tools/backendfetch` downloads exactly that release, verifies it against the lock and installs the executable as `$PCM_DIR/backend/proton`. It never runs the file.
+`backend.lock.json` pins one `proton-cli` release (v5.6.0) and the SHA-256 of its archive and executable. `tools/backendfetch` downloads exactly that release, verifies it against the lock and installs the executable as `$PCM_DIR/backend/proton`. It never runs the file.
 
 ```sh
 go run -mod=readonly ./tools/backendfetch --target "$PCM_DIR"

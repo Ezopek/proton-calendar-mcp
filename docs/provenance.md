@@ -25,5 +25,5 @@ Changes made on import:
   generic.
 
 Behaviour is otherwise as in the source, except that the backend lock was
-later moved from the source's fork release to an official `roman-16/proton-cli`
+later moved from the source's fork release to the `roman-16/proton-cli`
 release; see `docs/backend.md`.
