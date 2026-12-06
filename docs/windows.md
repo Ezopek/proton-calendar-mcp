@@ -22,11 +22,14 @@ gh attestation verify .\proton-calendar-mcp_<version>_windows_amd64.zip -R Ezope
 $PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp"
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
 Expand-Archive .\proton-calendar-mcp_<version>_windows_amd64.zip -DestinationPath "$env:LOCALAPPDATA\Programs"
+if (Test-Path $PCM_DIR) { Remove-Item -Recurse -Force $PCM_DIR }   # upgrade: stop every running Server first
 Rename-Item "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64" "proton-calendar-mcp"
 & "$PCM_DIR\proton-calendar-mcp.exe" doctor --gate-only
 ```
 
 The archive holds the Server, the pinned Backend in `backend\proton.exe`, the licences and these docs, so skip steps 1b and 2 below. `gh attestation verify` needs the GitHub CLI and is optional. `doctor --gate-only` must exit 0 (`$LASTEXITCODE`). Continue with step 3. Do not replace the Backend yourself; take the next release.
+
+To upgrade, stop every running Server and run the same commands with the new archive: the `if` line removes the old installation first. Your configuration (`%AppData%\proton-calendar-mcp`) and the signed-in session (the state directory) lie outside `$PCM_DIR` and are kept, so skip steps 3 and 4 and only check `doctor --gate-only`.
 
 ## 1b. Build the Server from source
 
