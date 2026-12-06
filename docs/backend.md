@@ -1,6 +1,6 @@
 # The Backend pin
 
-The Server drives the official `proton` command line (`roman-16/proton-cli`, MIT)
+The Server drives the community `proton` command line (`roman-16/proton-cli`, MIT)
 as its Backend. `backend.lock.json` pins one release; the gate refuses any
 other version, and any binary whose SHA-256 differs from the lock, with one
 exception: the dated `allow_unlocked_backend_until` setting (see

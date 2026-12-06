@@ -7,7 +7,7 @@ Windows 10 or 11 on amd64 (the only Windows platform the lock pins), in a normal
 ## What you need
 
 - to build from source: Git and Go 1.27.3 or newer (the version in `go.mod`), both on `PATH`; the release archive needs neither;
-- network access to GitHub (the Backend is fetched from its official release);
+- network access to GitHub (the Backend is fetched from its release);
 - a Claude Code that runs stdio MCP servers, if you want to use it from a client;
 - a dedicated test Proton account, never a personal one.
 
@@ -93,7 +93,7 @@ cd C:\path\to\the\project\that\should\see\it
 claude mcp add --transport stdio --scope project proton-calendar -- "$PCM_DIR\proton-calendar-mcp.exe" serve
 ```
 
-Use the absolute path to the executable. Add `--config <path>` after `serve` if the file is not at the default place. Start `claude` there, approve the server and check `/mcp`; the read-only and write checklists in the [README](../README.md#read-only-acceptance-checklist) apply unchanged.
+Use the absolute path to the executable. Add `--config <path>` after `serve` if the file is not at the default place. Start `claude` there, approve the server and check `/mcp`; the read-only and write checklists in the [acceptance checklists](acceptance.md) apply unchanged.
 
 ## 6. Live acceptance
 
@@ -107,4 +107,4 @@ $env:PROTON_CALENDAR_MCP_LIVE_CONFIG_RO = "C:\path\read-only.toml"
 go test -mod=readonly -tags live -count=1 -v -timeout 40m -run TestAcceptWrites ./test/live
 ```
 
-It builds the Server as `proton-calendar-mcp.exe` into a temporary directory. See the README, "Live acceptance test", for what it does and how it cleans up.
+It builds the Server as `proton-calendar-mcp.exe` into a temporary directory. See [acceptance.md](acceptance.md#live-acceptance-test), for what it does and how it cleans up.
