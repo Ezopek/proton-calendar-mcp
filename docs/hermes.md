@@ -6,7 +6,7 @@ The `hermes/` directory of this repository is a small [Agent Plugins v1](https:/
 - `mcp.json`, which tells Hermes to start `proton-calendar-mcp serve` as an MCP server over stdio;
 - `skills/proton-calendar/SKILL.md`, a skill that tells the model what the Tools do.
 
-The package contains no Calendar, Event, reference or permission logic, no Python and no binary. Hermes starts the same Go Server that Claude Code uses, so there is one implementation, one set of Tools and one `mode` setting. Using the Server from Claude Code is unchanged ([README](../README.md#5-add-the-server-to-claude-code)).
+The package contains no Calendar, Event, reference or permission logic, no Python and no binary. Hermes starts the same Go Server that Claude Code uses, so there is one implementation, one set of Tools and one `mode` setting. Using the Server from Claude Code is unchanged ([README](linux.md)).
 
 ## What was checked
 
