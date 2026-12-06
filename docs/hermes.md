@@ -13,7 +13,6 @@ The package contains no Calendar, Event, reference or permission logic, no Pytho
 | | |
 |---|---|
 | Hermes Agent documentation | the "Portable Agent Plugins v1 packages" section of the developer guide to plugins and the MCP page of the user guide ([plugins](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/)) |
-| Hermes Agent build | `0.23.2+65.g8cfc4c2` (2026.9.24): a build 65 commits after the v0.23.2 release, read from the installed source and run on Linux with `hermes plugins install`, `enable`, `disable`, `remove`, `list`, `show`, `doctor`, `validate` and `hermes mcp test` |
 
 What those say, and what the test in `test/hermesplugin` relies on:
 
@@ -22,11 +21,11 @@ What those say, and what the test in `test/hermesplugin` relies on:
 - A server in `config.yaml` under `mcp_servers` with the same name as a package's server wins over the package's entry.
 - Hermes gives a stdio server a filtered environment: `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TERM`, `SHELL` and `TMPDIR`, every `XDG_*` variable of the Hermes process, `HERMES_HOME`, plus what the entry sets. The Server therefore reads its configuration from the default location, which follows `XDG_CONFIG_HOME` when the *Hermes process* has it set, else `~/.config`. A Hermes started by a service manager may not have the `XDG_*` variables of your shell: if the file lives in a non-default place, give the manual entry `--config <path>` below so that the result does not depend on the environment.
 
-**Versions.** The package needs a Hermes that installs Agent Plugins v1 packages (`hermes plugins install` from a Git source, and `plugin.json` / `mcp.json` / `skills/`). That was verified on the build above only. On a Hermes without it, or if the package format changes, the manual entry in [Without the package](#without-the-package) does the same job and needs only the `mcp_servers` block that every Hermes with an MCP client has.
+**Versions.** The package needs a Hermes that installs Agent Plugins v1 packages (`hermes plugins install` from a Git source, and `plugin.json` / `mcp.json` / `skills/`). That was verified on a Hermes Agent 0.23 build only. On a Hermes without it, or if the package format changes, the manual entry in [Without the package](#without-the-package) does the same job and needs only the `mcp_servers` block that every Hermes with an MCP client has.
 
 ## Prerequisites
 
-1. The Server and its Backend are installed, configured and signed in as the README says (steps 1 to 4 of [Install on Linux](../README.md#install-on-linux)). `proton-calendar-mcp doctor --gate-only` exits 0.
+1. The Server and its Backend are installed, configured and signed in as the README says (steps 1 to 4 of [the Linux guide](linux.md)). `proton-calendar-mcp doctor --gate-only` exits 0.
 2. `proton-calendar-mcp` is on the `PATH` of the **Hermes process**. A service manager often starts Hermes with a shorter `PATH` than your shell. A symbolic link is enough; the Server finds the Backend next to the real file, or at `backend_path`:
 
    ```sh

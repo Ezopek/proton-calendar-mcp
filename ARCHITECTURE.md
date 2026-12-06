@@ -35,4 +35,4 @@ Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`
 - Respond (answering an invitation) is not delivered. When it is, it will be a write Tool in `read-write` mode like `event_create`, `event_update` and `event_delete`.
 - Moving an Event to another Calendar is deferred.
 - A reminder at a clock time on an all-day Event is deferred. An offset before 00:00 of the first day works (`P1D`, `PT15H`) and reads back as written.
-- Releases, publication and Windows live use are not delivered yet. The Hermes package is delivered as files, a guide and tests only: this repository does not switch any host to it and does not retire or replace another calendar integration.
+- Publication is not delivered yet. The Hermes package is delivered as files, a guide and tests only: this repository does not switch any host to it and does not retire or replace another calendar integration.

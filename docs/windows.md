@@ -22,7 +22,7 @@ gh attestation verify .\proton-calendar-mcp_<version>_windows_amd64.zip -R Ezope
 $PCM_DIR = "$env:LOCALAPPDATA\Programs\proton-calendar-mcp"
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
 Expand-Archive .\proton-calendar-mcp_<version>_windows_amd64.zip -DestinationPath "$env:LOCALAPPDATA\Programs"
-Rename-Item "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64" $PCM_DIR
+Rename-Item "$env:LOCALAPPDATA\Programs\proton-calendar-mcp_<version>_windows_amd64" "proton-calendar-mcp"
 & "$PCM_DIR\proton-calendar-mcp.exe" doctor --gate-only
 ```
 
@@ -48,7 +48,7 @@ go run -mod=readonly ./tools/backendfetch --target $PCM_DIR
 & "$PCM_DIR\proton-calendar-mcp.exe" doctor --gate-only
 ```
 
-`doctor --gate-only` must exit 0 (`$LASTEXITCODE`). If you replace the Backend later, restart every running Server (see "Updating" in the [README](../README.md#install-on-linux)).
+`doctor --gate-only` must exit 0 (`$LASTEXITCODE`). If you replace the Backend later, restart every running Server (see "Updating" in the [Linux guide](linux.md)).
 
 ## 3. Configure
 
