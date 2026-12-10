@@ -153,3 +153,72 @@ func TestDecideTable(t *testing.T) {
 		}
 	}
 }
+
+// updateComment runs an update against the body a previous run wrote with
+// prevRun, and returns the comment file's content ("" when none was written).
+func updateComment(t *testing.T, prevTag, prevVuln, tag, vuln string) string {
+	t.Helper()
+	dir := t.TempDir()
+	prev := filepath.Join(dir, "prev.md")
+	if code, _, e, body := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", prevTag, "--latest-url", notes,
+		"--govulncheck", prevVuln, "--run-url", "https://example.invalid/run/1"); code != 0 {
+		t.Fatal(e)
+	} else if err := os.WriteFile(prev, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	comment := filepath.Join(dir, "comment.md")
+	code, out, e, _ := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", tag, "--latest-url", notes,
+		"--govulncheck", vuln, "--issue-open=true", "--run-url", "https://example.invalid/run/2",
+		"--previous-body-file", prev, "--comment-file", comment)
+	if code != 0 || out != "update\n" {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, e)
+	}
+	got, _ := os.ReadFile(comment)
+	return string(got)
+}
+
+func TestUnchangedFindingPostsNoComment(t *testing.T) {
+	// Only the run link differs between the two bodies.
+	if c := updateComment(t, "v5.7.0", "testdata/finding.json", "v5.7.0", "testdata/finding.json"); c != "" {
+		t.Errorf("comment %q", c)
+	}
+	if c := updateComment(t, "v5.7.0", "testdata/clean.json", "v5.7.0", "testdata/clean.json"); c != "" {
+		t.Errorf("comment %q", c)
+	}
+}
+
+func TestChangedReleaseOrVulnerabilitiesPostOneComment(t *testing.T) {
+	for name, c := range map[string]string{
+		"release": updateComment(t, "v5.7.0", "testdata/clean.json", "v5.8.0", "testdata/clean.json"),
+		"vulns":   updateComment(t, "v5.7.0", "testdata/clean.json", "v5.7.0", "testdata/finding.json"),
+		"both":    updateComment(t, "v5.7.0", "testdata/finding.json", "v5.8.0", "testdata/clean.json"),
+	} {
+		if !strings.HasPrefix(c, "The finding changed") || strings.Count(c, "\n") != 1 || !strings.Contains(c, "https://example.invalid/run/2") {
+			t.Errorf("%s: comment %q", name, c)
+		}
+	}
+	if c := updateComment(t, "v5.7.0", "testdata/clean.json", "v5.8.0", "testdata/clean.json"); !strings.Contains(c, "`v5.7.0` -> `v5.8.0`") {
+		t.Errorf("comment %q", c)
+	}
+}
+
+func TestAnUnreadableOldBodyCountsAsChanged(t *testing.T) {
+	in := Input{LatestTag: "v5.7.0"}
+	p, ok := ParsePrevious("edited by hand")
+	if Comment(in, p, ok) == "" {
+		t.Error("no comment")
+	}
+}
+
+func TestCreateAndCloseWriteNoComment(t *testing.T) {
+	comment := filepath.Join(t.TempDir(), "comment.md")
+	for _, args := range [][]string{
+		{"--latest-tag", "v5.7.0", "--govulncheck", "testdata/clean.json"},
+		{"--latest-tag", lock(t).Tag, "--govulncheck", "testdata/clean.json", "--issue-open=true"},
+	} {
+		cli(t, append(args, "--latest-url", notes, "--comment-file", comment)...)
+		if _, err := os.Stat(comment); err == nil {
+			t.Errorf("comment written for %v", args)
+		}
+	}
+}

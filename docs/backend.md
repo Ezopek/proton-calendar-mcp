@@ -54,7 +54,9 @@ pull request.
 
 The result is one GitHub issue titled "Pinned backend: newer release or known
 vulnerability". A difference of tags or a govulncheck finding creates it, or
-updates its body when it is open; a clean run closes an open one with a comment
+updates its body when it is open, and adds a short comment (a notification) when
+the latest release or the vulnerability list differs from what the open issue
+stated; a clean run closes an open one with a comment
 linking the run. If the fetch, a hash check, the release lookup or govulncheck
 itself fails, the run fails and the issue is left alone. govulncheck is pinned
 to an exact version in the workflow (`GOVULNCHECK_VERSION`); raise it by hand.
