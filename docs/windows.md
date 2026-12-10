@@ -88,4 +88,14 @@ Install the new archive into its own folder the same way (sections 2 and 3), run
 
 Not yet observed on a real Windows console: if the console shows no typed characters after `login` ends, close the window and open a new one (that resets the console), and report it.
 
-To run the live acceptance test (it needs a clone of the repository), see [acceptance.md](acceptance.md#live-acceptance-test).
+Live acceptance (for maintainers; it needs a clone of the repository, see [development.md](development.md)): `test/live` drives the real Server over MCP against a dedicated test account, in a Calendar named exactly `MCP Test`, creating and deleting only Events whose titles start with `pcm-accept-`. It needs two configuration files that differ only in `mode`, both with `profile = "calendar-dev"`, the same `state_dir` that `login` used (leave it unset to use the default), and `backend_path` set to `<PCM_DIR>\backend\proton.exe`. Then, from the repository root:
+
+```powershell
+$env:PROTON_CALENDAR_MCP_LIVE = "1"
+$env:PROTON_CALENDAR_MCP_LIVE_WRITE = "1"
+$env:PROTON_CALENDAR_MCP_LIVE_CONFIG = "C:\path\read-write.toml"
+$env:PROTON_CALENDAR_MCP_LIVE_CONFIG_RO = "C:\path\read-only.toml"
+go test -mod=readonly -tags live -count=1 -v -timeout 40m -run TestAcceptWrites ./test/live
+```
+
+It builds the Server as `proton-calendar-mcp.exe` into a temporary directory. See [acceptance.md](acceptance.md#live-acceptance-test) for what it does and how it cleans up.
