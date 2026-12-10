@@ -58,6 +58,12 @@ jobs:
           check=$(mktemp -d)
           tar -xzf dist/*_linux_amd64.tar.gz -C "$check"
           "$check"/*/proton-calendar-mcp doctor --gate-only
+          # The binary must report exactly the tag without the "v".
+          reported=$("$check"/*/proton-calendar-mcp version)
+          if [ "$reported" != "proton-calendar-mcp ${GITHUB_REF_NAME#v}" ]; then
+            echo "binary reports '$reported', expected version ${GITHUB_REF_NAME#v}" >&2
+            exit 1
+          fi
           (cd dist && sha256sum -c SHA256SUMS)
 
       - name: Attest the archives
@@ -72,5 +78,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+          # No generated notes: a generated list holds pull request titles, which
+          # can carry internal identifiers. The notes are a placeholder that the
+          # maintainer replaces before publishing (docs/releasing.md).
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --notes "TODO: write the release notes before publishing. Delete this line." \
             dist/*.tar.gz dist/*.zip dist/SHA256SUMS
