@@ -1,6 +1,6 @@
 # Installing on Linux
 
-You need `git`, Go 1.27.3 or newer (the version in `go.mod`), and a Claude Code that can run stdio MCP servers.
+You need `git`, Go 1.27.5 or newer (the version in `go.mod`), and a Claude Code that can run stdio MCP servers.
 
 The Server and the Backend must sit side by side: the Server looks for the Backend at `backend/proton` next to its own executable. Pick the two locations once; the examples below use them.
 
