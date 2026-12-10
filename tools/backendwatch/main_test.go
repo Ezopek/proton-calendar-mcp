@@ -222,3 +222,12 @@ func TestCreateAndCloseWriteNoComment(t *testing.T) {
 		}
 	}
 }
+
+func TestBulletsOutsideTheVulnerabilityListAreNotFindings(t *testing.T) {
+	body := Body(Input{PinnedTag: "v5.6.0", LatestTag: "v5.7.0", LatestURL: notes, Findings: []string{"GO-1"}}) +
+		"\nNotes:\n  - `docs/backend.md`\n"
+	p, ok := ParsePrevious(body)
+	if !ok || len(p.Findings) != 1 || p.Findings[0] != "GO-1" {
+		t.Errorf("got %+v, %v", p, ok)
+	}
+}

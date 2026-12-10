@@ -76,13 +76,21 @@ type Previous struct {
 // (empty, or edited by hand), which callers treat as a change.
 func ParsePrevious(body string) (p Previous, ok bool) {
 	const tagPrefix = "- **Latest release:** `"
+	inVulns := false
 	for _, line := range strings.Split(body, "\n") {
+		if strings.HasPrefix(line, "- **Known vulnerabilities") {
+			inVulns = true
+			continue
+		}
+		if !strings.HasPrefix(line, "  ") {
+			inVulns = false
+		}
 		switch {
 		case strings.HasPrefix(line, tagPrefix):
 			if tag, _, found := strings.Cut(line[len(tagPrefix):], "`"); found && tag != "" {
 				p.LatestTag = tag
 			}
-		case strings.HasPrefix(line, "  - `"):
+		case inVulns && strings.HasPrefix(line, "  - `"):
 			if id, _, found := strings.Cut(line[len("  - `"):], "`"); found && id != "" {
 				p.Findings = append(p.Findings, id)
 			}
