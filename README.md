@@ -100,6 +100,11 @@ In `read-write` mode you can also ask:
 - [docs/development.md](docs/development.md): building, tests and what CI checks
 - [ARCHITECTURE.md](ARCHITECTURE.md): the design
 
+## Related projects
+
+- [proton-mail-mcp](https://github.com/Ezopek/proton-mail-mcp): an MCP server for Proton Mail.
+- [proton-pass-mcp](https://github.com/Ezopek/proton-pass-mcp): an MCP server for Proton Pass.
+
 ## How this project is made
 
 Most commits are written and reviewed by AI coding agents, under the maintainer's direction and review rules. The maintainer decides what is built and publishes each release. Each minor release is tested by hand against test accounts on Linux and Windows.
