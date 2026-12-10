@@ -67,6 +67,10 @@ jobs:
           set -euo pipefail
           gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title > "$RUNNER_TEMP/issues.json"
           jq -r --arg t "$ISSUE_TITLE" '[.[] | select(.title == $t) | .number] | min // empty' "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/issue-number"
+          : > "$RUNNER_TEMP/previous-body.md"
+          if [ -s "$RUNNER_TEMP/issue-number" ]; then
+            gh issue view "$(cat "$RUNNER_TEMP/issue-number")" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/previous-body.md"
+          fi
 
       - name: Decide
         run: |
@@ -79,6 +83,8 @@ jobs:
             --govulncheck "$RUNNER_TEMP/govulncheck.json" \
             --issue-open="$open" \
             --body-file "$RUNNER_TEMP/body.md" \
+            --previous-body-file "$RUNNER_TEMP/previous-body.md" \
+            --comment-file "$RUNNER_TEMP/comment.md" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             > "$RUNNER_TEMP/action"
 
@@ -93,6 +99,9 @@ jobs:
               ;;
             update)
               gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+              if [ -s "$RUNNER_TEMP/comment.md" ]; then
+                gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+              fi
               ;;
             close)
               gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Both checks are clean in $run_url: the pin is the latest release and govulncheck reports nothing."

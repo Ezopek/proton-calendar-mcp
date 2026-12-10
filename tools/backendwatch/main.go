@@ -6,14 +6,16 @@
 // whether the issue is open. It prints one word on stdout:
 //
 //	create  open the issue (the body is in --body-file)
-//	update  the issue is open and still needed (the body is in --body-file)
+//	update  the issue is open and still needed (the body is in --body-file;
+//	        --comment-file gets a short comment when the finding changed)
 //	close   the issue is open and both checks are clean
 //	none    nothing to do
 //
 // Anything it cannot read is an error with exit code 1 and no action.
 //
 //	backendwatch --latest-tag TAG --latest-url URL --govulncheck FILE
-//	             --issue-open=BOOL --body-file FILE [--pinned-tag TAG] [--run-url URL]
+//	             --issue-open=BOOL --body-file FILE [--previous-body-file FILE]
+//	             [--comment-file FILE] [--pinned-tag TAG] [--run-url URL]
 package main
 
 import (
@@ -61,6 +63,65 @@ func Decide(in Input) (action, body string) {
 		return ActionClose, ""
 	}
 	return ActionNone, ""
+}
+
+// Previous is the finding an earlier Body stated.
+type Previous struct {
+	LatestTag string
+	Findings  []string
+}
+
+// ParsePrevious reads the latest release and the vulnerability IDs back from
+// the body of the open issue. ok is false when the body does not state them
+// (empty, or edited by hand), which callers treat as a change.
+func ParsePrevious(body string) (p Previous, ok bool) {
+	const tagPrefix = "- **Latest release:** `"
+	for _, line := range strings.Split(body, "\n") {
+		switch {
+		case strings.HasPrefix(line, tagPrefix):
+			if tag, _, found := strings.Cut(line[len(tagPrefix):], "`"); found && tag != "" {
+				p.LatestTag = tag
+			}
+		case strings.HasPrefix(line, "  - `"):
+			if id, _, found := strings.Cut(line[len("  - `"):], "`"); found && id != "" {
+				p.Findings = append(p.Findings, id)
+			}
+		}
+	}
+	slices.Sort(p.Findings)
+	p.Findings = slices.Compact(p.Findings)
+	return p, p.LatestTag != ""
+}
+
+// Comment returns the short comment for an update, or "" when the latest
+// release and the vulnerability list are those the previous body stated.
+func Comment(in Input, prev Previous, prevOK bool) string {
+	var changes []string
+	if !prevOK {
+		changes = append(changes, "the previous text of the issue could not be compared")
+	} else {
+		if prev.LatestTag != in.LatestTag {
+			changes = append(changes, fmt.Sprintf("latest release: `%s` -> `%s`", prev.LatestTag, in.LatestTag))
+		}
+		if !slices.Equal(prev.Findings, in.Findings) {
+			changes = append(changes, fmt.Sprintf("vulnerabilities: %s -> %s", idList(prev.Findings), idList(in.Findings)))
+		}
+	}
+	if len(changes) == 0 {
+		return ""
+	}
+	c := "The finding changed (" + strings.Join(changes, "; ") + ")."
+	if in.RunURL != "" {
+		c += " Checked by " + in.RunURL
+	}
+	return c + "\n"
+}
+
+func idList(ids []string) string {
+	if len(ids) == 0 {
+		return "none"
+	}
+	return "`" + strings.Join(ids, "`, `") + "`"
 }
 
 // Body is the text of the issue.
@@ -148,6 +209,8 @@ func run(args []string, stdout, stderr io.Writer, lock *backendlock.Lock) int {
 	vulnFile := fs.String("govulncheck", "", "file with the output of govulncheck -mode=binary -format json")
 	open := fs.Bool("issue-open", false, "whether the issue is open now")
 	bodyFile := fs.String("body-file", "", "where to write the issue body (create and update)")
+	prevFile := fs.String("previous-body-file", "", "file with the current body of the open issue (update: decides the comment)")
+	commentFile := fs.String("comment-file", "", "where to write the comment when an update changed the finding")
 	runURL := fs.String("run-url", "", "URL of the run, for the text")
 	if err := fs.Parse(args); err != nil {
 		return fail(stderr, 2, err.Error())
@@ -170,6 +233,23 @@ func run(args []string, stdout, stderr io.Writer, lock *backendlock.Lock) int {
 	if body != "" {
 		if err := os.WriteFile(*bodyFile, []byte(body), 0o600); err != nil {
 			return fail(stderr, 1, err.Error())
+		}
+	}
+	if action == ActionUpdate && *commentFile != "" {
+		var prev Previous
+		prevOK := false
+		if *prevFile != "" {
+			old, err := os.ReadFile(*prevFile)
+			if err != nil {
+				return fail(stderr, 1, err.Error())
+			}
+			prev, prevOK = ParsePrevious(string(old))
+		}
+		in := Input{LatestTag: *latest, Findings: findings, RunURL: *runURL}
+		if c := Comment(in, prev, prevOK); c != "" {
+			if err := os.WriteFile(*commentFile, []byte(c), 0o600); err != nil {
+				return fail(stderr, 1, err.Error())
+			}
 		}
 	}
 	if _, err := fmt.Fprintln(stdout, action); err != nil {
