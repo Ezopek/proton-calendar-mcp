@@ -6,7 +6,7 @@ Windows 10 or 11 on amd64 (the only Windows platform the lock pins), in a normal
 
 ## What you need
 
-- to build from source: Git and Go 1.27.3 or newer (the version in `go.mod`), both on `PATH`; the release archive needs neither;
+- to build from source: Git and Go 1.27.5 or newer (the version in `go.mod`), both on `PATH`; the release archive needs neither;
 - network access to GitHub (the Backend is fetched from its release);
 - a Claude Code that runs stdio MCP servers, if you want to use it from a client;
 - a dedicated test Proton account, never a personal one.
