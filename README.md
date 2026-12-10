@@ -38,25 +38,13 @@ There is no macOS or arm64 build. A platform is supported when the tests run on 
 
 ## Install
 
-A release archive holds the Server, the pinned Backend, the licences and a ready layout, so you need neither Go nor a clone. Download the archive for your system and `SHA256SUMS` from the [Releases page](https://github.com/Ezopek/proton-calendar-mcp/releases). On Linux:
-
-```sh
-sha256sum --ignore-missing -c SHA256SUMS
-gh attestation verify proton-calendar-mcp_<version>_linux_amd64.tar.gz -R Ezopek/proton-calendar-mcp
-mkdir -p "$HOME/.local/opt"
-tar -xzf proton-calendar-mcp_<version>_linux_amd64.tar.gz -C "$HOME/.local/opt"
-export PCM_DIR="$HOME/.local/opt/proton-calendar-mcp_<version>_linux_amd64"
-export PCM_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/proton-calendar-mcp/config.toml"
-"$PCM_DIR/proton-calendar-mcp" doctor --gate-only
-```
-
-`doctor --gate-only` exits 0 only if the Backend next to the Server is the one this Server was built for. `gh attestation verify` checks the archive's build provenance and needs the GitHub CLI. On Windows, and to build from source, follow [docs/linux.md](docs/linux.md) or [docs/windows.md](docs/windows.md).
+Download the archive for your system and `SHA256SUMS` from the [Releases page](https://github.com/Ezopek/proton-calendar-mcp/releases). Verify the checksum and the build attestation of the archive. Then follow [docs/linux.md](docs/linux.md) or [docs/windows.md](docs/windows.md); to build from source, see [docs/development.md](docs/development.md).
 
 Do not update the Backend yourself (for example with its own `update` command): the Server refuses any other Backend. Take the next release instead; it carries the Server and the Backend that belong together.
 
 ## Configure and sign in
 
-Create the configuration file first; `login` needs it. Step 3 of [docs/linux.md](docs/linux.md) (or [docs/windows.md](docs/windows.md)) has a ready example, and [docs/configuration.md](docs/configuration.md) explains the keys. With a release archive, skip steps 1 and 2 of the Linux guide.
+Create the configuration file first; `login` needs it. The "Configure" section of [docs/linux.md](docs/linux.md) (or [docs/windows.md](docs/windows.md)) has a ready example, and [docs/configuration.md](docs/configuration.md) explains the keys.
 
 Then sign in. Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program.
 
@@ -97,7 +85,8 @@ In `read-write` mode you can also ask:
 - [docs/hermes.md](docs/hermes.md): the Hermes Agent package
 - [docs/acceptance.md](docs/acceptance.md): the checklists to test an install by hand, and the live acceptance test
 - [docs/backend.md](docs/backend.md): how the Backend is pinned and checked
-- [docs/development.md](docs/development.md): building, tests and what CI checks
+- [docs/development.md](docs/development.md): building from source, tests and what CI checks
+- [docs/releasing.md](docs/releasing.md): versioning and how releases are made
 - [ARCHITECTURE.md](ARCHITECTURE.md): the design
 
 ## Related projects

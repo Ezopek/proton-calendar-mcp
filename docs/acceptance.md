@@ -4,7 +4,7 @@ These are how you perform the acceptance yourself. The unit tests use a fake Bac
 
 ## Read-only acceptance checklist
 
-Start `claude` in the project where you added the Server (step 5 of [linux.md](linux.md)), approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
+Start `claude` in the project where you added the Server (section 6 of [linux.md](linux.md)), approve the server, and ask it to call the Tools below. Each line says what you should see. Anything else is a finding.
 
 1. **The server is connected.** In the Claude Code session, `/mcp` shows `proton-calendar` as connected. In `read-only` mode it advertises exactly five Tools, `calendar_get`, `calendars_list`, `event_get`, `events_list` and `health`, each annotated read-only (`readOnlyHint`).
 2. **`health`, before signing in** (skip if you already ran `login`). The result has `"ok": true`, `mode` `read-only`, `backend.gate` `ok` and pinned and detected versions both `5.6.0`. `session.usable` is `false` with reason `auth_required` and the `login` command to run. This is a report, not an error.
