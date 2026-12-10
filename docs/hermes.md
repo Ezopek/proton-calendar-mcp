@@ -25,7 +25,7 @@ What those say, and what the test in `test/hermesplugin` relies on:
 
 ## Prerequisites
 
-1. The Server and its Backend are installed, configured and signed in as the install guide says (steps 1 to 4 of [the Linux guide](linux.md)). `proton-calendar-mcp doctor --gate-only` exits 0.
+1. The Server and its Backend are installed, configured and signed in as the install guide says (sections 2 to 5 of [the Linux guide](linux.md)). `proton-calendar-mcp doctor --gate-only` exits 0.
 2. `proton-calendar-mcp` is on the `PATH` of the **Hermes process**. A service manager often starts Hermes with a shorter `PATH` than your shell. A symbolic link is enough; the Server finds the Backend next to the real file, or at `backend_path`:
 
    ```sh
