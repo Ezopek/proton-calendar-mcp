@@ -201,6 +201,12 @@ func TestSpawnGivesTheBackendOnlyTheAllowlistedEnvironmentAndAPrivateHome(t *tes
 	if !strings.Contains(out, "ARG[0]=version\n") && !strings.Contains(out, "ARG[0]=version\r\n") || strings.Contains(out, "ARG[1]=") {
 		t.Fatalf("the backend must be started with exactly the argument 'version':\n%s", out)
 	}
+	if rwd, err := filepath.EvalSymlinks(wd); err == nil { // macOS reports /private/var for /var
+		wd = rwd
+	}
+	if rhome, err := filepath.EvalSymlinks(home); err == nil {
+		home = rhome
+	}
 	if home == "" || home == realHome || wd != home || wrote == "" || filepath.Dir(wrote) != home {
 		t.Fatalf("home %q cwd %q wrote %q: want one private directory used as home, cwd and write target (real home %q)", home, wd, wrote, realHome)
 	}

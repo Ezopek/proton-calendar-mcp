@@ -195,6 +195,12 @@ func TestAnInvocationRunsTheFakeWithTheFixedRowAndCleanEnvironment(t *testing.T)
 			t.Error("the child did not inherit the Profile lock file")
 		}
 	}
+	if rcwd, err := filepath.EvalSymlinks(got.Cwd); err == nil { // macOS reports /private/var for /var
+		got.Cwd = rcwd
+	}
+	if rhome, err := filepath.EvalSymlinks(home); err == nil {
+		home = rhome
+	}
 	if got.Cwd != home {
 		t.Errorf("cwd %q, want the Backend home %q", got.Cwd, home)
 	}

@@ -68,8 +68,10 @@ func (f *fixture) signin(which string, args ...string) *exec.Cmd {
 // the long one.
 func (f *fixture) backendConfig() string {
 	state := f.state
-	if p, err := realPath(state); err == nil {
-		state = p
+	if runtime.GOOS == "windows" { // only Windows hands the Backend the resolved directory
+		if p, err := realPath(state); err == nil {
+			state = p
+		}
 	}
 	return filepath.Join(state, "backend-home", "main", "proton-cli", "config-"+version+".yaml")
 }
