@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the release archives: scripts/release.sh <version> <out-dir>
 #
-# For linux/amd64 (tar.gz) and windows/amd64 (zip) it builds the Server, installs
-# the locked Backend next to it with tools/backendfetch, writes THIRD_PARTY_NOTICES
-# with tools/notices and packs one archive per platform. It then writes
-# SHA256SUMS for both. Needs network (Backend download, Go module proxy), Go, tar
+# For linux/amd64, darwin/arm64 and darwin/amd64 (tar.gz) and windows/amd64 (zip)
+# it builds the Server, installs the locked Backend next to it with
+# tools/backendfetch, writes THIRD_PARTY_NOTICES with tools/notices and packs one
+# archive per platform. It then writes SHA256SUMS for all of them. Needs network (Backend download, Go module proxy), Go, tar
 # and zip. Run it from anywhere; <out-dir> must be empty or not exist.
 set -euo pipefail
 
@@ -37,37 +37,43 @@ backend_tag=$(sed -n 's/^  "tag": "\(.*\)",$/\1/p' backend.lock.json)
 [ -n "$backend_tag" ] || { echo "release.sh: no tag in backend.lock.json" >&2; exit 1; }
 backend_name="roman-16/proton-cli $backend_tag"
 
-for os in linux windows; do
+sums=()
+for platform in linux/amd64 windows/amd64 darwin/arm64 darwin/amd64; do
+  os=${platform%/*}
+  arch=${platform#*/}
+  slug="${os}_${arch}"
   exe=""
   [ "$os" = windows ] && exe=".exe"
-  name="proton-calendar-mcp_${version}_${os}_amd64"
+  name="proton-calendar-mcp_${version}_${slug}"
   dir="$stage/$name"
   mkdir -p "$dir"
 
-  CGO_ENABLED=0 GOOS=$os GOARCH=amd64 go build -mod=readonly -trimpath \
+  CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -mod=readonly -trimpath \
     -ldflags "-s -w -X main.version=$version" -o "$dir/proton-calendar-mcp$exe" ./cmd/proton-calendar-mcp
-  go run -mod=readonly ./tools/backendfetch --target "$dir" --platform "$os/amd64"
+  go run -mod=readonly ./tools/backendfetch --target "$dir" --platform "$platform"
   # The notices tool starts no process, so the Go commands run here.
-  list="$stage/$os.modules"
-  (GOOS=$os GOARCH=amd64 CGO_ENABLED=0 go list -deps \
+  list="$stage/$slug.modules"
+  (GOOS=$os GOARCH=$arch CGO_ENABLED=0 go list -deps \
     -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/proton-calendar-mcp > "$list")
-  go run -mod=readonly ./tools/notices modules --server "$list" --backend "$dir/backend/proton$exe" > "$stage/$os.paths"
+  go run -mod=readonly ./tools/notices modules --server "$list" --backend "$dir/backend/proton$exe" > "$stage/$slug.paths"
   # Outside any module, so that the downloads do not depend on this one.
   # shellcheck disable=SC2046
-  (cd "$scratch" && GOFLAGS=-mod=mod GOWORK=off go mod download -json $(cat "$stage/$os.paths")) > "$stage/$os.downloads"
+  (cd "$scratch" && GOFLAGS=-mod=mod GOWORK=off go mod download -json $(cat "$stage/$slug.paths")) > "$stage/$slug.downloads"
   go run -mod=readonly ./tools/notices render --server "$list" --backend "$dir/backend/proton$exe" \
-    --backend-name "$backend_name" --goos "$os" --downloads "$stage/$os.downloads" \
+    --backend-name "$backend_name" --goos "$os" --goarch "$arch" --downloads "$stage/$slug.downloads" \
     --goroot "$(go env GOROOT)" --out "$dir/THIRD_PARTY_NOTICES"
   cp LICENSE README.md "$dir/"
   cp -r docs "$dir/docs"
 
-  if [ "$os" = linux ]; then
-    tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
-  else
+  if [ "$os" = windows ]; then
     (cd "$stage" && zip -qr "$out/$name.zip" "$name")
+    sums+=("$name.zip")
+  else
+    tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
+    sums+=("$name.tar.gz")
   fi
 done
 
-(cd "$out" && sha256sum "proton-calendar-mcp_${version}_linux_amd64.tar.gz" "proton-calendar-mcp_${version}_windows_amd64.zip" > SHA256SUMS)
+(cd "$out" && sha256sum "${sums[@]}" > SHA256SUMS)
 echo "release.sh: wrote $out"
 ls -l "$out"
