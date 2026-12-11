@@ -4,6 +4,18 @@
   "tag": "v5.6.0",
   "version": "5.6.0",
   "platforms": {
+    "darwin/amd64": {
+      "asset": "proton-cli_5.6.0_darwin_amd64.tar.gz",
+      "archive_sha256": "5430e9c71098d84ae1f7eb2657119363c2ea1e5adf2369691d1ff39ac7295301",
+      "member": "proton",
+      "binary_sha256": "12f2eff8ad9e8bae6f0793bff05d0fb2b24b62ad21a880b48880bace36530c4b"
+    },
+    "darwin/arm64": {
+      "asset": "proton-cli_5.6.0_darwin_arm64.tar.gz",
+      "archive_sha256": "b49b2fe26cffb481bef2ae37645a05e38adaa834978e30931c1c41fd92b5f6b8",
+      "member": "proton",
+      "binary_sha256": "9b79881adad241a3ffbc9738c325e019f6558e268ee81e8f7523b08317fd0cf2"
+    },
     "linux/amd64": {
       "asset": "proton-cli_5.6.0_linux_amd64.tar.gz",
       "archive_sha256": "023a38050ecc9762dd42bb26bf11e310e1e6d0f3d055430039811955d344f6b8",

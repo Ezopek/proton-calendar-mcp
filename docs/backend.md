@@ -6,9 +6,15 @@ other version, and any binary whose SHA-256 differs from the lock, with one
 exception: the dated `allow_unlocked_backend_until` setting (see
 [configuration.md](configuration.md)) accepts a binary with another checksum
 until the end of the UTC day it names. It relaxes the checksum only, never the
-version check. Only `linux/amd64` and `windows/amd64` are pinned.
+version check. Pinned: `linux/amd64`, `windows/amd64`, and, as an experimental platform, `darwin/arm64` and `darwin/amd64`.
 
 Current pin: **v5.6.0** (published 2026-11-23). It replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0 stay under `testdata/backend/v5.5.0/`.
+
+The macOS entries were added at v5.6.0 without moving the pin: `checksums.txt.sig`
+verifies against the same key, both macOS archives and the raw
+`proton-cli_darwin_*` binaries match `checksums.txt`, and the archive members
+(`proton`) hash to the lock. The macOS backend is pinned and unit-tested on a
+GitHub-hosted macOS runner; the maintainers do not run it live.
 
 ## What was verified before pinning v5.6.0
 
