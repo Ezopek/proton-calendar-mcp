@@ -33,18 +33,19 @@ The Tools, their arguments and the limits of the writes are in [docs/tools.md](d
 |---|---|
 | Linux (amd64) | Supported. Install guide: [docs/linux.md](docs/linux.md). |
 | Windows (amd64) | Supported. Install guide: [docs/windows.md](docs/windows.md). |
+| macOS (arm64, amd64) | Experimental. Install guide: [docs/macos.md](docs/macos.md). |
 
-There is no macOS or arm64 build. A platform is supported when the tests run on a GitHub-hosted runner of that OS in CI, each minor release passes a live acceptance run on that OS against a dedicated test account, and there is an install guide. Anything less is experimental.
+macOS is built and unit-tested on a GitHub-hosted macOS runner, but the maintainers have never run it live, and its binaries are not signed or notarised, so Gatekeeper blocks them on first start until you allow them ([docs/macos.md](docs/macos.md)). Bug reports are welcome. There is no Linux arm64 or Windows arm64 build. A platform is supported when the tests run on a GitHub-hosted runner of that OS in CI, each minor release passes a live acceptance run on that OS against a dedicated test account, and there is an install guide. Anything less is experimental.
 
 ## Install
 
-Download the archive for your system and `SHA256SUMS` from the [Releases page](https://github.com/Ezopek/proton-calendar-mcp/releases). Verify the checksum and the build attestation of the archive. Then follow [docs/linux.md](docs/linux.md) or [docs/windows.md](docs/windows.md); to build from source, see [docs/development.md](docs/development.md).
+Download the archive for your system and `SHA256SUMS` from the [Releases page](https://github.com/Ezopek/proton-calendar-mcp/releases). Verify the checksum and the build attestation of the archive. Then follow [docs/linux.md](docs/linux.md), [docs/windows.md](docs/windows.md) or [docs/macos.md](docs/macos.md); to build from source, see [docs/development.md](docs/development.md).
 
 Do not update the Backend yourself (for example with its own `update` command): the Server refuses any other Backend. Take the next release instead; it carries the Server and the Backend that belong together.
 
 ## Configure and sign in
 
-Create the configuration file first; `login` needs it. The "Configure" section of [docs/linux.md](docs/linux.md) (or [docs/windows.md](docs/windows.md)) has a ready example, and [docs/configuration.md](docs/configuration.md) explains the keys.
+Create the configuration file first; `login` needs it. The "Configure" section of [docs/linux.md](docs/linux.md) (or [docs/windows.md](docs/windows.md), [docs/macos.md](docs/macos.md)) has a ready example, and [docs/configuration.md](docs/configuration.md) explains the keys.
 
 Then sign in. Run this yourself, in a terminal. The Backend asks for what it needs there; nothing you type passes through this program.
 
@@ -81,7 +82,7 @@ In `read-write` mode you can also ask:
 
 - [docs/tools.md](docs/tools.md): Tools, modes and the limits of the writes
 - [docs/configuration.md](docs/configuration.md): the configuration file, and migrating from `proton-calendar-manager`
-- [docs/linux.md](docs/linux.md), [docs/windows.md](docs/windows.md): install guides
+- [docs/linux.md](docs/linux.md), [docs/windows.md](docs/windows.md), [docs/macos.md](docs/macos.md) (experimental): install guides
 - [docs/hermes.md](docs/hermes.md): the Hermes Agent package
 - [docs/acceptance.md](docs/acceptance.md): the checklists to test an install by hand, and the live acceptance test
 - [docs/backend.md](docs/backend.md): how the Backend is pinned and checked
@@ -96,7 +97,7 @@ In `read-write` mode you can also ask:
 
 ## How this project is made
 
-Most commits are written and reviewed by AI coding agents, under the maintainer's direction and review rules. The maintainer decides what is built and publishes each release. Each minor release is tested by hand against test accounts on Linux and Windows.
+Most commits are written and reviewed by AI coding agents, under the maintainer's direction and review rules. The maintainer decides what is built and publishes each release. Each minor release is tested by hand against test accounts on Linux and Windows, not on macOS.
 
 To report a problem or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

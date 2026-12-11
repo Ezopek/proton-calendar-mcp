@@ -6,7 +6,7 @@ Run the fast checks that are relevant to your change:
 go build -mod=readonly ./... && go vet -mod=readonly ./... && gofmt -l .
 ```
 
-`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux. The gate also builds, vets and tests on `windows-latest`, and every CI job runs on a GitHub-hosted runner. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](../AGENTS.md) for how changes are delivered, [provenance.md](provenance.md) for where the source came from, and [test/smoke/README.md](../test/smoke/README.md) for the fake-backed client smoke test. The live acceptance test is described in [acceptance.md](acceptance.md).
+`gofmt -l` must print nothing. The tests (`go test ./...`) run in CI, the gate, on Linux. The gate also builds, vets and tests on `windows-latest`. A separate, non-gating `unit (macos)` check runs the unit tests on `macos-latest`. Every CI job runs on a GitHub-hosted runner. `test/hermesplugin` also drives a real `hermes` executable against a throwaway Hermes home where one is on `PATH`, and skips where it is not (the gate has none); its first run in a new home makes Hermes fetch its own Python dependencies, which needs network. See [AGENTS.md](../AGENTS.md) for how changes are delivered, [provenance.md](provenance.md) for where the source came from, and [test/smoke/README.md](../test/smoke/README.md) for the fake-backed client smoke test. The live acceptance test is described in [acceptance.md](acceptance.md).
 
 ## Release notices
 
@@ -14,7 +14,7 @@ Release archives carry `THIRD_PARTY_NOTICES`: the licences of the modules linked
 
 ## Build from source
 
-Release archives are the way to install ([Linux](linux.md), [Windows](windows.md)). Build from source to develop or to test a change. You need `git` and Go (the version in `go.mod`, or newer). The Server looks for the Backend at `backend/proton` (`backend\proton.exe` on Windows) next to its own executable, so build into a directory of your own and fetch the Backend into the same one. `tools/backendfetch` downloads exactly the release pinned in `backend.lock.json`, verifies it against the lock and installs the executable; it never runs the file.
+Release archives are the way to install ([Linux](linux.md), [Windows](windows.md), [macOS, experimental](macos.md)). Build from source to develop or to test a change. You need `git` and Go (the version in `go.mod`, or newer). The Server looks for the Backend at `backend/proton` (`backend\proton.exe` on Windows) next to its own executable, so build into a directory of your own and fetch the Backend into the same one. `tools/backendfetch` downloads exactly the release pinned in `backend.lock.json`, verifies it against the lock and installs the executable; it never runs the file.
 
 Linux:
 

@@ -9,6 +9,7 @@ The Server reads one TOML file, once, at startup. This page describes what `inte
 | Platform | Default |
 |---|---|
 | Linux | `$XDG_CONFIG_HOME` or `~/.config`, plus `/proton-calendar-mcp/config.toml` |
+| macOS | `~/Library/Application Support/proton-calendar-mcp/config.toml` |
 | Windows | `%AppData%\proton-calendar-mcp\config.toml` |
 
 The file is read exactly once and is at most 1 MiB. Nothing reloads it.
@@ -21,7 +22,7 @@ Decoding is strict: an unknown key, a key of the wrong type, an out-of-range val
 |---|---|---|---|
 | `profile` | string | required | `^[a-z0-9][a-z0-9-]{0,63}$`; one Server instance serves one Profile |
 | `default_zone` | string | required | an IANA name such as `Europe/Warsaw`; not empty and not `Local` (the host zone is never the default); the zone a call uses when it names none: times are printed in it, and `event_create` reads a start or end given without an offset as wall-clock time in it (the call's `zone` overrides it) |
-| `state_dir` | string | Linux `$XDG_STATE_HOME` or `~/.local/state`; Windows `%LOCALAPPDATA%`; plus `/proton-calendar-mcp` | absolute path, no `..` |
+| `state_dir` | string | Linux and macOS `$XDG_STATE_HOME` or `~/.local/state`; Windows `%LOCALAPPDATA%`; plus `/proton-calendar-mcp` | absolute path, no `..` |
 | `mode` | `read-only`, `read-write` | `read-only` | see below; any other value refuses start |
 | `default_calendar` | string | unset | a Calendar ID or exact name (case-sensitive), not empty, at most 256 bytes, no control characters; see below |
 | `ics_dir` | string | unset | absolute path |
