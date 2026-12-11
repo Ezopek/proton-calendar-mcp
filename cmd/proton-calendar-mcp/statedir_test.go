@@ -329,7 +329,10 @@ func TestMountCheckRunsBeforeCreationAndUsesTheResolvedPath(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Linux mount table")
 	}
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir()) // the mount table names real paths; macOS temp is behind a link
+	if err != nil {
+		t.Fatal(err)
+	}
 	state := filepath.Join(root, "state")
 	table := func(mp, fs string) func() ([]byte, error) {
 		return func() ([]byte, error) {
@@ -338,7 +341,7 @@ func TestMountCheckRunsBeforeCreationAndUsesTheResolvedPath(t *testing.T) {
 	}
 	linux := config.Platform{GOOS: "linux"}
 	// refused, and nothing is created
-	err := prepare(state, stateEnv{platform: linux, mountinfo: table(root, "9p")})
+	err = prepare(state, stateEnv{platform: linux, mountinfo: table(root, "9p")})
 	if err == nil || !strings.Contains(err.Error(), "drvfs") {
 		t.Fatalf("%v", err)
 	}
