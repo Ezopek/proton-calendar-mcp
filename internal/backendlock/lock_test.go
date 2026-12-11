@@ -23,6 +23,18 @@ const good = `{
       "archive_sha256": "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
       "member": "proton.exe",
       "binary_sha256": "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467"
+    },
+    "darwin/arm64": {
+      "asset": "proton-cli_5.6.0_darwin_arm64.tar.gz",
+      "archive_sha256": "b49b2fe26cffb481bef2ae37645a05e38adaa834978e30931c1c41fd92b5f6b8",
+      "member": "proton",
+      "binary_sha256": "9b79881adad241a3ffbc9738c325e019f6558e268ee81e8f7523b08317fd0cf2"
+    },
+    "darwin/amd64": {
+      "asset": "proton-cli_5.6.0_darwin_amd64.tar.gz",
+      "archive_sha256": "5430e9c71098d84ae1f7eb2657119363c2ea1e5adf2369691d1ff39ac7295301",
+      "member": "proton",
+      "binary_sha256": "12f2eff8ad9e8bae6f0793bff05d0fb2b24b62ad21a880b48880bace36530c4b"
     }
   }
 }`
@@ -37,6 +49,17 @@ func edit(t *testing.T, old, new string) string {
 	return strings.Replace(good, old, new, 1)
 }
 
+// cut returns good without the platform entry that starts at from, up to but
+// not including the entry that starts at next.
+func cut(t *testing.T, from, next string) string {
+	t.Helper()
+	i, j := strings.Index(good, from), strings.Index(good, next)
+	if i < 0 || j < i {
+		t.Fatalf("test bug: cannot cut %q before %q", from, next)
+	}
+	return good[:i] + good[j:]
+}
+
 func TestParseAcceptsTheGoodLock(t *testing.T) {
 	l, err := Parse([]byte(good))
 	if err != nil {
@@ -45,8 +68,8 @@ func TestParseAcceptsTheGoodLock(t *testing.T) {
 	if l.Schema != 1 || l.Repo != "roman-16/proton-cli" || l.Tag != "v5.6.0" || l.Version != "5.6.0" {
 		t.Fatalf("header: %+v", l)
 	}
-	if len(l.Platforms) != 2 {
-		t.Fatalf("want exactly 2 platforms, got %d", len(l.Platforms))
+	if len(l.Platforms) != 4 {
+		t.Fatalf("want exactly 4 platforms, got %d", len(l.Platforms))
 	}
 	lin, win := l.Platforms["linux/amd64"], l.Platforms["windows/amd64"]
 	if lin.Member != "proton" || win.Member != "proton.exe" {
@@ -89,11 +112,15 @@ func TestParseRejects(t *testing.T) {
 		// Duplicates at every level.
 		{"duplicate top-level member", edit(t, `"schema": 1,`, `"schema": 1, "schema": 1,`), "duplicate"},
 		{"duplicate platform entry", edit(t, `"windows/amd64": {`, `"linux/amd64": {"asset":"x"}, "windows/amd64": {`), "duplicate"},
-		{"duplicate field in an entry", edit(t, `"member": "proton",`, `"member": "proton", "member": "proton",`), "duplicate"},
+		{"duplicate field in an entry", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton",`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton", "member": "proton",`), "duplicate"},
 
 		// Unknown or mis-cased members.
 		{"unknown top-level member", edit(t, `"schema": 1,`, `"schema": 1, "extra": true,`), "extra"},
-		{"unknown member in an entry", edit(t, `"member": "proton",`, `"member": "proton", "launcher": "proton-cli.exe",`), "launcher"},
+		{"unknown member in an entry", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton",`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton", "launcher": "proton-cli.exe",`), "launcher"},
 		{"wrong-case member", edit(t, `"repo":`, `"Repo":`), "Repo"},
 
 		// Missing or empty fields.
@@ -106,7 +133,9 @@ func TestParseRejects(t *testing.T) {
 		{"missing platforms", edit(t, `"platforms": {`, `"platformz": {`), "platformz"},
 		{"null platforms", strings.Replace(good, good[strings.Index(good, `"platforms"`):], `"platforms": null}`, 1), "platforms"},
 		{"empty platforms", strings.Replace(good, good[strings.Index(good, `"platforms"`):], `"platforms": {}}`, 1), "platforms"},
-		{"wrong type for a string", edit(t, `"member": "proton",`, `"member": 7,`), "backend lock"},
+		{"wrong type for a string", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton",`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": 7,`), "backend lock"},
 
 		// Version form and tag agreement.
 		{"fork build version", strings.NewReplacer(`"version": "5.6.0"`, `"version": "5.6.0-ezop.1"`).Replace(good), "version"},
@@ -121,20 +150,18 @@ func TestParseRejects(t *testing.T) {
 		{"tag without v", edit(t, `"tag": "v5.6.0"`, `"tag": "5.6.0"`), "tag"},
 
 		// Platforms.
-		{"unknown platform darwin/arm64", edit(t, `"linux/amd64": {`, `"darwin/arm64": {`), "darwin/arm64"},
+		{"unknown platform darwin/386", edit(t, `"linux/amd64": {`, `"darwin/386": {`), "darwin/386"},
 		{"unknown platform linux/arm64", edit(t, `"linux/amd64": {`, `"linux/arm64": {`), "linux/arm64"},
 		{"unknown platform windows/arm64", edit(t, `"windows/amd64": {`, `"windows/arm64": {`), "windows/arm64"},
 		{"empty platform key", edit(t, `"linux/amd64": {`, `"": {`), "platform"},
 		{"platform without arch", edit(t, `"linux/amd64": {`, `"linux": {`), "linux"},
 		{"platform mixed case", edit(t, `"linux/amd64": {`, `"Linux/amd64": {`), "Linux/amd64"},
 		{"missing linux platform", strings.Replace(good, good[strings.Index(good, `"linux/amd64"`):strings.Index(good, `"windows/amd64"`)], ``, 1), "linux/amd64"},
-		{"missing windows platform", strings.Replace(good, `,
-    "windows/amd64": {
-      "asset": "proton-cli_5.6.0_windows_amd64.zip",
-      "archive_sha256": "d30ad756da67fed6ceb9e01175f8db9dde2e4434acbaaaf60cf96dbcb08d7b36",
-      "member": "proton.exe",
-      "binary_sha256": "afeebd92d37b52d01b3c8b09ad80d2036d37e42970e774f22c573edc2f2eb467"
-    }`, ``, 1), "windows/amd64"},
+		{"missing windows platform", cut(t, `"windows/amd64"`, `"darwin/arm64"`), "windows/amd64"},
+		{"missing darwin/arm64 platform", cut(t, `"darwin/arm64"`, `"darwin/amd64"`), "darwin/arm64"},
+		{"missing darwin/amd64 platform", strings.Replace(good, good[strings.Index(good, `,
+    "darwin/amd64"`):strings.LastIndex(good, "\n  }")], ``, 1), "darwin/amd64"},
+		{"darwin/arm64 with a zip asset", edit(t, `proton-cli_5.6.0_darwin_arm64.tar.gz`, `proton-cli_5.6.0_darwin_arm64.zip`), "asset"},
 
 		// Hashes.
 		{"short archive hash", edit(t, `2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822`, hex63), "archive_sha256"},
@@ -149,11 +176,26 @@ func TestParseRejects(t *testing.T) {
 
 		// Members: only the Backend executable, never the launcher.
 		{"windows member is the launcher", edit(t, `"member": "proton.exe"`, `"member": "proton-cli.exe"`), "member"},
-		{"linux member is the launcher name", edit(t, `"member": "proton"`, `"member": "proton-cli"`), "member"},
+		{"linux member is the launcher name", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton"`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton-cli"`), "member"},
 		{"windows member without exe", edit(t, `"member": "proton.exe"`, `"member": "proton"`), "member"},
-		{"linux member with exe", edit(t, `"member": "proton"`, `"member": "proton.exe"`), "member"},
-		{"member with path", edit(t, `"member": "proton"`, `"member": "../proton"`), "member"},
-		{"empty member", edit(t, `"member": "proton"`, `"member": ""`), "member"},
+		{"linux member with exe", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton"`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton.exe"`), "member"},
+		{"member with path", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton"`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "../proton"`), "member"},
+		{"empty member", edit(t, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": "proton"`, `"archive_sha256": "2015827ed6e3f8efc3e8c96cad496ecf273321b19ee335cbeee438f5342d2822",
+      "member": ""`), "member"},
+
+		{"darwin member is the launcher name", edit(t, `"member": "proton",
+      "binary_sha256": "9b79881adad241a3ffbc9738c325e019f6558e268ee81e8f7523b08317fd0cf2"`, `"member": "proton-cli",
+      "binary_sha256": "9b79881adad241a3ffbc9738c325e019f6558e268ee81e8f7523b08317fd0cf2"`), "member"},
+		{"darwin member with exe", edit(t, `"member": "proton",
+      "binary_sha256": "12f2eff8ad9e8bae6f0793bff05d0fb2b24b62ad21a880b48880bace36530c4b"`, `"member": "proton.exe",
+      "binary_sha256": "12f2eff8ad9e8bae6f0793bff05d0fb2b24b62ad21a880b48880bace36530c4b"`), "member"},
 
 		// Asset names.
 		{"linux asset is a zip", edit(t, `proton-cli_5.6.0_linux_amd64.tar.gz`, `proton-cli_5.6.0_linux_amd64.zip`), "asset"},

@@ -34,9 +34,12 @@ type Platform struct {
 
 // supported lists the only platforms a lock may name, with the archive
 // extension and the executable member the release carries for each.
+// macOS is experimental: pinned and tested, but not run live by the maintainers.
 // The Windows archive also holds a launcher, proton-cli.exe; it is never the
 // Backend and so is never an accepted member.
 var supported = map[string]struct{ ext, member string }{
+	"darwin/amd64":  {"tar.gz", "proton"},
+	"darwin/arm64":  {"tar.gz", "proton"},
 	"linux/amd64":   {"tar.gz", "proton"},
 	"windows/amd64": {"zip", "proton.exe"},
 }

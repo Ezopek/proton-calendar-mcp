@@ -104,7 +104,7 @@ func TestCLIUsageErrorsExitTwoWithoutAnyRequest(t *testing.T) {
 
 func TestCLIUnsupportedPlatformIsAFailureNotUsage(t *testing.T) {
 	s := newLinux(t)
-	code, _, errOut := runCLI(t, s, "--target", s.target, "--platform", "darwin/arm64")
+	code, _, errOut := runCLI(t, s, "--target", s.target, "--platform", "freebsd/amd64")
 	if code != 1 || !strings.Contains(errOut, CheckPlatform) {
 		t.Fatalf("exit %d stderr %q", code, errOut)
 	}

@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || darwin
 
 package runner
 
@@ -28,7 +28,7 @@ func saveTerminal(files ...*os.File) func() {
 		if f == nil {
 			continue
 		}
-		t, err := unix.IoctlGetTermios(int(f.Fd()), unix.TCGETS)
+		t, err := unix.IoctlGetTermios(int(f.Fd()), getTermios)
 		if err != nil {
 			continue
 		}
@@ -41,7 +41,7 @@ func saveTerminal(files ...*os.File) func() {
 		signal.Ignore(syscall.SIGTTOU)
 		defer signal.Reset(syscall.SIGTTOU)
 		for _, s := range all {
-			_ = unix.IoctlSetTermios(int(s.f.Fd()), unix.TCSETS, s.t)
+			_ = unix.IoctlSetTermios(int(s.f.Fd()), setTermios, s.t)
 		}
 	}
 }

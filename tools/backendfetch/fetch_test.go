@@ -121,7 +121,7 @@ func TestSelectsTheRequestedPlatformFromTheLock(t *testing.T) {
 
 func TestUnknownPlatformFailsBeforeAnyRequest(t *testing.T) {
 	s := newLinux(t)
-	s.platform = "darwin/arm64"
+	s.platform = "freebsd/amd64"
 	wantCheck(t, s, CheckPlatform, "<absent>")
 	if n := len(s.rel.paths()); n != 0 {
 		t.Fatalf("no request expected, got %d", n)
