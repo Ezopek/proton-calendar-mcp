@@ -92,6 +92,12 @@ func call(t *testing.T, cs *sdk.ClientSession, args any) *sdk.CallToolResult {
 	if err != nil {
 		t.Fatalf("the call became a protocol error: %v", err)
 	}
+	// go-sdk 1.9 decodes numbers in structuredContent as json.Number on the
+	// client side (the bytes on the wire are unchanged). Re-decode them as
+	// float64 so the assertions below keep comparing wire values.
+	if res.StructuredContent != nil {
+		res.StructuredContent = asJSON(t, res.StructuredContent)
+	}
 	return res
 }
 
