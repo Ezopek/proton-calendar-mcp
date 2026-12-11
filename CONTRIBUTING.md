@@ -30,6 +30,6 @@ It deliberately does not offer:
 - attendees, Meet links, a colour of its own for an Event, moving an Event to another Calendar, or answering an invitation;
 - a preview or confirmation step for writes;
 - a Backend other than the pinned one;
-- macOS or arm64 builds.
+- Linux arm64 or Windows arm64 builds.
 
 The Tools and the limits of the writes are in [docs/tools.md](docs/tools.md). To build and test, see [docs/development.md](docs/development.md); changes are delivered as pull requests, rebased onto `main`, with Conventional Commit messages.
