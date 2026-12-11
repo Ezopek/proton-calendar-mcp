@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  schedule:
+    # Weekly on the default branch, so a quiet repository learns of a new advisory.
+    - cron: '23 5 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -93,7 +96,7 @@ jobs:
 
   alarm:
     needs: gate
-    if: failure() && github.event_name == 'push'
+    if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       issues: write

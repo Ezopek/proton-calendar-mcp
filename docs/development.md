@@ -44,7 +44,7 @@ go run -mod=readonly ./tools/backendfetch --target $PCM_DIR
 
 ## Vulnerability check
 
-The gate runs `govulncheck ./...` (the version is `GOVULNCHECK_VERSION` in `.github/workflows/gate.yml`). To run it locally: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`. It reads the public vulnerability database over the network. The pinned Backend is checked separately, weekly ([backend.md](backend.md#the-weekly-check)).
+The gate scans the Go dependencies with `govulncheck ./...` (the version is `GOVULNCHECK_VERSION` in `.github/workflows/gate.yml`). To run it locally: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`. It reads the public vulnerability database over the network. The gate also runs weekly on `main`, so a new advisory shows up within a week; a red run that is not a pull request opens a "gate failed on main" issue. The pinned Backend is checked separately, weekly ([backend.md](backend.md#the-weekly-check)).
 
 ## Releases
 
