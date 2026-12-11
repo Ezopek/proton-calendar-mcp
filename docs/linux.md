@@ -98,4 +98,4 @@ To start the Server again:
 
 ## 8. Limits
 
-There is no macOS or arm64 build. The Server serves one Backend profile and one Backend version.
+There is no Linux arm64 or Windows arm64 build, and macOS is experimental ([macos.md](macos.md)). The Server serves one Backend profile and one Backend version.

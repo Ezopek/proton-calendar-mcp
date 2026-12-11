@@ -25,4 +25,4 @@ Event titles, descriptions and attendee addresses come from Proton and from othe
 - A whole Series named by the reference of one Occurrence takes no change of time: the Backend takes a new start of a Series as the start of its first Occurrence. Change Occurrences with `occurrence` or `following`, or use the reference of the Series.
 - `following` cannot take the first Occurrence of a Series: the Backend refuses it, so use `series`. The live acceptance covers `occurrence` and `series`; `following` is covered by recorded Backend fixtures and unit tests only.
 - The Backend answers a second deletion of a cancelled Occurrence as a success. The Server reads the Event first, so it answers `not_found` and does not claim a deletion that did not happen.
-- The live acceptance is run on Linux and on Windows against a dedicated test account.
+- The live acceptance is run on Linux and on Windows (never on macOS) against a dedicated test account.
