@@ -1,0 +1,19 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/0a3XN1cXU_oDK_aC9MEngEg-4EVdeZN-3-gnzsEqw4SIAxNFiHUxCk_qytG6L2ow5J6w6ODGKDhBkM95bgbh9w==",
+  "event_id": "0a3XN1cXU_oDK_aC9MEngEg-4EVdeZN-3-gnzsEqw4SIAxNFiHUxCk_qytG6L2ow5J6w6ODGKDhBkM95bgbh9w==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "fuq-vgsa-h-pixnrlaj",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-06-11T09:00:00+02:00",
+  "end": "2027-06-11T10:00:00+02:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "5JFXTVHKGSSDRA8MEWXK8EE69X@zcyjlx-zts",
+  "reminders": [
+    "1d:email",
+    "15m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

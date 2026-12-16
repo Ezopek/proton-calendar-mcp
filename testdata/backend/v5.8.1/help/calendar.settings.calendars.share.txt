@@ -1,0 +1,13 @@
+Who else can see a calendar
+
+Usage:
+  proton calendar settings calendars share <command>
+
+Commands:
+  add     Give somebody a calendar
+  get     Show who has a calendar
+  remove  Take somebody's access to a calendar away
+  update  Change what somebody may do with a calendar
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-share

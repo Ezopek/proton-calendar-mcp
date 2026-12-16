@@ -1,0 +1,10 @@
+Show the calendar settings now in effect
+
+Usage:
+  proton calendar settings get [flags]
+
+Examples:
+  proton calendar settings get
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#get

@@ -17,7 +17,7 @@ import (
 // synthetic sets (testdata/synthetic) cover several Calendars, a
 // Series in another zone, paging and a missing member.
 
-const recordedDir = "../../testdata/backend/v5.5.0/fixtures"
+const recordedDir = "../../testdata/backend/v5.8.1/fixtures"
 
 const mondayMorning = "2026-11-09T08:30:00Z" // 09:30 in Warsaw
 
@@ -200,7 +200,7 @@ func TestEventsListAcrossTwoCalendarsWithASeriesInAnotherZone(t *testing.T) {
 	rows := backendRows(t, syntheticDir+"events-two-calendars/fixtures/events-list-all.stdout")
 	idOf := map[string]string{} // title -> the Backend's ID
 	for _, r := range rows {
-		idOf[r["title"].(string)] = r["id"].(string)
+		idOf[r["title"].(string)] = r["event_id"].(string)
 	}
 	byTitle := map[string]map[string]any{}
 	for _, e := range evs {
@@ -328,7 +328,7 @@ func TestEventsListPagesWithAKeysetCursorThatNeverRepeatsARow(t *testing.T) {
 	for _, r := range rows {
 		start, err := time.Parse(time.RFC3339, r["start"].(string))
 		must(t, err)
-		want = append(want, key{start, ref(r["id"].(string))})
+		want = append(want, key{start, ref(r["event_id"].(string))})
 	}
 	slices.SortFunc(want, func(a, b key) int {
 		if c := a.start.Compare(b.start); c != 0 {

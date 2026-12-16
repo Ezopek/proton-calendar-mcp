@@ -36,10 +36,10 @@ const (
 // exception, and a daily Series whose Occurrence of the 12th was deleted.
 func eventsJSON(extra string) string {
 	daily := func(day string) string {
-		return `{"id":"` + evDaily + `","calendar_id":"` + synthCal + `","title":"Synthetic Daily","occurrence":"2026-11-` + day + `T09:00","all_day":false}`
+		return `{"event_id":"` + evDaily + `","calendar_id":"` + synthCal + `","title":"Synthetic Daily","occurrence":"2026-11-` + day + `T09:00","all_day":false}`
 	}
-	return `[{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","all_day":false},` +
-		`{"id":"` + evSeries + `","stored_id":"` + evStored + `","calendar_id":"` + synthCal + `","title":"Synthetic Series","occurrence":"2026-11-10T09:00","all_day":true},` +
+	return `[{"event_id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","all_day":false},` +
+		`{"event_id":"` + evSeries + `","stored_id":"` + evStored + `","calendar_id":"` + synthCal + `","title":"Synthetic Series","occurrence":"2026-11-10T09:00","all_day":true},` +
 		daily("10") + `,` + daily("11") + `,` + daily("13") + extra + `]`
 }
 
@@ -52,7 +52,7 @@ func synthetic(command []string) string {
 	case "calendar events list":
 		return eventsJSON("")
 	case "calendar events get":
-		return `{"id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","start":"2026-11-10T09:00:00+01:00"}`
+		return `{"event_id":"` + evOne + `","calendar_id":"` + synthCal + `","title":"` + titleOne + `","start":"2026-11-10T09:00:00+01:00"}`
 	}
 	return `[]`
 }
@@ -305,7 +305,7 @@ func TestTheTestCalendarIDMustBeTheMCPTestCalendar(t *testing.T) {
 
 func TestAnEventOfAnotherCalendarIsNeverFetched(t *testing.T) {
 	loc, _ := time.LoadLocation("Europe/Warsaw")
-	other := `{"id":"` + evStored + `","calendar_id":"` + otherID + `","title":"x"}`
+	other := `{"event_id":"` + evStored + `","calendar_id":"` + otherID + `","title":"x"}`
 	refs, _ := getRefs([]byte(`[`+other+`]`), testID, loc)
 	if len(refs) != 0 {
 		t.Fatalf("picked %v", refs)
@@ -336,9 +336,9 @@ func TestTheReferencesToGetAreTheAdaptersOwn(t *testing.T) {
 		t.Fatalf("got  %v\nwant %v", refs, want)
 	}
 	// an all-day Series is named by its date, and has no gap to find
-	allDay := `[{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-10","all_day":true},` +
-		`{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-11","all_day":true},` +
-		`{"id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-13","all_day":true}]`
+	allDay := `[{"event_id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-10","all_day":true},` +
+		`{"event_id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-11","all_day":true},` +
+		`{"event_id":"` + evDaily + `","calendar_id":"` + testID + `","occurrence":"2026-11-13","all_day":true}]`
 	refs, _ = getRefs([]byte(allDay), testID, loc)
 	if !slices.Equal(refs, []string{testID + "/" + evDaily + "@2026-11-10"}) {
 		t.Fatalf("%v", refs)
@@ -547,7 +547,7 @@ func TestTheHarnessDrivesTheRealRunnerAndRecordsWhatItStarts(t *testing.T) {
 	}
 	sum := sha256.Sum256(bin)
 	lock := &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.6.0", Version: "5.6.0",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.8.1", Version: "5.8.1",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: hex.EncodeToString(sum[:]),
 		}},

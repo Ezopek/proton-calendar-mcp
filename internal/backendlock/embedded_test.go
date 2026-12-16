@@ -7,34 +7,34 @@ import (
 	lockdata "github.com/Ezopek/proton-calendar-mcp"
 )
 
-// evidence is typed from the verified official release record for v5.6.0; the lock
+// evidence is typed from the verified official release record for v5.8.1; the lock
 // must match it exactly.
 type evidenceRow struct{ asset, archive, member, binary string }
 
 var evidence = map[string]evidenceRow{
 	"darwin/arm64": {
-		asset:   "proton-cli_5.6.0_darwin_arm64.tar.gz",
-		archive: "b49b2fe26cffb481bef2ae37645a05e38adaa834978e30931c1c41fd92b5f6b8",
+		asset:   "proton-cli_5.8.1_darwin_arm64.tar.gz",
+		archive: "2ea1233d4143c2a6f47da38041204d934d1374f8e5da6b10e7566ef8ecf0b782",
 		member:  "proton",
-		binary:  "9b79881adad241a3ffbc9738c325e019f6558e268ee81e8f7523b08317fd0cf2",
+		binary:  "f796983a95acff62266a5e0588d2bfaedbbd9a82a69fa285c37e42fae2659997",
 	},
 	"darwin/amd64": {
-		asset:   "proton-cli_5.6.0_darwin_amd64.tar.gz",
-		archive: "5430e9c71098d84ae1f7eb2657119363c2ea1e5adf2369691d1ff39ac7295301",
+		asset:   "proton-cli_5.8.1_darwin_amd64.tar.gz",
+		archive: "6e430e32fdaeec789adc3c5d9d560e2c9e81fbc892ef960898b2036d1632dcae",
 		member:  "proton",
-		binary:  "12f2eff8ad9e8bae6f0793bff05d0fb2b24b62ad21a880b48880bace36530c4b",
+		binary:  "3a4db53787c4004f8199dc7f3602a2481fe88c7f57810e155e7445eb7484c9ca",
 	},
 	"linux/amd64": {
-		asset:   "proton-cli_5.6.0_linux_amd64.tar.gz",
-		archive: "023a38050ecc9762dd42bb26bf11e310e1e6d0f3d055430039811955d344f6b8",
+		asset:   "proton-cli_5.8.1_linux_amd64.tar.gz",
+		archive: "5a4c820da0bbb69233a057a8c3acc52ffa5110ed3950d35b4d0f7dd0cbfc311b",
 		member:  "proton",
-		binary:  "81d7c96fde1d6e53245ab420f2c067223a5078a495ec6b297fe442d769f4f4f4",
+		binary:  "84f208e5c978e30bb2c39f1bd4d5a350615cedfd37f16bc466eb66c340c3c3aa",
 	},
 	"windows/amd64": {
-		asset:   "proton-cli_5.6.0_windows_amd64.zip",
-		archive: "a8f3b3393597cf46bd9bb585b579713219a53e28f8ec01360b3446e50d6fed99",
+		asset:   "proton-cli_5.8.1_windows_amd64.zip",
+		archive: "a983e0fa9cd0de41cfd2431a628f57ff66daf3bf1e1d4ecf2dca671d3910d002",
 		member:  "proton.exe",
-		binary:  "4673fc1d102b32e980570ed0840d8e5fd55c82a5fd7698562201c40fc96c4914",
+		binary:  "3f4a0e4a604a19f069874929d64b3c8049f32ed9497ee4f8000c5ff8d8301a29",
 	},
 }
 
@@ -43,7 +43,7 @@ func TestEmbeddedLockMatchesTheEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Repo != "roman-16/proton-cli" || l.Tag != "v5.6.0" || l.Version != "5.6.0" {
+	if l.Repo != "roman-16/proton-cli" || l.Tag != "v5.8.1" || l.Version != "5.8.1" {
 		t.Fatalf("header: repo %q tag %q version %q", l.Repo, l.Tag, l.Version)
 	}
 	if len(l.Platforms) != len(evidence) {

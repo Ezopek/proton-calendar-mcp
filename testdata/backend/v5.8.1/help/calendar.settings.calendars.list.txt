@@ -1,0 +1,17 @@
+List your calendars
+
+Usage:
+  proton calendar settings calendars list [flags]
+
+Examples:
+  proton calendar settings calendars list
+
+Flags:
+      --desc          Reverse the order
+  -h, --help          help for list
+      --limit int     How many calendars per page; 0 for all of them
+      --page int      Which page of results, counting from zero
+      --sort string   Order by: name (default "name")
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-list

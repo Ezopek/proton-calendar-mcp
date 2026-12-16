@@ -1,0 +1,12 @@
+Delete booking pages.
+
+The link stops working. Appointments already booked stay in your calendar.
+
+Usage:
+  proton calendar booking-pages delete REF... [flags]
+
+Examples:
+  proton calendar booking-pages delete 'Intro call'
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/booking-pages/#delete

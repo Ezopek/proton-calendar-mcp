@@ -1,0 +1,13 @@
+Stop a link working.
+
+The calendar is untouched; only the link stops opening it. Whatever somebody
+already copied out of it stays copied.
+
+Usage:
+  proton calendar settings links revoke REF... [flags]
+
+Examples:
+  proton calendar settings links revoke 'Team feed'
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links-revoke

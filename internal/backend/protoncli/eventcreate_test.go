@@ -232,7 +232,7 @@ func TestReminderTextIsTheBackendsOwnSpelling(t *testing.T) {
 // does not know.
 func TestTheRecordedRefusalOfAnInvalidRuleIsAnUnknownOutcome(t *testing.T) {
 	r := newRig(t, "ok").withWrites(t)
-	dir, err := filepath.Abs("../../../testdata/backend/v5.5.0/create/fixtures")
+	dir, err := filepath.Abs("../../../testdata/backend/v5.8.1/create/fixtures")
 	if err != nil {
 		t.Fatal(err)
 	}

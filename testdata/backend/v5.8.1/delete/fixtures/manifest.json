@@ -1,0 +1,951 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=bgg-xlvu-v-hffrdt",
+        "--start=2027-12-01",
+        "--end=2027-12-01",
+        "--all-day=true",
+        "--rrule=FREQ=WEEKLY;COUNT=3",
+        "--remind=1d",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-52bec504.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=jfy-waer-q-pmd",
+        "--start=2027-11-03T09:00:00+01:00",
+        "--end=2027-11-03T10:00:00+01:00",
+        "--description=zaz ycvqsk tledxgcooux",
+        "--rrule=FREQ=WEEKLY;COUNT=3",
+        "--remind=10m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-4cdccbc9.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=jqd-ankj-j-ery",
+        "--start=2027-09-01T09:00:00+02:00",
+        "--end=2027-09-01T10:00:00+02:00",
+        "--description=zaz ycvqsk tledxgcooux",
+        "--remind=15m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-11b546b9.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=lon-yhfo-j-gbs",
+        "--start=2027-09-08T09:00:00+02:00",
+        "--end=2027-09-08T10:00:00+02:00",
+        "--description=zaz ycvqsk tledxgcooux",
+        "--rrule=FREQ=WEEKLY;COUNT=4",
+        "--remind=10m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-5d8c3b10.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=vpi-ouob-a-mpeiu",
+        "--start=2027-11-17T09:00:00+01:00",
+        "--end=2027-11-17T10:00:00+01:00",
+        "--rrule=FREQ=WEEKLY;COUNT=3",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-8a10242e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=xhh-rbqj-t-dgi",
+        "--start=2027-10-06T09:00:00+02:00",
+        "--end=2027-10-06T10:00:00+02:00",
+        "--description=zaz ycvqsk tledxgcooux",
+        "--rrule=FREQ=WEEKLY;COUNT=4",
+        "--remind=10m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-ae6e2751.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-15T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-05b61a15.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-15T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-bf0e945d.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-20T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--onwards=true",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-48ed3029.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-20T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--onwards=true",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-delete-c018dacd.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==@2027-11-17T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--onwards=true",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 1,
+      "stderr": "calendar-events-delete-b2c8e4e7.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/KSgkBR19dowW022Un1f2nIYSGjfhrRbvuOXJfx00viHVTzaRdkLZ6UGZU8uMJqdxCSdfGbtt-iiFbshgrajClm==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-73ef0119.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/KSgkBR19dowW022Un1f2nIYSGjfhrRbvuOXJfx00viHVTzaRdkLZ6UGZU8uMJqdxCSdfGbtt-iiFbshgrajClm==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-delete-03f7dfda.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==@2027-12-08",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-4219a596.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==@2027-12-08",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-1dc8c58e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-959bd694.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-delete-b89fc9a2.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-8ea5b369.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-08T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-e13b05a3.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-15T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-b244b0fe.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-15T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-6e1a2b5e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==@2027-09-22T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-49495a3e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-bda9e6ca.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-13T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-b6354ac5.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-20T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-7439df2e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-20T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-get-9cb1072f.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==@2027-10-27T07:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-get-d5aca761.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-00d07f20.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==@2027-11-17T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-c1b6832e.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/KSgkBR19dowW022Un1f2nIYSGjfhrRbvuOXJfx00viHVTzaRdkLZ6UGZU8uMJqdxCSdfGbtt-iiFbshgrajClm==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-a4fa6a02.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/KSgkBR19dowW022Un1f2nIYSGjfhrRbvuOXJfx00viHVTzaRdkLZ6UGZU8uMJqdxCSdfGbtt-iiFbshgrajClm==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-get-528f4391.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-3da63fa9.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==@2027-12-01",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-93ff9a12.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==@2027-12-08",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-00d44ad7.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==@2027-12-08",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-785b7d1c.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-get-71b410df.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs==@2027-11-10T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-get-28a0d970.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "get",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs==@2027-11-10T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 3,
+      "stderr": "calendar-events-get-0f41634c.stderr"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2027-09-15",
+        "--before=2027-09-15",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-49c59062.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2027-10-20",
+        "--before=2027-10-20",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-e3628a14.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2027-11-10",
+        "--before=2027-11-10",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-ce49c8d8.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2027-11-17",
+        "--before=2027-11-17",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-6fd96c5f.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2027-12-08",
+        "--before=2027-12-08",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-8246128f.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-09-08",
+        "--before=2027-09-08",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-2ccef5c7.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-09-15",
+        "--before=2027-09-15",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-2ce10683.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-09-22",
+        "--before=2027-09-22",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-099ed4d5.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-10-13",
+        "--before=2027-10-13",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-0abe0370.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-12-01",
+        "--before=2027-12-01",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-1dd02d5a.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--after=2027-12-08",
+        "--before=2027-12-08",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-24dc2eb9.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-settings-calendars-list-5ab4dfdc.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=UTC",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-settings-calendars-list-06bc188a.stdout"
+    }
+  ],
+  "placeholders": {
+    "id": [
+      "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "4texcD7DZar_VEQQBzLc1xl-jat7nXDQMkSyI-vEpcrjAD3nbAEb7-KgHfM4xTp2A4gT5IvSC3h-9YAlklQ2YX==",
+      "5YdWAha9WpcMCAsd4aYNYn5hikxYCDvkAefTyJ6HMZakkMC5oZxUqP_cOhS5F4hDTuWkK8aZqrZSBOmE71n4zF==",
+      "5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==",
+      "KSgkBR19dowW022Un1f2nIYSGjfhrRbvuOXJfx00viHVTzaRdkLZ6UGZU8uMJqdxCSdfGbtt-iiFbshgrajClm==",
+      "bYJrkQUXIdeeopC9ylvV5G54fTvPkRpQPskubQ8hBReoMFWp4U19KQjH2pUaQ8ci3b8FUPTUrRMpey--5_UIdK==",
+      "bhyz5QEibirj6KQcsGnzG1DSuTkDF3vtjp4R6EjIBYfPwHrb972HT6_BBYtxlqhQTCg_jWTBCUn0G8uGtdLcTN==",
+      "hA6dEIYsYRmksR7eUWe5bK277_vCk3w5k_o-6J_fwFOdNmvTbQchb340P5kbp5L632uNk98vKNFSw3u1zghsCs=="
+    ],
+    "name": [
+      "Lkeualfgc tyeoqofv",
+      "XOH Cngq",
+      "bgg-xlvu-v-hffrdt",
+      "jfy-waer-q-pmd",
+      "jqd-ankj-j-ery",
+      "lon-yhfo-j-gbs",
+      "vpi-ouob-a-mpeiu",
+      "xhh-rbqj-t-dgi",
+      "zaz ycvqsk tledxgcooux"
+    ],
+    "uid": [
+      "3XCCM20RTK4PCWB8A8PE7ONIHD@ysxwap-ogr",
+      "5PZQJDXZQ0NY4UCEOGRUDBU981@nxpimd-rqf",
+      "AEFOMCMRUPY2XMELIV4PFY9VZ0@ahiwnj-qpw",
+      "HCWTUVUEP3ARY7BZDB0LPCLMUD@tegfsk-fye",
+      "TKAPQZBMCBAIFEMQHAV8N8FJ6F@oebsbh-bbp",
+      "W4LYEL5RJ2NLQCIFPIVTVXC8RV@qnibqo-wnn"
+    ]
+  }
+}

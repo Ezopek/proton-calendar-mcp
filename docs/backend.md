@@ -8,22 +8,23 @@ exception: the dated `allow_unlocked_backend_until` setting (see
 until the end of the UTC day it names. It relaxes the checksum only, never the
 version check. Pinned: `linux/amd64`, `windows/amd64`, and, as an experimental platform, `darwin/arm64` and `darwin/amd64`.
 
-Current pin: **v5.6.0** (published 2026-11-23). It replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0 stay under `testdata/backend/v5.5.0/`.
+Current pin: **v5.8.1** (published 2026-12-14). It replaced v5.6.0 (published 2026-11-23), which replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0 stay under `testdata/backend/v5.5.0/`, the ones recorded on v5.8.1 are under `testdata/backend/v5.8.1/`. v5.8.1 removes six Go advisories that `govulncheck -mode=binary` reported on v5.6.0: GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052.
 
-The macOS entries were added at v5.6.0 without moving the pin: `checksums.txt.sig`
+The macOS entries were added at v5.6.0 without moving the pin (they are re-pinned for v5.8.1 below): `checksums.txt.sig`
 verifies against the same key, both macOS archives and the raw
 `proton-cli_darwin_*` binaries match `checksums.txt`, and the archive members
 (`proton`) hash to the lock. The macOS backend is pinned and unit-tested on a
 GitHub-hosted macOS runner; the maintainers do not run it live.
 
-## What was verified before pinning v5.6.0
+## What was verified before pinning v5.8.1
 
 - The release exists upstream, is not a draft or pre-release, and its tag
-  `v5.6.0` is an annotated tag on commit `d1de5377e973a2d686c638bfba3693a2b13029f5`.
-  The Linux binary reports `Revision: d1de5377e973` in `proton version`.
-- Both archives hash to the values in `checksums.txt` and in the lock; the
-  executables inside (`proton`, `proton.exe`) hash to the values listed for the
-  raw `proton-cli_linux_amd64` and `proton-cli_windows_amd64.exe` binaries in
+  `v5.8.1` is an annotated tag on commit `a63b31df0bb86b1fdac2ff036eb12911abc652d9`.
+  The Linux binary reports `Version: 5.8.1` and `Revision: a63b31df0bb8` in `proton version`.
+- Both Linux and Windows archives and both macOS archives hash to the values in
+  `checksums.txt` and in the lock; the executables inside (`proton`,
+  `proton.exe`) hash to the values listed for the raw `proton-cli_linux_amd64`,
+  `proton-cli_windows_amd64.exe` and `proton-cli_darwin_*` binaries in
   `checksums.txt`, and to the lock. `go test` with
   `PROTON_CALENDAR_MCP_RELEASE_CHECK=1` repeats this against the public
   release (`internal/backendlock`, `tools/backendfetch`).
@@ -31,20 +32,30 @@ GitHub-hosted macOS runner; the maintainers do not run it live.
   verifies (`gpg --verify checksums.txt.sig checksums.txt`) against the RSA-4096
   key with fingerprint `90AD 153D B419 0D93 5361 6387 8B01 EDD0 48C0 91D0`. That
   key was taken from two upstream locations that are byte-identical:
-  `internal/selfmanage/release-key.asc` at the `v5.6.0` tag, and the project's
+  `internal/selfmanage/release-key.asc` at the `v5.8.1` tag, and the project's
   published `gpg.key` (the one used to sign its APT repository). No other
   party certifies the key, so this proves the files came from whoever holds
   that key, not who that is. The key is unchanged since v5.5.0: the file at the
-  `v5.6.0` tag is byte-identical to the one at `v5.5.0`. The Windows executable was verified by checksum
-  only; it was never run.
+  `v5.8.1` tag is byte-identical to the one at `v5.6.0`. The Windows and macOS
+  executables were verified by checksum only; they were never run.
+- `govulncheck -mode=binary` on the `linux/amd64` executable reports no
+  vulnerability. The same check on v5.6.0 reports the six advisories named above.
 - The help text of every `calendar` command was captured with
-  `scripts/capture-help.sh` into `testdata/backend/v5.6.0/help/` and compared
-  with the v5.5.0 capture: 49 command paths, and the only difference is
-  `version.txt` (the version and the revision). Every command and flag the read path uses
-  (`calendar settings calendars list|get`, `calendar events list|get`, the
-  global flags `--profile --config --output --quiet --no-input --no-log --zone
-  --confirm`) is present with the same meaning.
-- The three commands the write Tools use (`calendar events create`, `calendar events update` and `calendar events delete`) were run against a dedicated test account on v5.5.0 and their output recorded (`testdata/backend/v5.5.0/create`, `update` and `delete`). On v5.6.0 the read and write recordings were repeated into a scratch directory and compared with those: the JSON key sets and shapes of the create, update and delete recordings are identical, and the read recordings differ only where the account's own Events differ (the optional `rrule` of a reminder). The fixtures stay under `testdata/backend/v5.5.0/` as confirmed unchanged. The Server's write Tools were then run end to end over MCP on the dedicated test account, in the "MCP Test" Calendar, by the opt-in live acceptance (`test/live`, read-write and read-only), against the v5.6.0 Backend: it passed, and left the account's Events as it found them.
+  `scripts/capture-help.sh` into `testdata/backend/v5.8.1/help/` and compared
+  with the v5.6.0 capture: 49 command paths, and the only difference is
+  `version.txt` (the version, the Go version and the revision). Every command and
+  flag the read path uses is present with the same meaning.
+- The JSON of the read and write commands was recorded again on v5.8.1 on a
+  dedicated test account (the existing session worked; no sign-in was made) into
+  `testdata/backend/v5.8.1/` (reads, `create`, `update`, `delete`) and compared
+  with the v5.5.0 recordings. One change: every Event now has `event_id`, the bare
+  Event ID, and its `id` is `<calendar>/<event>` (with `@<occurrence>` on an
+  Occurrence of a Series). The Server reads `event_id` where it read `id`, so the
+  Event references clients hold, the Tools' schemas and the error shapes are
+  unchanged. The confirmations of `create`, `update` and `delete` have the same
+  keys as before. The recordings left the account's Events as they were.
+  The opt-in live acceptance (`test/live`, `TestAcceptWrites`) was not run for
+  this change.
 
 ## The weekly check
 

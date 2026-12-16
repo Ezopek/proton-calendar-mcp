@@ -1,0 +1,17 @@
+List calendars other people have offered you
+
+Usage:
+  proton calendar invitations list [flags]
+
+Examples:
+  proton calendar invitations list
+
+Flags:
+      --desc          Reverse the order
+  -h, --help          help for list
+      --limit int     How many invitations per page; 0 for all of them
+      --page int      Which page of results, counting from zero
+      --sort string   Order by: name, sender (default "name")
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/invitations/#list

@@ -1,0 +1,22 @@
+List the public holidays calendars you can add.
+
+These are what `calendars create --holidays` takes, by country name or code.
+A country with holidays in more than one language has a row for each, and
+ADDED says which of them you have.
+
+Usage:
+  proton calendar settings holidays list [flags]
+
+Examples:
+  proton calendar settings holidays list
+  proton calendar settings holidays list --output json
+
+Flags:
+      --desc          Reverse the order
+  -h, --help          help for list
+      --limit int     How many holidays calendars per page; 0 for all of them
+      --page int      Which page of results, counting from zero
+      --sort string   Order by: country (default "country")
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#holidays-list

@@ -12,7 +12,7 @@ import (
 
 const (
 	notes    = "https://github.com/roman-16/proton-cli/releases/tag/v5.7.0"
-	notes560 = "https://github.com/roman-16/proton-cli/releases/tag/v5.6.0"
+	notes560 = "https://github.com/roman-16/proton-cli/releases/tag/v5.8.1"
 )
 
 func lock(t *testing.T) *backendlock.Lock {
@@ -52,12 +52,12 @@ func TestCleanAndCurrentClosesAnOpenIssue(t *testing.T) {
 }
 
 func TestAnOlderPinCreatesTheIssueWithBothTagsAndTheNotesLink(t *testing.T) {
-	code, out, _, body := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", "v5.7.0", "--latest-url", notes,
+	code, out, _, body := cli(t, "--pinned-tag", "v5.8.1", "--latest-tag", "v5.7.0", "--latest-url", notes,
 		"--govulncheck", "testdata/clean.json", "--run-url", "https://example.invalid/run/1")
 	if code != 0 || out != "create\n" {
 		t.Fatalf("exit %d, stdout %q", code, out)
 	}
-	for _, want := range []string{"`v5.6.0`", "`v5.7.0`", "(" + notes + ")", "none", "https://example.invalid/run/1", "Moving the pin"} {
+	for _, want := range []string{"`v5.8.1`", "`v5.7.0`", "(" + notes + ")", "none", "https://example.invalid/run/1", "Moving the pin"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body lacks %q:\n%s", want, body)
 		}
@@ -65,7 +65,7 @@ func TestAnOlderPinCreatesTheIssueWithBothTagsAndTheNotesLink(t *testing.T) {
 }
 
 func TestAnOlderPinUpdatesAnOpenIssue(t *testing.T) {
-	code, out, _, body := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", "v5.7.0", "--latest-url", notes,
+	code, out, _, body := cli(t, "--pinned-tag", "v5.8.1", "--latest-tag", "v5.7.0", "--latest-url", notes,
 		"--govulncheck", "testdata/clean.json", "--issue-open=true")
 	if code != 0 || out != "update\n" || !strings.Contains(body, "`v5.7.0`") {
 		t.Fatalf("exit %d, stdout %q, body %q", code, out, body)
@@ -109,7 +109,7 @@ func TestOutputThatIsNotACompleteScanIsAnErrorWithNoAction(t *testing.T) {
 		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		code, out, errOut, body := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", "v5.7.0", "--latest-url", notes, "--govulncheck", p, "--issue-open=true")
+		code, out, errOut, body := cli(t, "--pinned-tag", "v5.8.1", "--latest-tag", "v5.7.0", "--latest-url", notes, "--govulncheck", p, "--issue-open=true")
 		if code != 1 || out != "" || body != "" || errOut == "" {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q, body %q", name, code, out, errOut, body)
 		}
@@ -160,14 +160,14 @@ func updateComment(t *testing.T, prevTag, prevVuln, tag, vuln string) string {
 	t.Helper()
 	dir := t.TempDir()
 	prev := filepath.Join(dir, "prev.md")
-	if code, _, e, body := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", prevTag, "--latest-url", notes,
+	if code, _, e, body := cli(t, "--pinned-tag", "v5.8.1", "--latest-tag", prevTag, "--latest-url", notes,
 		"--govulncheck", prevVuln, "--run-url", "https://example.invalid/run/1"); code != 0 {
 		t.Fatal(e)
 	} else if err := os.WriteFile(prev, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	comment := filepath.Join(dir, "comment.md")
-	code, out, e, _ := cli(t, "--pinned-tag", "v5.6.0", "--latest-tag", tag, "--latest-url", notes,
+	code, out, e, _ := cli(t, "--pinned-tag", "v5.8.1", "--latest-tag", tag, "--latest-url", notes,
 		"--govulncheck", vuln, "--issue-open=true", "--run-url", "https://example.invalid/run/2",
 		"--previous-body-file", prev, "--comment-file", comment)
 	if code != 0 || out != "update\n" {
@@ -224,7 +224,7 @@ func TestCreateAndCloseWriteNoComment(t *testing.T) {
 }
 
 func TestBulletsOutsideTheVulnerabilityListAreNotFindings(t *testing.T) {
-	body := Body(Input{PinnedTag: "v5.6.0", LatestTag: "v5.7.0", LatestURL: notes, Findings: []string{"GO-1"}}) +
+	body := Body(Input{PinnedTag: "v5.8.1", LatestTag: "v5.7.0", LatestURL: notes, Findings: []string{"GO-1"}}) +
 		"\nNotes:\n  - `docs/backend.md`\n"
 	p, ok := ParsePrevious(body)
 	if !ok || len(p.Findings) != 1 || p.Findings[0] != "GO-1" {

@@ -1,0 +1,20 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/D9Pphx98Tt8piR50EkODepTkOr6_ilOKDnSE827OiZsw4fpnAajcWOKIYF4qwi9QfYh03fLTo3OTg-3aSpQToF==",
+  "event_id": "D9Pphx98Tt8piR50EkODepTkOr6_ilOKDnSE827OiZsw4fpnAajcWOKIYF4qwi9QfYh03fLTo3OTg-3aSpQToF==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "dfn-unhm-xapbo",
+  "start": "2027-03-09T10:00:00+01:00",
+  "end": "2027-03-09T11:00:00+01:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "LWPLDPJESMBZ2BGVFMXCJHOP63@dzexem-xwv",
+  "reminders": [
+    "30m:email",
+    "1d",
+    "1h30m",
+    "1h"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

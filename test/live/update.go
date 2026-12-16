@@ -293,14 +293,14 @@ func firstOfSplit(list []byte, calendar, old string) string {
 	for _, o := range objects(list) {
 		uid, _ := o["uid"].(string)
 		num, _ := o["occurrence_number"].(float64)
-		if str(o, "id") == oldID || num != 1 || !strings.Contains(uid, "_R") {
+		if str(o, "event_id") == oldID || num != 1 || !strings.Contains(uid, "_R") {
 			continue
 		}
 		start, err := time.Parse(time.RFC3339, str(o, "start"))
 		if err != nil {
 			continue
 		}
-		found = calendar + "/" + str(o, "id") + "@" + start.UTC().Format(time.RFC3339)
+		found = calendar + "/" + str(o, "event_id") + "@" + start.UTC().Format(time.RFC3339)
 		n++
 	}
 	if n != 1 {
