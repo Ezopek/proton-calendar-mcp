@@ -24,8 +24,8 @@ import (
 )
 
 const (
-	testVersion = "5.6.0"
-	testTag     = "v5.6.0"
+	testVersion = "5.8.1"
+	testTag     = "v5.8.1"
 	releasePath = "/roman-16/proton-cli/releases/download/" + testTag + "/"
 )
 

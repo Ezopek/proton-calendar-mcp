@@ -24,7 +24,7 @@ func deleteBackend(deleteExit int) *fake {
 			n++
 			return fmt.Sprintf(`{"action":"created","count":1,"dry_run":false,"ids":["%s/synthDeleteEvent%02d"],"kind":"event","name":"x"}`, synthCal, n), 0, nil
 		case "calendar events get":
-			return `{"id":"synthDeleteEvent01","calendar_id":"` + synthCal + `","title":"t","start":"2027-06-23T09:00:00+02:00"}`, 0, nil
+			return `{"event_id":"synthDeleteEvent01","calendar_id":"` + synthCal + `","title":"t","start":"2027-06-23T09:00:00+02:00"}`, 0, nil
 		case "calendar events delete":
 			if deleteExit != 0 {
 				return "", deleteExit, nil

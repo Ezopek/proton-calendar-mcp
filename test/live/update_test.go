@@ -24,14 +24,14 @@ func updateBackend(deleteFails bool, changeExit int) *fake {
 			n++
 			return fmt.Sprintf(`{"action":"created","count":1,"dry_run":false,"ids":["%s/synthUpdateEvent%02d"],"kind":"event","name":"x"}`, synthCal, n), 0, nil
 		case "calendar events get":
-			return `{"id":"synthUpdateEvent01","calendar_id":"` + synthCal + `","title":"t","start":"2027-06-23T09:00:00+02:00"}`, 0, nil
+			return `{"event_id":"synthUpdateEvent01","calendar_id":"` + synthCal + `","title":"t","start":"2027-06-23T09:00:00+02:00"}`, 0, nil
 		case "calendar events update":
 			if changeExit != 0 {
 				return "", changeExit, nil
 			}
 			return fmt.Sprintf(`{"action":"updated","count":1,"dry_run":false,"ids":["%s"],"kind":"event","name":"x"}`, c.args[0]), 0, nil
 		case "calendar events list":
-			return `{"events":[{"id":"synthSplitSeries01","calendar_id":"` + synthCal + `","title":"t","start":"2027-07-22T11:00:00+02:00","uid":"UIDONE_R20270721T090000@x","occurrence_number":1}],"count":1,"total":1}`, 0, nil
+			return `{"events":[{"event_id":"synthSplitSeries01","calendar_id":"` + synthCal + `","title":"t","start":"2027-07-22T11:00:00+02:00","uid":"UIDONE_R20270721T090000@x","occurrence_number":1}],"count":1,"total":1}`, 0, nil
 		case "calendar events delete":
 			if deleteFails {
 				return "", 5, nil
@@ -114,7 +114,7 @@ func TestTheUpdateStageSaysHowToCleanUpWhatItCouldNotDelete(t *testing.T) {
 
 func TestFirstOfSplitFindsExactlyOneSeriesOfAnotherID(t *testing.T) {
 	row := func(id, uid string, n int) string {
-		return fmt.Sprintf(`{"id":"%s","uid":"%s","occurrence_number":%d,"start":"2027-07-22T11:00:00+02:00"}`, id, uid, n)
+		return fmt.Sprintf(`{"event_id":"%s","uid":"%s","occurrence_number":%d,"start":"2027-07-22T11:00:00+02:00"}`, id, uid, n)
 	}
 	list := func(rows ...string) []byte { return []byte(`{"events":[` + strings.Join(rows, ",") + `]}`) }
 	cal := "cal"

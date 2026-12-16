@@ -63,7 +63,7 @@ func newRig(t *testing.T, mode string) *rig {
 	}
 	sum := sha256.Sum256(b)
 	lock := &backendlock.Lock{
-		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.6.0", Version: "5.6.0",
+		Schema: backendlock.SchemaVersion, Repo: "roman-16/proton-cli", Tag: "v5.8.1", Version: "5.8.1",
 		Platforms: map[string]backendlock.Platform{backendlock.CurrentPlatform(): {
 			Asset: "x.tar.gz", ArchiveSHA256: strings.Repeat("a", 64), Member: name, BinarySHA256: hex.EncodeToString(sum[:]),
 		}},

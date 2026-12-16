@@ -1,0 +1,17 @@
+Events in your calendars
+
+Usage:
+  proton calendar events <command>
+
+Commands:
+  create   Create an event
+  delete   Delete events
+  export   Write events out as an .ics file
+  get      Show one event, decrypted
+  import   Read events in from an .ics file
+  list     List events in a date range
+  respond  Answer an invitation, telling the organizer
+  update   Change an event's title, time, location, description or recurrence
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/events/

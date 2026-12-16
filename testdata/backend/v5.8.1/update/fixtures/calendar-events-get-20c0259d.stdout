@@ -1,0 +1,22 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/JyNYGIweYYxZkcLoaXw7nTQF0V5mQz2f880LeidelUpKtkrDpcxCnXGqUJNmPox2esO72jGSTOfY2T7NeZ0e9j==@2027-06-23T07:00",
+  "event_id": "JyNYGIweYYxZkcLoaXw7nTQF0V5mQz2f880LeidelUpKtkrDpcxCnXGqUJNmPox2esO72jGSTOfY2T7NeZ0e9j==",
+  "stored_id": "nrhLxHqDG6YhEh9DxI97tswohAWG8o6u62EY9CYqvgCsg44DnaxSvLeGgbBCEKQprg_qKCiM9jWbzXIkj4zafD==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "vvq-mcik-x-igu-1",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-06-24T12:00:00Z",
+  "end": "2027-06-24T13:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "SVBN8ZWY7SQL7BV9ZA9JITUVUO@kjsumj-sxh",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-06-23T07:00",
+  "occurrence_number": 2,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

@@ -95,7 +95,7 @@ func getRefs(list []byte, calendarID string, loc *time.Location) (refs []string,
 	var oneOff, series, moved map[string]any
 	rows := map[string][]string{} // a Series' ID -> the original starts of its rows, as the listing writes them
 	for _, o := range objects(list) {
-		if str(o, "id") == "" || str(o, "calendar_id") != calendarID {
+		if str(o, "event_id") == "" || str(o, "calendar_id") != calendarID {
 			continue
 		}
 		seen++
@@ -104,8 +104,8 @@ func getRefs(list []byte, calendarID string, loc *time.Location) (refs []string,
 		case occ == "" && oneOff == nil:
 			oneOff = o
 		case occ != "":
-			rows[str(o, "id")] = append(rows[str(o, "id")], occ)
-			isException := str(o, "stored_id") != "" && str(o, "stored_id") != str(o, "id")
+			rows[str(o, "event_id")] = append(rows[str(o, "event_id")], occ)
+			isException := str(o, "stored_id") != "" && str(o, "stored_id") != str(o, "event_id")
 			if isException && moved == nil {
 				moved = o
 			} else if !isException && series == nil {
@@ -125,10 +125,10 @@ func getRefs(list []byte, calendarID string, loc *time.Location) (refs []string,
 		if !ok {
 			return ""
 		}
-		return calendarID + "/" + str(o, "id") + "@" + arg
+		return calendarID + "/" + str(o, "event_id") + "@" + arg
 	}
 	if oneOff != nil {
-		add(calendarID + "/" + str(oneOff, "id"))
+		add(calendarID + "/" + str(oneOff, "event_id"))
 	}
 	for _, o := range []map[string]any{series, moved} {
 		if o != nil {
@@ -136,7 +136,7 @@ func getRefs(list []byte, calendarID string, loc *time.Location) (refs []string,
 		}
 	}
 	if series != nil {
-		if missing := firstGap(rows[str(series, "id")], loc); missing != "" {
+		if missing := firstGap(rows[str(series, "event_id")], loc); missing != "" {
 			add(target(series, missing))
 		}
 	}

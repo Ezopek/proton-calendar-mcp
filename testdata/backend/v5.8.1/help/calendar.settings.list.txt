@@ -1,0 +1,10 @@
+List the calendar settings that can be changed
+
+Usage:
+  proton calendar settings list [flags]
+
+Examples:
+  proton calendar settings list
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#list

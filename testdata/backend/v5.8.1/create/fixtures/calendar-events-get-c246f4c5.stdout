@@ -1,0 +1,17 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/g0G7DNGvBCIFjHmnFAI7LOFJmndGSp-5srwt65WyfhgPVQCPcRSh6Av9z69PoqcjMmS4pcuLgu6PSFEqwNMGsF==",
+  "event_id": "g0G7DNGvBCIFjHmnFAI7LOFJmndGSp-5srwt65WyfhgPVQCPcRSh6Av9z69PoqcjMmS4pcuLgu6PSFEqwNMGsF==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "jcx-ajya-pbksat",
+  "start": "2027-03-03T00:00:00+01:00",
+  "end": "2027-03-04T00:00:00+01:00",
+  "all_day": true,
+  "uid": "M8K0SL1I5W6DME9YBUDSSLTV85@pmmiwm-pyl",
+  "rrule": "FREQ=YEARLY",
+  "reminders": [
+    "1d"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

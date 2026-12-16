@@ -1,0 +1,16 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/hVUPnTdSt6130eDAlFLSHAUF9PmMdBfR8YvH7yrzgAUMqdE_QxbgFpx7DNpttnCWOdD_zB2KVK0ETufQZyxd5Z==",
+  "event_id": "hVUPnTdSt6130eDAlFLSHAUF9PmMdBfR8YvH7yrzgAUMqdE_QxbgFpx7DNpttnCWOdD_zB2KVK0ETufQZyxd5Z==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "prt-bolk-drmm",
+  "start": "2027-03-08T00:00:00+01:00",
+  "end": "2027-03-11T00:00:00+01:00",
+  "all_day": true,
+  "uid": "U6AEHPYCWV5WIO2Z6SW2RC3O1R@feoejt-awl",
+  "reminders": [
+    "15h"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

@@ -52,7 +52,7 @@ func zone(t *testing.T, name string) *time.Location {
 // copy with changes (a nil value removes the member).
 func base() map[string]any {
 	return map[string]any{
-		"id": "evt-1", "calendar_id": "cal-1", "title": "Standup",
+		"id": "cal-1/evt-1", "event_id": "evt-1", "calendar_id": "cal-1", "title": "Standup",
 		"start": "2026-11-09T10:00:00+01:00", "end": "2026-11-09T11:00:00+01:00", "all_day": false, "zone": "Europe/Warsaw",
 		"uid": "uid-1@example.test", "reminders": []string{}, "attendees": []string{}, "status": "confirmed", "signature": "verified",
 	}
@@ -200,8 +200,8 @@ func TestTheOccurrenceGrammarMustFitTheKindOfEvent(t *testing.T) {
 		"an occurrence that is not a time":      edit(series, "occurrence", "later"),
 		"an occurrence on a date that is none":  edit(series, "occurrence", "2026-02-30T10:00"),
 		"an occurrence in the skipped DST hour": edit(series, "occurrence", "2026-03-29T02:30"),
-		"an ID outside the character set":       edit(series, "id", "a b", "occurrence", "2026-11-09T10:00"),
-		"an ID with the separator":              edit(series, "id", "a|b", "occurrence", "2026-11-09T10:00"),
+		"an ID outside the character set":       edit(series, "event_id", "a b", "occurrence", "2026-11-09T10:00"),
+		"an ID with the separator":              edit(series, "event_id", "a|b", "occurrence", "2026-11-09T10:00"),
 	} {
 		if got, err := decodeOne(t, ev, "Europe/Warsaw"); err == nil {
 			t.Errorf("%s: accepted as %+v", name, got)
@@ -213,7 +213,7 @@ func TestTheOccurrenceGrammarMustFitTheKindOfEvent(t *testing.T) {
 
 func TestAMissingAlwaysPresentMemberIsABackendContractFailure(t *testing.T) {
 	// the always-present members are exactly the ones the Backend writes without omitempty (events.go, type Event)
-	for _, k := range []string{"id", "calendar_id", "title", "start", "end", "all_day", "reminders", "attendees", "status"} {
+	for _, k := range []string{"event_id", "calendar_id", "title", "start", "end", "all_day", "reminders", "attendees", "status"} {
 		if _, err := decodeOne(t, edit(base(), k, nil), "Europe/Warsaw"); err == nil {
 			t.Errorf("an Event without %s was accepted", k)
 		} else {
@@ -234,7 +234,7 @@ func TestAMissingAlwaysPresentMemberIsABackendContractFailure(t *testing.T) {
 		"a signature outside 4":      edit(base(), "signature", "ok"),
 		"a start without offset":     edit(base(), "start", "2026-11-09T10:00:00"),
 		"a start that is no time":    edit(base(), "start", "soon"),
-		"an empty id":                edit(base(), "id", ""),
+		"an empty id":                edit(base(), "event_id", ""),
 		"an empty calendar id":       edit(base(), "calendar_id", ""),
 		"an all-day with no length":  edit(base(), "all_day", true, "start", "2026-11-11T00:00:00+01:00", "end", "2026-11-11T00:00:00+01:00"),
 		"a reminder in no form":      edit(base(), "reminders", []string{"soon"}),
@@ -755,7 +755,7 @@ func TestEventGetTellsTheTwoOccurrencesOfARepeatedHourApart(t *testing.T) {
 	} {
 		r := newRig(t, "")
 		r.withZone(t, "America/New_York")
-		answer := edit(base(), "id", "evt-1", "calendar_id", "cal-1", "zone", "America/New_York", "rrule", "FREQ=HOURLY", "occurrence", "2026-11-01T01:30",
+		answer := edit(base(), "event_id", "evt-1", "calendar_id", "cal-1", "zone", "America/New_York", "rrule", "FREQ=HOURLY", "occurrence", "2026-11-01T01:30",
 			"occurrence_number", 3, "start", tc.start, "end", strings.Replace(tc.start, "01:30", "02:30", 1))
 		withRawManifest(t, r, fixtureRun{strings.Replace(eventGetArgv(r, "cal-1/evt-1@"+tc.arg), "Europe/Warsaw", "America/New_York", 1), string(mustJSON(t, answer)), "", 0})
 		got, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: tc.key, Zone: "America/New_York"})
@@ -794,7 +794,7 @@ func TestEventGetOfAnOccurrenceOfAnEventThatStoppedRepeatingIsNotFound(t *testin
 func TestEventGetSendsAnAllDayOccurrenceAsItsDate(t *testing.T) {
 	r := newRig(t, "")
 	r.withZone(t, "Europe/Warsaw")
-	all := edit(base(), "id", "evt-1", "calendar_id", "cal-1", "all_day", true, "start", "2026-11-12T00:00:00+01:00", "end", "2026-11-13T00:00:00+01:00",
+	all := edit(base(), "event_id", "evt-1", "calendar_id", "cal-1", "all_day", true, "start", "2026-11-12T00:00:00+01:00", "end", "2026-11-13T00:00:00+01:00",
 		"rrule", "FREQ=WEEKLY", "occurrence", "2026-11-12", "occurrence_number", 2, "zone", nil)
 	withRawManifest(t, r, fixtureRun{eventGetArgv(r, "cal-1/evt-1@2026-11-12"), string(mustJSON(t, all)), "", 0})
 	got, err := r.begin(t, 1).Event(context.Background(), port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Key: "20261112", Zone: "Europe/Warsaw"})
@@ -815,7 +815,7 @@ func TestEventGetMapsTheBackendsNoMatchToNotFoundAndOtherFailuresAsEverywhere(t 
 		"expired":          {"", "Error: unauthorized: session expired\n", 2, domain.CodeAuthRequired},
 		"another failure":  {"", "Error: boom (sk-0123456789abcdef)\n", 1, domain.CodeBackendError},
 		"not JSON":         {"nothing here\n", "", 0, domain.CodeBackendContract},
-		"a missing member": {string(mustJSON(t, edit(base(), "id", "evt-1", "calendar_id", "cal-1", "status", nil))), "", 0, domain.CodeBackendContract},
+		"a missing member": {string(mustJSON(t, edit(base(), "event_id", "evt-1", "calendar_id", "cal-1", "status", nil))), "", 0, domain.CodeBackendContract},
 	} {
 		r := newRig(t, "")
 		r.withZone(t, "Europe/Warsaw")
@@ -836,9 +836,9 @@ func TestEventGetMapsTheBackendsNoMatchToNotFoundAndOtherFailuresAsEverywhere(t 
 func TestEventGetRefusesAnAnswerThatIsNotTheEventAskedFor(t *testing.T) {
 	q := port.EventQuery{CalendarID: "cal-1", ID: "evt-1", Zone: "Europe/Warsaw"}
 	for name, answer := range map[string]map[string]any{
-		"another Event":    edit(base(), "id", "evt-2", "calendar_id", "cal-1"),
-		"another Calendar": edit(base(), "id", "evt-1", "calendar_id", "cal-2"),
-		"the Series, not the Occurrence asked for": edit(base(), "id", "evt-1", "calendar_id", "cal-1", "rrule", "FREQ=DAILY",
+		"another Event":    edit(base(), "event_id", "evt-2", "calendar_id", "cal-1"),
+		"another Calendar": edit(base(), "event_id", "evt-1", "calendar_id", "cal-2"),
+		"the Series, not the Occurrence asked for": edit(base(), "event_id", "evt-1", "calendar_id", "cal-1", "rrule", "FREQ=DAILY",
 			"occurrence", "2026-11-10T10:00", "occurrence_number", 2, "start", "2026-11-10T10:00:00+01:00", "end", "2026-11-10T11:00:00+01:00"),
 	} {
 		r := newRig(t, "")
@@ -886,7 +886,7 @@ func TestAKeywordSearchIsOneReadOfEveryRowWithTheKeywordAsOneArgumentAfterTheCal
 	r := newRig(t, "")
 	r.withZone(t, "Europe/Warsaw")
 	zoned := " --profile=main --config=" + r.cfg.ConfigPath + " --output=json --quiet=true --no-input=true --no-log=true --zone=Europe/Warsaw"
-	later, earlier := edit(base(), "id", "evt-2", "start", "2026-11-12T10:00:00+01:00", "end", "2026-11-12T11:00:00+01:00"), base()
+	later, earlier := edit(base(), "event_id", "evt-2", "start", "2026-11-12T10:00:00+01:00", "end", "2026-11-12T11:00:00+01:00"), base()
 	// a keyword that looks like an option stays one argument, glued to its flag; the rows come back unordered
 	withRawManifest(t, r, fixtureRun{"calendar events list" + zoned + " --after=2026-11-09 --before=2026-11-15 --limit=0 --page=0 --calendar=" + recCal +
 		" --keyword=--confirm=x --confirm=mutations=deny", string(whole(t, later, earlier)), "", 0})

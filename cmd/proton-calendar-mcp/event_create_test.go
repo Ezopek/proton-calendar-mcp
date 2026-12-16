@@ -10,12 +10,12 @@ import (
 )
 
 // event_create over real stdio against the fake Backend replaying the set recorded from
-// the pinned Backend (testdata/backend/v5.5.0/create): the creations of the
+// the pinned Backend (testdata/backend/v5.8.1/create): the creations of the
 // write stage, answered by their exact argv, and the reads that event_get then makes.
 // The titles, descriptions and locations below are the scrubbed spellings of the
 // synthetic text the recording sent.
 
-const createDir = "../../testdata/backend/v5.5.0/create/fixtures"
+const createDir = "../../testdata/backend/v5.8.1/create/fixtures"
 
 const readWrite = "mode = \"read-write\"\n"
 

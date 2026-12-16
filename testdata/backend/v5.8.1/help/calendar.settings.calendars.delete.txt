@@ -1,0 +1,19 @@
+Delete calendars, and every event in them.
+
+Asks for your password even when you are signed in, except for a holidays
+calendar. With no terminal to ask, pass --password-file, which takes - for
+stdin. A calendar somebody shared with you is left with `leave` instead.
+
+Usage:
+  proton calendar settings calendars delete REF... [flags]
+
+Examples:
+  proton calendar settings calendars delete Work
+
+Flags:
+  -h, --help                   help for delete
+      --password-file string   Read the account password from a file, or - for stdin
+      --totp string            Two-factor code
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-delete

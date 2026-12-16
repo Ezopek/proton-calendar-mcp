@@ -1,0 +1,17 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==",
+  "event_id": "5aC_BQiu5ioGuesfjf5jPyH8I6gXDkOAvXGglsI3cKleK2KVX1mo7NThObP8QXkXRCq05_8UvvIHZonxo6e7Ta==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "vpi-ouob-a-mpeiu",
+  "start": "2027-11-17T08:00:00Z",
+  "end": "2027-11-17T09:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "5PZQJDXZQ0NY4UCEOGRUDBU981@nxpimd-rqf",
+  "rrule": "FREQ=WEEKLY;COUNT=3",
+  "occurrence_count": 3,
+  "reminders": [],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

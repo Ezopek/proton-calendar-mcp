@@ -13,7 +13,7 @@
 //	smoke --fake <fakeproton> --work <dir> --mode ok|version|checksum --log <file>
 //
 // ok:       the fake is the locked Backend.
-// version:  the fake reports 5.1.0, not the locked 5.6.0.
+// version:  the fake reports 5.1.0, not the locked 5.8.1.
 // checksum: the lock names another checksum than the fake's.
 //
 // It reads no configuration, no credential and no Proton data, opens no socket and
@@ -49,7 +49,7 @@ import (
 	"github.com/Ezopek/proton-calendar-mcp/internal/registry"
 )
 
-const lockedVersion = "5.6.0"
+const lockedVersion = "5.8.1"
 
 type probeIn struct{}
 type probeOut struct {

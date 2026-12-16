@@ -35,14 +35,18 @@ const (
 	dayLayout  = "2006-01-02"
 )
 
-// wireEvent is the Event of v5.5.0 (internal/service/calendar/events.go,
-// type Event). The members the Backend always writes (no omitempty there) are
+// wireEvent is the Event of the pinned Backend (internal/service/calendar/events.go,
+// type Event). Since v5.8.1 its `id` is the full reference `<calendar>/<event>`
+// (with `@<occurrence>` on an Occurrence) and the bare Event ID is `event_id`;
+// ID reads `event_id`, which is what the Server's references have always held.
+// The members the Backend always writes (no omitempty there) are
 // pointers, so that a missing one is seen: id, calendar_id, title, start, end,
 // all_day, reminders, attendees and status. The others are omitted when empty and
 // are then null in the Server's schema. `stored_id` is the record that holds an
 // exception's content; the Server's references never use it.
 type wireEvent struct {
-	ID          *string         `json:"id"`
+	Ref         *string         `json:"id"` // `<calendar>/<event>[@<occurrence>]`: not used, the parts are read from their own members
+	ID          *string         `json:"event_id"`
 	StoredID    *string         `json:"stored_id"`
 	CalendarID  *string         `json:"calendar_id"`
 	Title       *string         `json:"title"`

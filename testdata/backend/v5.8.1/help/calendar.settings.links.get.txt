@@ -1,0 +1,13 @@
+Show one link, URL and all.
+
+Use this to recover a URL you mislaid, rather than revoking the link and
+making a new one. The URL appears here and in no listing.
+
+Usage:
+  proton calendar settings links get REF [flags]
+
+Examples:
+  proton calendar settings links get 'Team feed'
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links-get
