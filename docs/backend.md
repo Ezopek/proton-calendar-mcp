@@ -54,8 +54,13 @@ GitHub-hosted macOS runner; the maintainers do not run it live.
   with the v5.8.1 recordings. Two differences matter. `calendar events update
   --onwards` answers with `"ids"` holding the Series it split off
   (`<calendar>/<event>`, no Occurrence) instead of the target, and adds
-  `"occurrences"`; the adapter accepts exactly that for a `following` change and
-  still answers with the reference of the Occurrence the caller gave, as before.
+  `"occurrences"`; the adapter accepts exactly that for a `following` change, but the Server does
+  not hand the caller the reference of the Occurrence it gave (it is no longer part
+  of the new Series): `followingResult` lists the day the changed Occurrences start
+  on and answers with the reference of the first Occurrence of the new Series
+  (the one whose UID starts with the old UID's local part and `_R`). If it cannot
+  find exactly one such Series, it answers `backend_error`, saying the change was
+  made and not to repeat it.
   And a recurrence rule that is not valid iCalendar (the recorded `FREQ=BOGUS`) is
   refused with exit status 1 and nothing is created (v5.8.1: exit status 7), so the
   Server answers `validation` ("nothing was created") where it answered

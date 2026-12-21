@@ -324,9 +324,11 @@ func (c *Events) updateTimes(in EventUpdateInput, before backend.Event, up *back
 
 // followingResult finds what a change to an Occurrence and every later one made. The
 // Backend ends the Series at the Occurrence before it and gives the later Occurrences a
-// Series of their own, with a new ID, but its confirmation still names the old
-// reference, which no longer resolves. The new Series is the one whose first Occurrence
-// is listed on the day they start on, with a UID the Backend derives from the old one
+// Series of their own, with a new ID. Its confirmation names that Series without an
+// Occurrence, and the adapter reports the Occurrence the caller gave, which is no longer
+// part of the new Series; neither is a reference the caller can use. So the reference
+// returned is that of the first Occurrence of the new Series, the one listed on the day
+// they start on, with a UID the Backend derives from the old one
 // (the old UID, then _R and the key of the Occurrence it was split at). The change has
 // been made at this point; if the Series is not found the answer says so.
 func followingResult(ctx context.Context, sess backend.Session, calendarID string, ref domain.EventRef, before backend.Event, in EventUpdateInput, tz *time.Location) (EventUpdateResult, *domain.Error) {
