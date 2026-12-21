@@ -1,0 +1,4 @@
+Version:   5.10.1
+Go:        go1.27.5
+Platform:  linux/amd64
+Revision:  0636a884a7e9

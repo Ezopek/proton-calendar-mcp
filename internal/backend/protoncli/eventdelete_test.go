@@ -113,6 +113,7 @@ func TestADeletionThatFailsIsReportedHonestlyAndIsNeverRepeated(t *testing.T) {
 		{"exit:3", domain.CodeNotFound, true},
 		{"exit:4", domain.CodeOutcomeUnknown, false},
 		{"exit:5", domain.CodeOutcomeUnknown, false},
+		{"exit:9", domain.CodeOutcomeUnknown, false},
 		{"exit:7", domain.CodeOutcomeUnknown, false},
 		{"exit:130", domain.CodeOutcomeUnknown, false},
 		{"dryrun", domain.CodeOutcomeUnknown, false},

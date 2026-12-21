@@ -59,7 +59,7 @@ func (c createSpec) tail(calendar string) []string {
 // location and two reminders on two channels; a yearly all-day Event with a reminder
 // (a birthday); a weekly Series made in another zone than the default; an all-day
 // Event of three days with a reminder in hours; and one the Backend refuses (a recurrence
-// rule that is none), which records its answer: v5.5.0 words it as an invalid rule and gives it exit status 7.
+// rule that is none), which records its answer: since v5.9.0 the Backend refuses it with exit status 1 (v5.8.1 and earlier: 7).
 var writeSpecs = []createSpec{
 	{zone: "Europe/Warsaw", title: titlePrefix + "timed", start: "2027-03-02T10:00:00+01:00", end: "2027-03-02T10:45:00+01:00",
 		description: "pcm live description", location: "pcm live room", remind: []string{"15m", "1d:email"}},

@@ -128,11 +128,13 @@ func TestAChangeThatFailsIsReportedHonestlyAndIsNeverRepeated(t *testing.T) {
 		{"exit:3", domain.CodeNotFound, true},
 		{"exit:4", domain.CodeOutcomeUnknown, false},
 		{"exit:5", domain.CodeOutcomeUnknown, false},
+		{"exit:9", domain.CodeOutcomeUnknown, false},
 		{"exit:7", domain.CodeOutcomeUnknown, false},
 		{"exit:130", domain.CodeOutcomeUnknown, false},
 		{"dryrun", domain.CodeOutcomeUnknown, false},
 		{"two", domain.CodeOutcomeUnknown, false},
 		{"other-event", domain.CodeOutcomeUnknown, false},
+		{"new-series", domain.CodeOutcomeUnknown, false}, // only --onwards may name another Event of the Calendar
 		{"notjson", domain.CodeOutcomeUnknown, false},
 		{"empty", domain.CodeOutcomeUnknown, false},
 		{"huge", domain.CodeOutcomeUnknown, false},
@@ -175,5 +177,41 @@ func TestADeadlineAfterTheStartOfAChangeIsAnUnknownOutcome(t *testing.T) {
 	}
 	if n := len(r.updates(t)); n != 1 {
 		t.Errorf("started %d times", n)
+	}
+}
+
+// With --onwards the Backend (v5.9.0 and later) answers with the Series it split off, not
+// with the target. That is the change that was asked for: the Tool's reference is the
+// same one a change without it returns, and the answer must still name an Event of the
+// Calendar and no Occurrence.
+func TestAnOnwardsChangeAnswersWithTheSeriesItSplitOff(t *testing.T) {
+	u := port.EventUpdate{CalendarID: "cal-1", ID: "FakeId==", Zone: "Europe/Warsaw", Key: "20261201", Following: true, Title: sp("T")}
+	r := newRig(t, "ok").withWrites(t)
+	got, err := r.update(t, 30*time.Second, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want, _ := domain.EncodeEventRef("FakeId==", "20261201"); got.Ref != want || got.CalendarID != "cal-1" {
+		t.Errorf("%+v", got)
+	}
+	for _, mode := range []string{"new-series-occurrence", "other-event", "two", "dryrun"} {
+		r := newRig(t, "ok").withWrites(t)
+		r.setUpdate(t, mode)
+		f := failure(t, func() error { _, err := r.update(t, 30*time.Second, u); return err }())
+		if f.Code != string(domain.CodeOutcomeUnknown) {
+			t.Errorf("%s: %+v", mode, f)
+		}
+	}
+}
+
+// v5.9.0 adds removed_exceptions to the answer of a change that drops changes made to
+// single Occurrences; v5.9.0's --onwards adds occurrences. Neither is read, neither fails.
+func TestAnAnswerWithTheMembersOfV590IsStillTheConfirmation(t *testing.T) {
+	target := "cal-1/FakeId=="
+	answer := `{"action":"updated","count":1,"dry_run":false,"ids":["` + target + `"],"kind":"event","name":"T",` +
+		`"removed_exceptions":[{"occurrence":"2026-12-01T09:00:00Z","what":"moved"}],"occurrences":3}`
+	got, err := decodeUpdated([]byte(answer), target, port.EventUpdate{CalendarID: "cal-1", ID: "FakeId=="})
+	if err != nil || got.CalendarID != "cal-1" {
+		t.Fatalf("%+v %v", got, err)
 	}
 }

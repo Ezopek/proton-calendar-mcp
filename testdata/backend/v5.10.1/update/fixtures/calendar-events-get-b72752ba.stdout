@@ -1,0 +1,21 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/lpZMuypf5MogAnxbMJYHxXU0Iv-Vplk6rYO5LKnIFad_cle1HM0fU6DLWwubCBJ85fdN56MMh6-Wfg-0JT-26V==@2027-06-23T09:00",
+  "event_id": "lpZMuypf5MogAnxbMJYHxXU0Iv-Vplk6rYO5LKnIFad_cle1HM0fU6DLWwubCBJ85fdN56MMh6-Wfg-0JT-26V==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "dtd-litg-o-hnu",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-06-23T09:00:00+02:00",
+  "end": "2027-06-23T10:00:00+02:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "0RPCJ0MV6Z88IP6RCI63ENFIQX@vegroc-nbi",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-06-23T09:00",
+  "occurrence_number": 2,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

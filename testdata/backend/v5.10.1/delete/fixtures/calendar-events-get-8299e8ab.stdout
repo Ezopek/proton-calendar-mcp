@@ -1,0 +1,18 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/e1eYOny2DGUOV97-qBrnfYbE9e6t6K-W86bFPIsQUHMRaTwpp2wCgbROfq34d5nOIGrl0r6Y8SMoj47y1PGUiA==",
+  "event_id": "e1eYOny2DGUOV97-qBrnfYbE9e6t6K-W86bFPIsQUHMRaTwpp2wCgbROfq34d5nOIGrl0r6Y8SMoj47y1PGUiA==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "bgg-xlvu-v-hffrdt",
+  "start": "2027-12-01T00:00:00Z",
+  "end": "2027-12-02T00:00:00Z",
+  "all_day": true,
+  "uid": "UQZUHZA71TUCO8GBKWEI0VD713@lgvrck-xxm",
+  "rrule": "FREQ=WEEKLY;COUNT=3",
+  "occurrence_count": 2,
+  "reminders": [
+    "1d"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

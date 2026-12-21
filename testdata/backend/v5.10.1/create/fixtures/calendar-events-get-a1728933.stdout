@@ -1,0 +1,20 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/gEtb4ZucgRi0MBGKl1OTiBWXE_mhno9NnIGFYk6xLXeet3WeEAH6cygUDpOEU0osu941bXzlFWENn3dXZzkXPp==",
+  "event_id": "gEtb4ZucgRi0MBGKl1OTiBWXE_mhno9NnIGFYk6xLXeet3WeEAH6cygUDpOEU0osu941bXzlFWENn3dXZzkXPp==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "kob-comg-eoksx",
+  "location": "wpb vtho bcrv",
+  "description": "lhv kgtr pslowckvevy",
+  "start": "2027-03-02T10:00:00+01:00",
+  "end": "2027-03-02T10:45:00+01:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "QS0TKGQ9B3IZ7EPCKGMRO2HGDD@jxbyra-syg",
+  "reminders": [
+    "1d:email",
+    "15m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

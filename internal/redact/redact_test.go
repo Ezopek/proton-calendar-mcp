@@ -95,8 +95,8 @@ func TestNothingElseIsTouched(t *testing.T) {
 	for _, text := range []string{
 		"exit status 3",
 		"no such calendar",
-		"the Backend reports version 5.8.1, the lock expects 5.6.1",
-		"doctor --gate-only: ok: Backend 5.8.1, sha256 " + digest,
+		"the Backend reports version 5.10.1, the lock expects 5.6.1",
+		"doctor --gate-only: ok: Backend 5.10.1, sha256 " + digest,
 		"backend/proton has SHA-256 " + digest + ", the lock expects " + digest,
 		"revision fd3d3ad200b6 on linux/amd64",
 		"event 3f2b6c9e-1d4a-4b7e-8c2d-5e6f7a8b9c0d starts 2026-11-07T10:00:00Z",

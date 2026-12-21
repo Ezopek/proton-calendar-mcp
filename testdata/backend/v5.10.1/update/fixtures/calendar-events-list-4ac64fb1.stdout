@@ -1,0 +1,45 @@
+{
+  "count": 2,
+  "events": [
+    {
+      "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/GvPm5McI-KSppePnKG2Mwh8MuNfoUkGQfcGs3L2hYi3psdJ8HRsdOYpGX-UI9eTfH1m7GIl10ybLwVC1I99ZXS==@2027-07-22T11:00",
+      "event_id": "GvPm5McI-KSppePnKG2Mwh8MuNfoUkGQfcGs3L2hYi3psdJ8HRsdOYpGX-UI9eTfH1m7GIl10ybLwVC1I99ZXS==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "vhz-vxxy-s-rao-0",
+      "description": "ddc fdwiht wxquhchimqo",
+      "start": "2027-07-22T11:00:00+02:00",
+      "end": "2027-07-22T12:00:00+02:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "UES16NUHW4CJDPXQNXT30M7EXL_R20270721T090000@bvgwof-wwz",
+      "rrule": "FREQ=WEEKLY;COUNT=2",
+      "occurrence": "2027-07-22T11:00",
+      "occurrence_number": 1,
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    },
+    {
+      "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B==@2027-07-22T12:00",
+      "event_id": "C0BRcaGZ_jgogPVDJaiU9idjphldsVjBw_985PVu4QUr7SnjRvJS2cZmoDIePEeoS3uGhst16TTjoO-bPFvw9B==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "Asfyij 20SG Bga Avdg",
+      "start": "2027-07-22T12:00:00+02:00",
+      "end": "2027-07-22T13:00:00+02:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "YQ300MiZBbf_Agu_neIPkLbQ5XO4@ewymhl.kk",
+      "rrule": "FREQ=WEEKLY",
+      "occurrence": "2027-07-22T12:00",
+      "occurrence_number": 36,
+      "reminders": [],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 2
+}

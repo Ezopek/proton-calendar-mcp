@@ -1,0 +1,22 @@
+List the links you have published.
+
+The URLs are not shown: each one opens its calendar for anybody holding it.
+To read a URL, use `links get`.
+
+Usage:
+  proton calendar settings links list [flags]
+
+Examples:
+  proton calendar settings links list
+  proton calendar settings links list --calendar Work
+
+Flags:
+      --calendar string   Which calendar, by name or ID (default: all of them)
+      --desc              Reverse the order
+  -h, --help              help for list
+      --limit int         How many links per page; 0 for all of them
+      --page int          Which page of results, counting from zero
+      --sort string       Order by: calendar, created, name (default "calendar")
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links-list

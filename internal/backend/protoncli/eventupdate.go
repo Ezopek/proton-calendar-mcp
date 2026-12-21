@@ -3,6 +3,7 @@ package protoncli
 import (
 	"context"
 	"encoding/json/v2"
+	"strings"
 
 	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
 	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
@@ -111,7 +112,9 @@ func decodeUpdated(out []byte, target string, u port.EventUpdate, opts ...json.O
 		w.Kind == nil || *w.Kind != "event" {
 		return port.EventUpdated{}, unknownOutcome("the Backend's answer to the change was not the confirmation of one Event")
 	}
-	if (*w.IDs)[0] != target {
+	// With --onwards (v5.9.0 and later) the Backend names the Series it split off, an
+	// Event of the same Calendar without an Occurrence, instead of the target.
+	if got := (*w.IDs)[0]; got != target && !(u.Following && newSeriesOf(got, u.CalendarID)) {
 		return port.EventUpdated{}, unknownOutcome("the Backend's answer to the change named another Event than the one asked for")
 	}
 	ref, err := domain.EncodeEventRef(u.ID, u.Key)
@@ -119,4 +122,11 @@ func decodeUpdated(out []byte, target string, u port.EventUpdate, opts ...json.O
 		return port.EventUpdated{}, unknownOutcome("the Backend's answer to the change held an Event ID the Server cannot use")
 	}
 	return port.EventUpdated{Ref: ref, CalendarID: u.CalendarID}, nil
+}
+
+// newSeriesOf reports whether id is `<calendar>/<event>` of the given Calendar: an
+// Event ID that names no Occurrence.
+func newSeriesOf(id, calendarID string) bool {
+	event, ok := strings.CutPrefix(id, calendarID+"/")
+	return ok && event != "" && !strings.ContainsAny(event, "/@")
 }

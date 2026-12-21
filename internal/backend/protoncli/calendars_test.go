@@ -18,8 +18,8 @@ import (
 // The recorded set and the synthetic sets. The synthetic
 // ones are in the Backend's recorded shape, with placeholders on example.test.
 const (
-	recordedSet = "../../../testdata/backend/v5.8.1/fixtures"
-	syntheticIn = "../../../testdata/synthetic/v5.8.1/"
+	recordedSet = "../../../testdata/backend/v5.10.1/fixtures"
+	syntheticIn = "../../../testdata/synthetic/v5.10.1/"
 )
 
 const (

@@ -1,0 +1,21 @@
+Print each reminder as it comes due, until you stop it.
+
+Reminders land on the second. Calendars are re-read as it runs, so an event
+added while it is watching still reminds you.
+
+Each line says what a desktop notification would say.
+
+Usage:
+  proton calendar reminders watch [flags]
+
+Examples:
+  proton calendar reminders watch
+  proton calendar reminders watch --calendar Work
+  proton calendar reminders watch --output json
+
+Flags:
+      --calendar string   Which calendar, by name or ID (default: all of them)
+  -h, --help              help for watch
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/reminders/#watch

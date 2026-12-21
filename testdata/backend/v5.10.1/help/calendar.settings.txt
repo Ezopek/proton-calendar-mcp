@@ -1,0 +1,15 @@
+How Calendar behaves
+
+Usage:
+  proton calendar settings <command>
+
+Commands:
+  calendars  The calendars you keep events in
+  get        Show the calendar settings now in effect
+  holidays   Public holidays calendars you can add
+  links      Links that open a calendar for anyone
+  list       List the calendar settings that can be changed
+  set        Change one calendar setting
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/

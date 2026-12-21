@@ -1,0 +1,17 @@
+Change what somebody may do with a calendar.
+
+Name them by address. It works whether they have accepted the calendar or
+still have it pending.
+
+Usage:
+  proton calendar settings calendars share update REF EMAIL [flags]
+
+Examples:
+  proton calendar settings calendars share update Work jane@proton.me --access viewer
+
+Flags:
+      --access string   What they may do with it: viewer, editor (default "viewer")
+  -h, --help            help for update
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-share-update
