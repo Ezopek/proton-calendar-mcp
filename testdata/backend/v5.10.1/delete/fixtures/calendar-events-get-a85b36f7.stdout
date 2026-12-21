@@ -1,0 +1,21 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/vEG21-tfs6G3zTmBs3ZAKq7b0UzzRfn8OFbA_kegr1DGZXDkYL4DbBrzh9YNKBPF2QUTc41wVIjvld53gqQoqp==@2027-09-22T07:00",
+  "event_id": "vEG21-tfs6G3zTmBs3ZAKq7b0UzzRfn8OFbA_kegr1DGZXDkYL4DbBrzh9YNKBPF2QUTc41wVIjvld53gqQoqp==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "lon-yhfo-j-gbs",
+  "description": "zaz ycvqsk tledxgcooux",
+  "start": "2027-09-22T07:00:00Z",
+  "end": "2027-09-22T08:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "0HAGNNONGXLOXQSIT8KYMFDSRF@sjmyuz-pzw",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-09-22T07:00",
+  "occurrence_number": 3,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

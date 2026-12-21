@@ -1,0 +1,14 @@
+Pages where people book a time with you
+
+Usage:
+  proton calendar booking-pages <command>
+
+Commands:
+  create  Make a booking page and print its link
+  delete  Delete booking pages
+  get     Show one booking page, link and all
+  list    List your booking pages
+  update  Change what a booking page offers
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/booking-pages/

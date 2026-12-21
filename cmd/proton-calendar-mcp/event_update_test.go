@@ -11,14 +11,14 @@ import (
 )
 
 // event_update over real stdio against the fake Backend replaying the set recorded from
-// the pinned Backend (testdata/backend/v5.8.1/update): each scenario creates a synthetic
+// the pinned Backend (testdata/backend/v5.10.1/update): each scenario creates a synthetic
 // Event (event_create), changes it (event_update), and reads it back with event_get in
 // another zone. The Backend has no state, so the set holds the state before the change in
 // the default zone, where event_update reads it, and the state after it in UTC, where
 // event_get does. The titles, descriptions and locations below are the scrubbed spellings
 // of the synthetic text the recording sent.
 
-const updateDir = "../../testdata/backend/v5.8.1/update/fixtures"
+const updateDir = "../../testdata/backend/v5.10.1/update/fixtures"
 
 const (
 	synthDescription = "ddc fdwiht wxquhchimqo"

@@ -145,6 +145,7 @@ func TestACreationThatFailsIsReportedHonestlyAndIsNeverRepeated(t *testing.T) {
 		// everything else after a start is unknown, a network failure (5) included
 		{"exit:4", domain.CodeOutcomeUnknown, false, false},
 		{"exit:5", domain.CodeOutcomeUnknown, false, false},
+		{"exit:9", domain.CodeOutcomeUnknown, false, false},
 		{"exit:6", domain.CodeOutcomeUnknown, false, false},
 		{"exit:7", domain.CodeOutcomeUnknown, false, false},
 		{"exit:130", domain.CodeOutcomeUnknown, false, false},
@@ -226,13 +227,12 @@ func TestReminderTextIsTheBackendsOwnSpelling(t *testing.T) {
 	}
 }
 
-// The recorded creation of an Event with a recurrence rule that is none: v5.5.0 words it
-// as an invalid rule and exits with status 7, the one it calls a bug of its own. The
-// Server cannot tell that nothing was created from that status, so it says what it
-// does not know.
-func TestTheRecordedRefusalOfAnInvalidRuleIsAnUnknownOutcome(t *testing.T) {
+// The recorded creation of an Event with a recurrence rule that is none: since v5.9.0
+// the Backend refuses it before it sends anything, with exit status 1 (v5.8.1 and
+// earlier exited with status 7 and the Server could only say the outcome was unknown).
+func TestTheRecordedRefusalOfAnInvalidRuleSaysNothingWasCreated(t *testing.T) {
 	r := newRig(t, "ok").withWrites(t)
-	dir, err := filepath.Abs("../../../testdata/backend/v5.8.1/create/fixtures")
+	dir, err := filepath.Abs("../../../testdata/backend/v5.10.1/create/fixtures")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestTheRecordedRefusalOfAnInvalidRuleIsAnUnknownOutcome(t *testing.T) {
 	// the argv of the recorded refusal gives what to ask for: the Calendar's ID, the title and the times
 	var argv []string
 	for _, a := range set.Entries() {
-		if res, _ := set.Lookup(a); len(a) > 3 && strings.Join(a[:3], " ") == "calendar events create" && res.Exit == 7 {
+		if res, _ := set.Lookup(a); len(a) > 3 && strings.Join(a[:3], " ") == "calendar events create" && res.Exit == 1 {
 			argv = a
 		}
 	}
@@ -265,7 +265,7 @@ func TestTheRecordedRefusalOfAnInvalidRuleIsAnUnknownOutcome(t *testing.T) {
 		CalendarID: flag("calendar"), Zone: flag("zone"), Title: flag("title"), Start: flag("start"), End: flag("end"), RRule: flag("rrule"),
 	})
 	f := failure(t, err)
-	if f.Code != string(domain.CodeOutcomeUnknown) || f.Retryable || !strings.Contains(f.Message, "events_list") || strings.Contains(f.Message, "recurrence") {
+	if f.Code != string(domain.CodeValidation) || f.Retryable || !strings.Contains(f.Message, "nothing was created") || strings.Contains(f.Message, "recurrence") {
 		t.Fatalf("%+v", f)
 	}
 	if n := len(r.creates(t)); n != 1 {

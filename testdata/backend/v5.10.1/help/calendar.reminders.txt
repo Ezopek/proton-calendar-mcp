@@ -1,0 +1,11 @@
+The notifications your events will raise
+
+Usage:
+  proton calendar reminders <command>
+
+Commands:
+  list   List the reminders due in a date range
+  watch  Print each reminder as it comes due
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/reminders/

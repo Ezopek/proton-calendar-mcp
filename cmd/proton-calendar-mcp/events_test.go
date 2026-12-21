@@ -17,7 +17,7 @@ import (
 // synthetic sets (testdata/synthetic) cover several Calendars, a
 // Series in another zone, paging and a missing member.
 
-const recordedDir = "../../testdata/backend/v5.8.1/fixtures"
+const recordedDir = "../../testdata/backend/v5.10.1/fixtures"
 
 const mondayMorning = "2026-11-09T08:30:00Z" // 09:30 in Warsaw
 

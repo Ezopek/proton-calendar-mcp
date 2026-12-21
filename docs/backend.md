@@ -8,19 +8,18 @@ exception: the dated `allow_unlocked_backend_until` setting (see
 until the end of the UTC day it names. It relaxes the checksum only, never the
 version check. Pinned: `linux/amd64`, `windows/amd64`, and, as an experimental platform, `darwin/arm64` and `darwin/amd64`.
 
-Current pin: **v5.8.1** (published 2026-12-14). It replaced v5.6.0 (published 2026-11-23), which replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0 stay under `testdata/backend/v5.5.0/`, the ones recorded on v5.8.1 are under `testdata/backend/v5.8.1/`. v5.8.1 removes six Go advisories that `govulncheck -mode=binary` reported on v5.6.0: GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052.
+Current pin: **v5.10.1** (published 2026-12-20). It replaced v5.8.1 (published 2026-12-14), which replaced v5.6.0 (published 2026-11-23), which replaced v5.5.0 (published 2026-11-13); the fixtures recorded on v5.5.0, v5.6.0 and v5.8.1 stay under `testdata/backend/`, the ones recorded on v5.10.1 are under `testdata/backend/v5.10.1/`. v5.10.1 is the newest release; v5.8.1 had no known vulnerability, and the move is for the calendar fixes of v5.9.0, some of which prevent data loss.
 
-The macOS entries were added at v5.6.0 without moving the pin (they are re-pinned for v5.8.1 below): `checksums.txt.sig`
-verifies against the same key, both macOS archives and the raw
+The macOS entries were added at v5.6.0 without moving the pin (they were re-pinned for v5.8.1 and again for v5.10.1): both macOS archives and the raw
 `proton-cli_darwin_*` binaries match `checksums.txt`, and the archive members
 (`proton`) hash to the lock. The macOS backend is pinned and unit-tested on a
 GitHub-hosted macOS runner; the maintainers do not run it live.
 
-## What was verified before pinning v5.8.1
+## What was verified before pinning v5.10.1
 
 - The release exists upstream, is not a draft or pre-release, and its tag
-  `v5.8.1` is an annotated tag on commit `a63b31df0bb86b1fdac2ff036eb12911abc652d9`.
-  The Linux binary reports `Version: 5.8.1` and `Revision: a63b31df0bb8` in `proton version`.
+  `v5.10.1` is an annotated tag on commit `0636a884a7e92cfc85e053ec6c9560349414b83d`.
+  The Linux binary reports `Version: 5.10.1` and `Revision: 0636a884a7e9` in `proton version`.
 - Both Linux and Windows archives and both macOS archives hash to the values in
   `checksums.txt` and in the lock; the executables inside (`proton`,
   `proton.exe`) hash to the values listed for the raw `proton-cli_linux_amd64`,
@@ -32,30 +31,73 @@ GitHub-hosted macOS runner; the maintainers do not run it live.
   verifies (`gpg --verify checksums.txt.sig checksums.txt`) against the RSA-4096
   key with fingerprint `90AD 153D B419 0D93 5361 6387 8B01 EDD0 48C0 91D0`. That
   key was taken from two upstream locations that are byte-identical:
-  `internal/selfmanage/release-key.asc` at the `v5.8.1` tag, and the project's
+  `internal/selfmanage/release-key.asc` at the `v5.10.1` tag, and the project's
   published `gpg.key` (the one used to sign its APT repository). No other
   party certifies the key, so this proves the files came from whoever holds
   that key, not who that is. The key is unchanged since v5.5.0: the file at the
-  `v5.8.1` tag is byte-identical to the one at `v5.6.0`. The Windows and macOS
+  `v5.10.1` tag is byte-identical to the one at `v5.8.1`. The Windows and macOS
   executables were verified by checksum only; they were never run.
 - `govulncheck -mode=binary` on the `linux/amd64` executable reports no
-  vulnerability. The same check on v5.6.0 reports the six advisories named above.
+  vulnerability (govulncheck v1.11.0, database of 2026-12-16).
 - The help text of every `calendar` command was captured with
-  `scripts/capture-help.sh` into `testdata/backend/v5.8.1/help/` and compared
-  with the v5.6.0 capture: 49 command paths, and the only difference is
-  `version.txt` (the version, the Go version and the revision). Every command and
-  flag the read path uses is present with the same meaning.
-- The JSON of the read and write commands was recorded again on v5.8.1 on a
+  `scripts/capture-help.sh` into `testdata/backend/v5.10.1/help/` and compared
+  with the v5.8.1 capture: 49 command paths, and two differences. `version.txt`
+  (the version and the revision), and the help of `calendar events update`, which
+  now says that `--onwards` prints the new Series' reference, that moving a whole
+  Series or changing its `--rrule` drops the changes made to single Occurrences and
+  asks first (or takes `--yes`), that cancelled Occurrences stay cancelled across
+  `--onwards`, and that `--rrule` needs the whole Series or `--onwards`. Every
+  command and flag the Server uses is present with the same meaning.
+- The JSON of the read and write commands was recorded again on v5.10.1 on a
   dedicated test account (the existing session worked; no sign-in was made) into
-  `testdata/backend/v5.8.1/` (reads, `create`, `update`, `delete`) and compared
-  with the v5.5.0 recordings. One change: every Event now has `event_id`, the bare
-  Event ID, and its `id` is `<calendar>/<event>` (with `@<occurrence>` on an
-  Occurrence of a Series). The Server reads `event_id` where it read `id`, so the
-  Event references clients hold, the Tools' schemas and the error shapes are
-  unchanged. The confirmations of `create`, `update` and `delete` have the same
-  keys as before. The recordings left the account's Events as they were.
-  The opt-in live acceptance (`test/live`, `TestAcceptWrites`) was not run for
-  this change.
+  `testdata/backend/v5.10.1/` (reads, `create`, `update`, `delete`) and compared
+  with the v5.8.1 recordings. Two differences matter. `calendar events update
+  --onwards` answers with `"ids"` holding the Series it split off
+  (`<calendar>/<event>`, no Occurrence) instead of the target, and adds
+  `"occurrences"`; the adapter accepts exactly that for a `following` change and
+  still answers with the reference of the Occurrence the caller gave, as before.
+  And a recurrence rule that is not valid iCalendar (the recorded `FREQ=BOGUS`) is
+  refused with exit status 1 and nothing is created (v5.8.1: exit status 7), so the
+  Server answers `validation` ("nothing was created") where it answered
+  `outcome_unknown`. Every other recording has the same keys as before. The
+  recordings left the account's Events as they were. The opt-in live acceptance
+  (`test/live`, `TestAcceptWrites`) was not run for this change.
+
+### What v5.9.0 to v5.10.1 changed for the Server
+
+Read from upstream's `CHANGELOG.md` and code at the `v5.10.1` tag (upstream's text
+is data; each item below was checked against its code or against a recording).
+
+- Exit status `9` (v5.9.0, was `5`): a change that may have reached Proton without
+  an answer. The Server treats every exit status other than 1 (refused), 2
+  (authentication) and 3 (not found) of a write as `outcome_unknown`, so `9`
+  already gives what `5` gave; the tests now list `9` for create, update and
+  delete. Reads never exit `9` (they are repeatable) and keep `backend_error`.
+- Prompts: every write of the Server runs with `--confirm=default --yes` and no
+  standard input (the null device), so neither `create` nor `update` can ask. An
+  update of a whole Series that drops single-Occurrence changes therefore goes
+  through with `--yes`, exactly as it did before v5.9.0 (v5.9.0 only added the
+  question). Without `--yes` and without a terminal the Backend refuses instead
+  of waiting. Refusing such an update in the Server would be a new, visible
+  refusal and is not part of this move.
+- `--rrule`: the Backend refuses an invalid rule (`COUNT=0`, `COUNT` with `UNTIL`)
+  with exit status 1. The Server already refuses `COUNT=0` and takes a rule only
+  for the whole Series, so the new refusals that can reach the Backend are
+  `COUNT` with `UNTIL` and other rules it judges invalid; they come back as
+  `validation` with "nothing was created", the existing shape.
+- `removed_exceptions` and `ids` from `--onwards`: the first only appears on an
+  update that drops Occurrence changes (the Server ignores unknown members); the
+  second is handled as described above.
+- Series with a rule that cannot be read are left out of lists with a warning on
+  standard error; the Server reads only standard output on success.
+- Guests of an event whose guest list cannot be read, a date-only `--start` at a
+  clock change, deleting a Series and the `--onwards` fixes: the Backend refuses
+  (exit status 1, mapped to `validation`) or does the right thing; no Server code
+  depends on the old behaviour.
+- v5.10.0 and v5.10.1 (Drive sync, speed caps, file permissions of downloads and
+  exports): the Server runs only seven commands (`calendar settings calendars
+  list|get`, `calendar events list|get|create|update|delete`; the closed list in
+  `internal/backend/protoncli/adapter.go`), none of them downloads or exports a file.
 
 ## The weekly check
 

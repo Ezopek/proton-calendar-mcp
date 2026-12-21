@@ -1,0 +1,14 @@
+Links that open a calendar for anyone
+
+Usage:
+  proton calendar settings links <command>
+
+Commands:
+  create  Publish a calendar as a link anyone can follow
+  get     Show one link, URL and all
+  list    List the links you have published
+  revoke  Stop a link working
+  update  Rename a link
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links

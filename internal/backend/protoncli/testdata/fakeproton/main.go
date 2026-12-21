@@ -12,14 +12,14 @@
 //
 // What it does is chosen by files next to it, named after its own path:
 //
-//	<exe>.version   the version to report (default 5.8.1)
+//	<exe>.version   the version to report (default 5.10.1)
 //	<exe>.mode      for the read: ok (default) | expired | unsigned | hv | hv-refused |
 //	                hv-browser | exit2 | exit:N | notjson | sleep:MS
 //	<exe>.signin    for account login/logout: ok (default) | fail:N | pinned-interrupt
 //	<exe>.create    for calendar events create: ok (default; one Event in the Calendar of --calendar=) |
 //	                dryrun | two | other-calendar | bad-id | notjson | empty | huge | exit:N | sleep:MS
-//	<exe>.update    for calendar events update: ok (default; the target as it was given) |
-//	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
+//	<exe>.update    for calendar events update: ok (default; the target as it was given, the split-off Series with --onwards) |
+//	                dryrun | two | other-event | new-series | new-series-occurrence | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.delete    for calendar events delete: ok (default; the target as it was given) |
 //	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.fixtures  the path of a fixture set written by tools/fixturerecord. When it is
@@ -55,6 +55,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,7 +98,7 @@ func main() {
 	record(exe, map[string]any{"argv": args, "cwd": cwd, "env_names": names})
 	switch {
 	case len(args) == 1 && args[0] == "version":
-		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.8.1"))
+		fmt.Printf("Version:   %s\nGo:        go1.27.0\nPlatform:  test/fake\nRevision:  000000000000\n", read(exe+".version", "5.10.1"))
 	case read(exe+".fixtures", "") != "":
 		replay(read(exe+".fixtures", ""), args)
 	case len(args) >= 3 && strings.Join(args[:3], " ") == "calendar events create":
@@ -272,9 +273,16 @@ func update(exe string, args []string) {
 		b, _ := json.Marshal(map[string]any{"action": "updated", "count": count, "dry_run": dry, "ids": ids, "kind": "event", "name": title})
 		fmt.Println(string(b))
 	}
+	onwards := slices.Contains(args, "--onwards=true")
+	cal, _, _ := strings.Cut(target, "/")
 	switch {
+	case mode == "ok" && onwards, mode == "new-series":
+		// v5.9.0 and later: --onwards names the Series it split off, not the target
+		out(false, 1, cal+"/FakeNewSeries0123456789_-==")
 	case mode == "ok":
 		out(false, 1, target)
+	case mode == "new-series-occurrence":
+		out(false, 1, cal+"/FakeNewSeries0123456789_-==@2026-12-01")
 	case mode == "dryrun":
 		out(true, 1, target)
 	case mode == "two":

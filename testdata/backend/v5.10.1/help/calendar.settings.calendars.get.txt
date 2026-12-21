@@ -1,0 +1,10 @@
+Show one calendar, with the defaults it gives new events
+
+Usage:
+  proton calendar settings calendars get REF [flags]
+
+Examples:
+  proton calendar settings calendars get Work
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-get

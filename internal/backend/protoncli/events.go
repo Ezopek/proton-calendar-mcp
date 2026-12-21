@@ -36,7 +36,7 @@ const (
 )
 
 // wireEvent is the Event of the pinned Backend (internal/service/calendar/events.go,
-// type Event). Since v5.8.1 its `id` is the full reference `<calendar>/<event>`
+// type Event). Since v5.10.1 its `id` is the full reference `<calendar>/<event>`
 // (with `@<occurrence>` on an Occurrence) and the bare Event ID is `event_id`;
 // ID reads `event_id`, which is what the Server's references have always held.
 // The members the Backend always writes (no omitempty there) are

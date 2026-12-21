@@ -1,0 +1,21 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/IgRW3BNfmLgK9WhG3iJW8ZgiS34mqJn7WBQo61CFX6uqfPMRQvs2gwZuHym0oBsLbsnhKD15k4TtQp0vLMX6NA==@2027-07-21T09:00",
+  "event_id": "IgRW3BNfmLgK9WhG3iJW8ZgiS34mqJn7WBQo61CFX6uqfPMRQvs2gwZuHym0oBsLbsnhKD15k4TtQp0vLMX6NA==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "xgs-ucqe-w-avd",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-07-21T09:00:00+02:00",
+  "end": "2027-07-21T10:00:00+02:00",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "UES16NUHW4CJDPXQNXT30M7EXL@bvgwof-wwz",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-07-21T09:00",
+  "occurrence_number": 3,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

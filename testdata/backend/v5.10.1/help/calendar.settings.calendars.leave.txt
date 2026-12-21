@@ -1,0 +1,12 @@
+Leave calendars somebody shared with you.
+
+Only the calendar's owner can give it to you again.
+
+Usage:
+  proton calendar settings calendars leave REF... [flags]
+
+Examples:
+  proton calendar settings calendars leave Team
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#calendars-leave

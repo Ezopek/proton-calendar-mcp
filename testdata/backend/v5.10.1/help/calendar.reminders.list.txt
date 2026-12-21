@@ -1,0 +1,29 @@
+List every reminder your events will raise between two dates.
+
+With neither --after nor --before it covers the next 30 days, starting today.
+With one of them, it covers the 30 days starting or ending there.
+
+A reminder is listed on the day it goes off, not the day its event is on.
+An event with two reminders is two rows; a recurring event is one row per
+occurrence.
+
+Emailed reminders are sent by Proton and are left out.
+
+Usage:
+  proton calendar reminders list [flags]
+
+Examples:
+  proton calendar reminders list
+  proton calendar reminders list --after 2026-04-20 --before 2026-04-21
+  proton calendar reminders list --calendar Work --output json
+
+Flags:
+      --after string      First day to include (YYYY-MM-DD)
+      --before string     Last day to include (YYYY-MM-DD)
+      --calendar string   Which calendar, by name or ID (default: all of them)
+  -h, --help              help for list
+      --limit int         How many reminders per page; 0 for all of them
+      --page int          Which page of results, counting from zero
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/reminders/#list

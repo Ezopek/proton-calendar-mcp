@@ -1,0 +1,10 @@
+Public holidays calendars you can add
+
+Usage:
+  proton calendar settings holidays <command>
+
+Commands:
+  list  List the public holidays calendars you can add
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#holidays

@@ -1,0 +1,22 @@
+Rename a link.
+
+The name is yours alone and is never shown to anyone following the link.
+--clear-name takes it off again.
+
+What a link shows, and the URL it is opened at, cannot be changed: make
+another link for that.
+
+Usage:
+  proton calendar settings links update REF [flags]
+
+Examples:
+  proton calendar settings links update 'Team feed' --name 'Team, read-only'
+  proton calendar settings links update 'Team feed' --clear-name
+
+Flags:
+      --clear-name    Remove the link's name
+  -h, --help          help for update
+      --name string   New name, which only you see
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#links-update

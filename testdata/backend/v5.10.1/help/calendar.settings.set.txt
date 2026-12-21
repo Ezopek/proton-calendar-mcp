@@ -1,0 +1,12 @@
+Change one calendar setting
+
+Usage:
+  proton calendar settings set KEY VALUE [flags]
+
+Examples:
+  proton calendar settings set view week
+  proton calendar settings set primary-timezone Europe/Vienna
+  proton calendar settings set auto-add-meet-links off
+
+Global flags:    proton --help
+Full reference:  https://proton-cli.lerchster.dev/calendar/settings/#set

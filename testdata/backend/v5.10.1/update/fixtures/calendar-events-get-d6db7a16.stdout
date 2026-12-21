@@ -1,0 +1,22 @@
+{
+  "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/lpZMuypf5MogAnxbMJYHxXU0Iv-Vplk6rYO5LKnIFad_cle1HM0fU6DLWwubCBJ85fdN56MMh6-Wfg-0JT-26V==@2027-06-23T07:00",
+  "event_id": "lpZMuypf5MogAnxbMJYHxXU0Iv-Vplk6rYO5LKnIFad_cle1HM0fU6DLWwubCBJ85fdN56MMh6-Wfg-0JT-26V==",
+  "stored_id": "47aQBO8gcoNzMyL8VsbhFW1_2t2JoGkmWnMEDgDG10088ofJD5l-UGersIzb6XLEQ949dYLA3px81uBxr4OGmI==",
+  "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+  "title": "vvq-mcik-x-igu-1",
+  "description": "ddc fdwiht wxquhchimqo",
+  "start": "2027-06-24T12:00:00Z",
+  "end": "2027-06-24T13:00:00Z",
+  "all_day": false,
+  "zone": "Europe/Warsaw",
+  "uid": "0RPCJ0MV6Z88IP6RCI63ENFIQX@vegroc-nbi",
+  "rrule": "FREQ=WEEKLY;COUNT=4",
+  "occurrence": "2027-06-23T07:00",
+  "occurrence_number": 2,
+  "reminders": [
+    "10m"
+  ],
+  "attendees": [],
+  "status": "confirmed",
+  "signature": "verified"
+}

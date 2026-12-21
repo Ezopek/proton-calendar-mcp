@@ -8,13 +8,13 @@ import (
 )
 
 // event_delete over real stdio against the fake Backend replaying the set recorded from the
-// pinned Backend (testdata/backend/v5.8.1/delete): each scenario creates a synthetic Event
+// pinned Backend (testdata/backend/v5.10.1/delete): each scenario creates a synthetic Event
 // (event_create), deletes it (event_delete), and reads what is left with event_get in another
 // zone. The Backend has no state, so the set holds the state before the deletion in the default
 // zone, where event_delete reads it, and the state after it in UTC, where event_get does. The
 // titles and the description are the scrubbed spellings of the synthetic text the recording sent.
 
-const deleteDir = "../../testdata/backend/v5.8.1/delete/fixtures"
+const deleteDir = "../../testdata/backend/v5.10.1/delete/fixtures"
 
 // the scrubbed spellings of the titles of the recording (test/live, deleteSpecs)
 const (
