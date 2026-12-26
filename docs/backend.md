@@ -80,19 +80,24 @@ is data; each item below was checked against its code or against a recording).
   delete. Reads never exit `9` (they are repeatable) and keep `backend_error`.
 - Prompts: every write of the Server runs with `--confirm=default --yes` and no
   standard input (the null device), so neither `create` nor `update` can ask. An
-  update of a whole Series that drops single-Occurrence changes therefore goes
-  through with `--yes`, exactly as it did before v5.9.0 (v5.9.0 only added the
-  question). Without `--yes` and without a terminal the Backend refuses instead
-  of waiting. Refusing such an update in the Server would be a new, visible
-  refusal and is not part of this move.
+  update of a whole Series that drops single-Occurrence changes would go
+  through with `--yes` (v5.9.0 only added the question), so the Server asks
+  first: for `scope` `series` or `following` of a repeating Event it runs the
+  update once as a dry run (`--dry-run`, an allowed kind in `read-write` mode)
+  and reads `removed_exceptions` (`occurrence`, and `change`, `edited` or
+  `cancelled`, recorded in `testdata/backend/v5.10.1/drop`). A non-empty list
+  is refused by the Server (`validation`, field `drop_occurrence_changes`)
+  until the caller confirms with `drop_occurrence_changes: true`; the Server
+  does not copy the Backend's rule of when something is lost. Without `--yes`
+  and without a terminal the Backend refuses instead of waiting.
 - `--rrule`: the Backend refuses an invalid rule (`COUNT=0`, `COUNT` with `UNTIL`)
   with exit status 1. The Server already refuses `COUNT=0` and takes a rule only
   for the whole Series, so the new refusals that can reach the Backend are
   `COUNT` with `UNTIL` and other rules it judges invalid; they come back as
   `validation` with "nothing was created", the existing shape.
 - `removed_exceptions` and `ids` from `--onwards`: the first only appears on an
-  update that drops Occurrence changes (the Server ignores unknown members); the
-  second is handled as described above.
+  update that drops Occurrence changes (the dry run's is read as described
+  above; a real update's is ignored); the second is handled as described above.
 - Series with a rule that cannot be read are left out of lists with a warning on
   standard error; the Server reads only standard output on success.
 - Guests of an event whose guest list cannot be read, a date-only `--start` at a
