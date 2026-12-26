@@ -30,6 +30,11 @@ type calPort struct {
 	// updates are the changes asked for; updateErr is what the change answers.
 	updates   []backend.EventUpdate
 	updateErr error
+	// previews are the changes asked to be previewed; lost is what the preview answers,
+	// previewErr its failure.
+	previews   []backend.EventUpdate
+	lost       []backend.RemovedChange
+	previewErr error
 	// deletes are the deletions asked for; deleteErr is what the deletion answers.
 	deletes   []backend.EventDelete
 	deleteErr error
@@ -101,6 +106,11 @@ func (s *calSession) UpdateEvent(_ context.Context, u backend.EventUpdate) (back
 		panic(err)
 	}
 	return backend.EventUpdated{Ref: ref, CalendarID: u.CalendarID}, nil
+}
+
+func (s *calSession) PreviewUpdate(_ context.Context, u backend.EventUpdate) ([]backend.RemovedChange, error) {
+	s.p.previews = append(s.p.previews, u)
+	return s.p.lost, s.p.previewErr
 }
 
 func (s *calSession) DeleteEvent(_ context.Context, d backend.EventDelete) (backend.EventDeleted, error) {
