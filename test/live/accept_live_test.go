@@ -30,7 +30,8 @@ import (
 // stdio, in read-write mode, on the dev Profile, and drives it as a client would:
 // create, readback, edit, reschedule and delete; reminders as advance offsets; an
 // all-day Event; a yearly recurring Event with an occurrence-scoped change and
-// deletion that leave the Series intact; and references taken from events_list and
+// deletion that leave the Series intact; a weekly Series update that would drop an
+// edited Occurrence, refused without drop_occurrence_changes and made with it; and references taken from events_list and
 // used in event_get, event_update and event_delete. A second Server in read-only
 // mode, on the same Profile, shows that only the five read Tools are served and that
 // they work.
@@ -128,6 +129,7 @@ func TestAcceptWrites(t *testing.T) {
 	t.Run("create, edit, reschedule, delete", func(t *testing.T) { r.t = t; r.basic() })
 	t.Run("all-day event", func(t *testing.T) { r.t = t; r.allDay() })
 	t.Run("yearly event, occurrence scope", func(t *testing.T) { r.t = t; r.yearly() })
+	t.Run("series update that drops an occurrence change", func(t *testing.T) { r.t = t; r.dropped() })
 	r.t = t
 	var names []string
 	for n, c := range r.calls {
@@ -691,6 +693,89 @@ func (r *acceptRun) yearly() {
 		r.none(w[0], w[1], title2)
 	}
 	r.step("series scope, from the reference of one Occurrence: the whole Series is deleted; event_get answers not_found for the Series and an Occurrence, and no window lists any of its Occurrences")
+}
+
+// dropped: a weekly Series with one Occurrence edited. A change of the Series' time is
+// refused without drop_occurrence_changes, with the edit still there, and made with it,
+// which takes the edit away. The Series is then deleted.
+func (r *acceptRun) dropped() {
+	title, edited := r.guard.Title("dropped"), r.guard.Title("dropped-edited")
+	days := []string{"2027-11-03", "2027-11-10", "2027-11-17", "2027-11-24"}
+	window := func() (string, string) { return "2027-11-01", "2027-11-30" }
+	starts := func(hour string) []time.Time {
+		var out []time.Time
+		for _, d := range days {
+			out = append(out, r.at(d+"T"+hour))
+		}
+		return out
+	}
+	// reads the window: the starts of the Occurrences with the title, and how many have the edited title
+	read := func(what string) ([]time.Time, int) {
+		from, to := window()
+		rows := r.list(from, to)
+		var got []time.Time
+		for _, e := range titled(rows, title) {
+			t, err := time.Parse(time.RFC3339, e.Start)
+			if err != nil {
+				r.t.Fatalf("%s: a start that is not RFC 3339", what)
+			}
+			got = append(got, t)
+		}
+		return got, len(titled(rows, edited))
+	}
+	same := func(got, want []time.Time) bool {
+		return len(got) == len(want) && func() bool {
+			for i := range got {
+				if !got[i].Equal(want[i]) {
+					return false
+				}
+			}
+			return true
+		}()
+	}
+	series := r.create(map[string]any{"title": title, "start": days[0] + "T09:00", "end": days[0] + "T10:00", "rrule": "FREQ=WEEKLY;COUNT=4"})
+	from, to := window()
+	var secondRef string
+	for _, e := range titled(r.list(from, to), title) {
+		if t, err := time.Parse(time.RFC3339, e.Start); err == nil && t.Equal(r.at(days[1]+"T09:00")) {
+			secondRef = e.Ref
+		}
+	}
+	if secondRef == "" {
+		r.t.Fatal("the second Occurrence is not listed")
+	}
+	r.update(secondRef, map[string]any{"scope": "occurrence", "title": edited})
+	if got, n := read("before"); !same(got, append(starts("09:00")[:1], starts("09:00")[2:]...)) || n != 1 {
+		r.t.Fatalf("before the update: %d Occurrences with the title, %d edited", len(got), n)
+	}
+	r.step("created a weekly Series of four and edited the title of its second Occurrence")
+
+	r.calls["event_update"]++
+	env, err := r.callOn(r.rw, "event_update", r.with(map[string]any{"ref": series, "scope": "series", "start": days[0] + "T10:00"}))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	var d struct{ Field, Reason string }
+	if env.OK || env.Error.Code != "validation" || json.Unmarshal(env.Error.Details, &d) != nil || d.Field != "drop_occurrence_changes" || d.Reason != "required" {
+		r.t.Fatalf("event_update of the Series without the flag: ok=%t %s", env.OK, env.describe())
+	}
+	if got, n := read("refused"); !same(got, append(starts("09:00")[:1], starts("09:00")[2:]...)) || n != 1 {
+		r.t.Fatalf("after the refusal: %d Occurrences with the title, %d edited", len(got), n)
+	}
+	r.step("a change of the Series' time without drop_occurrence_changes is refused (validation, field drop_occurrence_changes) and the edited Occurrence is still there")
+
+	r.update(series, map[string]any{"scope": "series", "start": days[0] + "T10:00", "drop_occurrence_changes": true})
+	if got, n := read("performed"); !same(got, starts("10:00")) || n != 0 {
+		r.t.Fatalf("after the update with the flag: %d Occurrences with the title, %d edited", len(got), n)
+	}
+	r.step("with drop_occurrence_changes true the change is made: all four Occurrences are at the new time and the edit is gone")
+
+	if d := r.deleteRef(series, map[string]any{"scope": "series"}); d.Deleted != "series" {
+		r.t.Fatalf("event_delete: deleted %q", d.Deleted)
+	}
+	r.none(from, to, title)
+	r.none(from, to, edited)
+	r.step("deleted the Series; no Occurrence is left")
 }
 
 // cleanup deletes whatever this run left in the swept windows, and only that: an Event
