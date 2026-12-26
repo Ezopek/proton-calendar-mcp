@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -23,8 +24,13 @@ const (
 // Calendars, the read of the Event, for an Occurrence the listing of its day (that it
 // has not been cancelled), the one change and, when the change is to an Occurrence and
 // every later one, the listing of the day the later ones now start on, to find the
-// Series the Backend made of them. Nothing is ever repeated.
-const EventUpdateBudget = 5
+// Series the Backend made of them, and, for a change to a Series or to an Occurrence and
+// every later one that was not confirmed, the dry run that lists what it would drop.
+// Nothing is ever repeated.
+const EventUpdateBudget = 6
+
+// maxListedChanges is how many of the dropped changes the refusal names.
+const maxListedChanges = 5
 
 // EventUpdateInput is the input of event_update. Only the fields that are named change.
 // Attendees, Meet links, a colour and a move to another Calendar are not offered.
@@ -54,6 +60,9 @@ type EventUpdateInput struct {
 	Zone string `json:"zone,omitempty"`
 	// Reminders replace every reminder; an empty list removes them all.
 	Reminders *[]EventReminderInput `json:"reminders,omitempty"`
+	// DropOccurrenceChanges confirms that the changes made to single Occurrences, which a
+	// change to a Series or to following Occurrences would drop, may be lost.
+	DropOccurrenceChanges bool `json:"drop_occurrence_changes,omitempty"`
 }
 
 // EventUpdateResult is the result of event_update: the reference of the Event
@@ -151,6 +160,11 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 		return EventUpdateResult{}, refuse("", domain.ReasonRequired, "the call changes nothing: name at least one field whose value differs from the Event's")
 	}
 	up.Zone = tz.String()
+	if !in.DropOccurrenceChanges && before.RRule != nil && (in.Scope == ScopeSeries || in.Scope == ScopeFollowing) {
+		if e := refuseDroppedChanges(ctx, sess, up); e != nil {
+			return EventUpdateResult{}, e
+		}
+	}
 	made, err := sess.UpdateEvent(ctx, up)
 	if err != nil {
 		return EventUpdateResult{}, toDomain(err)
@@ -159,6 +173,38 @@ func (c *Events) Update(ctx context.Context, in EventUpdateInput) (EventUpdateRe
 		return EventUpdateResult{Ref: made.Ref, CalendarID: made.CalendarID}, nil
 	}
 	return followingResult(ctx, sess, cal.ID, ref, before, in, tz)
+}
+
+// refuseDroppedChanges asks the Backend, by a dry run, what the change would drop and
+// refuses it, with nothing written, when that is anything: the call has to be repeated
+// with drop_occurrence_changes once the user has agreed. It does not judge when the
+// Backend loses something; it always asks.
+func refuseDroppedChanges(ctx context.Context, sess backend.Session, up backend.EventUpdate) *domain.Error {
+	lost, err := sess.PreviewUpdate(ctx, up)
+	if err != nil {
+		return toDomain(err)
+	}
+	if len(lost) == 0 {
+		return nil
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "this change would drop %d change(s) made to single Occurrences, and nothing was changed: ", len(lost))
+	for i, l := range lost {
+		if i == maxListedChanges {
+			fmt.Fprintf(&b, " and %d more", len(lost)-i)
+			break
+		}
+		if i > 0 {
+			b.WriteString("; ")
+		}
+		if l.Change == backend.ChangeCancelled {
+			fmt.Fprintf(&b, "%s (cancelled, it will come back)", l.Occurrence)
+		} else {
+			fmt.Fprintf(&b, "%s (edited)", l.Occurrence)
+		}
+	}
+	b.WriteString(". Tell the user which changes would be lost; only if they agree, repeat the call with drop_occurrence_changes true")
+	return refuse("drop_occurrence_changes", domain.ReasonRequired, b.String())
 }
 
 // checkScope is the one place that settles whether a scope agrees with the reference:

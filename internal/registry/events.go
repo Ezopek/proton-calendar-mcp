@@ -101,6 +101,10 @@ var EventUpdate = Descriptor{
 		"Times are whole minutes, and a local time that a daylight-saving change skips or repeats is validation (reason nonexistent_local_time or ambiguous_local_time); an offset does not help for the repeated hour, because the Backend stores a zoned time without it. " +
 		"all_day true turns the Event into an all-day one (start, if given, is a date; without it the Event keeps the date it starts on in its own zone, so end alone, a date, is enough); all_day false turns it into a timed one, and then needs start with a time and one of end or duration. Turning an Event into the other kind, " +
 		"like a new rrule, changes the whole Series, so it needs scope series or an Event that does not repeat. " +
+		"A change to a Series (scope series) or to an Occurrence and every later one (scope following) drops the changes already made to single Occurrences of it (an edited one, or one that was cancelled and then comes back): " +
+		"without drop_occurrence_changes true the Server then refuses (validation, field drop_occurrence_changes, reason required), changes nothing and lists what would be lost. " +
+		"Never send drop_occurrence_changes in advance: send it true only on repeating the call after such a refusal and after the user has been told what would be lost and has agreed to lose it. " +
+		"With it true, where nothing can be lost, it changes nothing; false is the same as leaving it out. " +
 		"Attendees, Meet links, a colour and moving an Event to another Calendar are not offered. " +
 		"The result is ref, the reference of the changed Event, which event_get takes unchanged (with calendar set to the calendar_id returned), and calendar_id. " +
 		"The change is a single attempt that the Server never repeats. A refusal before anything is sent (validation, not_found, ambiguous, write_not_allowed, auth_required) means nothing was changed, and so does a Backend that refuses the change (validation) or the Event (not_found). " +

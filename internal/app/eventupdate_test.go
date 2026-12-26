@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -414,9 +415,9 @@ func TestUpdateFollowingReturnsTheReferenceOfTheNewSeries(t *testing.T) {
 	if res.Ref != first.Ref || res.CalendarID != "id-home" {
 		t.Errorf("result %+v, want the first Occurrence of the new Series %s", res, first.Ref)
 	}
-	// the call used the listing of the Calendars, the read of the Event, the listing of its day, the change and the lookup
+	// the call used the listing of the Calendars, the read of the Event, the listing of its day, the dry run, the change and the lookup
 	last := p.begins[len(p.begins)-1]
-	if used := p.lists + len(p.gets) + len(p.queries) + len(p.updates); used != EventUpdateBudget || last.Budget != EventUpdateBudget {
+	if used := p.lists + len(p.gets) + len(p.queries) + len(p.previews) + len(p.updates); used != EventUpdateBudget || last.Budget != EventUpdateBudget {
 		t.Errorf("budget %d, used %d", last.Budget, used)
 	}
 	// the reference it returns resolves
@@ -484,5 +485,99 @@ func TestUpdateToAllDayWithOnlyAnEndSendsDatesOnly(t *testing.T) {
 	wantValidation(t, "a time as the last day", err, "end", domain.ReasonInvalidInput)
 	if len(p.updates) != 2 {
 		t.Errorf("updates: %+v", p.updates)
+	}
+}
+
+// droppingSeries is a weekly Series whose second Occurrence the Backend would lose a change of.
+func droppingSeries(t *testing.T) (*Events, *evPort, backend.Event) {
+	t.Helper()
+	occ := occurrence(t, "ser", "UIDONE@x", "2026-11-19T09:00", 3)
+	e, p := updater(occ, occurrence(t, "new", "UIDONE_R20261119T090000@x", "2026-11-19T09:00", 1)) // what a following change splits off
+	e.DefaultCalendar = "Home"
+	p.lost = []backend.RemovedChange{{Occurrence: "2026-11-26T09:00", Change: backend.ChangeEdited}, {Occurrence: "2026-12-03T09:00", Change: backend.ChangeCancelled}}
+	return e, p, occ
+}
+
+func TestUpdateOfASeriesOrFollowingThatWouldDropChangesIsRefusedUntilConfirmed(t *testing.T) {
+	for _, scope := range []string{ScopeSeries, ScopeFollowing} {
+		e, p, occ := droppingSeries(t)
+		in := EventUpdateInput{Ref: occ.Ref, Scope: scope, Title: strp("New")}
+		_, err := e.Update(context.Background(), in)
+		d, ok := domainDetails(err)
+		if err == nil || err.Code != domain.CodeValidation || err.Retryable || !ok || d.Field != "drop_occurrence_changes" || d.Reason != domain.ReasonRequired {
+			t.Fatalf("%s: %+v", scope, err)
+		}
+		for _, want := range []string{"2 change", "2026-11-26T09:00 (edited)", "2026-12-03T09:00 (cancelled, it will come back)", "drop_occurrence_changes true"} {
+			if !strings.Contains(err.Message, want) {
+				t.Errorf("%s: the message lacks %q: %s", scope, want, err.Message)
+			}
+		}
+		if len(p.updates) != 0 || len(p.previews) != 1 || p.previews[0].Following != (scope == ScopeFollowing) {
+			t.Fatalf("%s: updates %+v previews %+v", scope, p.updates, p.previews)
+		}
+		// false is the same as absent; true performs it, without a dry run
+		in.DropOccurrenceChanges = true
+		update(t, e, in)
+		if len(p.updates) != 1 || len(p.previews) != 1 {
+			t.Errorf("%s: updates %d previews %d", scope, len(p.updates), len(p.previews))
+		}
+	}
+}
+
+func domainDetails(e *domain.Error) (domain.ValidationDetails, bool) {
+	if e == nil {
+		return domain.ValidationDetails{}, false
+	}
+	d, ok := e.Details.(domain.ValidationDetails)
+	return d, ok
+}
+
+func TestUpdateWithNothingToDropIsPerformedWithoutTheFlag(t *testing.T) {
+	for _, scope := range []string{ScopeSeries, ScopeFollowing} {
+		e, p, occ := droppingSeries(t)
+		p.lost = nil
+		update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: scope, Title: strp("New")})
+		if len(p.updates) != 1 || len(p.previews) != 1 {
+			t.Errorf("%s: updates %d previews %d", scope, len(p.updates), len(p.previews))
+		}
+	}
+}
+
+func TestUpdateThatCannotDropAnythingAsksNothingAndAcceptsTheFlag(t *testing.T) {
+	e, p, occ := droppingSeries(t)
+	update(t, e, EventUpdateInput{Ref: occ.Ref, Scope: ScopeOccurrence, Title: strp("New"), DropOccurrenceChanges: true})
+	e2, p2 := updater(oneOff("one", "2026-11-12T10:00", "Europe/Warsaw"))
+	e2.DefaultCalendar = "Home"
+	update(t, e2, EventUpdateInput{Ref: R("one"), Title: strp("New")})
+	update(t, e2, EventUpdateInput{Ref: R("one"), Title: strp("Newer"), DropOccurrenceChanges: true})
+	if len(p.previews)+len(p2.previews) != 0 || len(p.updates) != 1 || len(p2.updates) != 2 {
+		t.Errorf("previews %d %d, updates %d %d", len(p.previews), len(p2.previews), len(p.updates), len(p2.updates))
+	}
+}
+
+func TestUpdateRefusalListsAFixedNumberAndCountsTheRest(t *testing.T) {
+	e, p, occ := droppingSeries(t)
+	p.lost = nil
+	for i := 1; i <= 8; i++ {
+		p.lost = append(p.lost, backend.RemovedChange{Occurrence: fmt.Sprintf("2027-01-%02dT09:00", i), Change: backend.ChangeEdited})
+	}
+	_, err := e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Title: strp("New")})
+	if err == nil || !strings.Contains(err.Message, "8 change") || !strings.Contains(err.Message, "2027-01-05T09:00") ||
+		strings.Contains(err.Message, "2027-01-06T09:00") || !strings.Contains(err.Message, "and 3 more") {
+		t.Errorf("%+v", err)
+	}
+}
+
+func TestUpdateWhoseDryRunFailsWritesNothing(t *testing.T) {
+	for name, f := range map[string]*backend.Failure{
+		"contract": {Code: string(domain.CodeBackendContract), Message: "the Backend's dry run of the change did not match the expected shape"},
+		"timeout":  {Code: string(domain.CodeTimeout), Message: "late"},
+	} {
+		e, p, occ := droppingSeries(t)
+		p.previewErr = f
+		_, err := e.Update(context.Background(), EventUpdateInput{Ref: occ.Ref, Scope: ScopeSeries, Title: strp("New")})
+		if err == nil || string(err.Code) != f.Code || len(p.updates) != 0 {
+			t.Errorf("%s: %+v updates %+v", name, err, p.updates)
+		}
 	}
 }
