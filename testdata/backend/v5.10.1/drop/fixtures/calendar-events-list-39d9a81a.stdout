@@ -1,0 +1,26 @@
+{
+  "count": 1,
+  "events": [
+    {
+      "id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/e9xN60jmpZ74wOETVVSv6lL2rLg17Jvd-TV2NKjXW7UZB-_3RNvD6veQcR33SMZdCDzx3j_pz-KltHU9jab0hp==@2028-02-09T09:00",
+      "event_id": "e9xN60jmpZ74wOETVVSv6lL2rLg17Jvd-TV2NKjXW7UZB-_3RNvD6veQcR33SMZdCDzx3j_pz-KltHU9jab0hp==",
+      "calendar_id": "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "title": "ezt-iosg-e-xay-3",
+      "start": "2028-02-09T09:00:00+01:00",
+      "end": "2028-02-09T10:00:00+01:00",
+      "all_day": false,
+      "zone": "Europe/Warsaw",
+      "uid": "ONHNB1Y1FGBEEUR5RX6SGP9TQU_R20280209T090000@ubyros-ppa",
+      "rrule": "FREQ=WEEKLY;COUNT=3",
+      "occurrence": "2028-02-09T09:00",
+      "occurrence_number": 1,
+      "reminders": [
+        "10m"
+      ],
+      "attendees": [],
+      "status": "confirmed",
+      "signature": "verified"
+    }
+  ],
+  "total": 1
+}

@@ -100,7 +100,8 @@ type Step struct {
 }
 
 // reads are the commands the Server will use that read. Nothing else is ever
-// run: not a write, and not a dry run of one (the live tier bans Calendar
+// run: not a write, and not a dry run of one (apart from the dry run of an update that the drop stage
+// runs, see CheckStep; the live tier bans Calendar
 // create, subscribe and holiday add in every live tier, all of which are
 // `calendar settings calendars create`).
 var reads = map[string]bool{
@@ -139,8 +140,10 @@ func CheckStep(s Settings, st Step) error {
 	cmd := strings.Join(st.Command, " ")
 	isRead := st.Kind == runner.KindRead && reads[cmd]
 	isWrite := st.Kind == runner.KindExecution && writes[cmd] && s.Writes
-	if !isRead && !isWrite {
-		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and in the write stage the listed writes, are ever run", cmd)
+	// the one dry run the live tier runs: what an update of a Series says it would drop
+	isDry := st.Kind == runner.KindPreviewDryRun && cmd == "calendar events update" && s.Writes
+	if !isRead && !isWrite && !isDry {
+		return fmt.Errorf("refusing to run %q as this kind of invocation: only the listed reads, and in the write stage the listed writes and the dry run of an update, are ever run", cmd)
 	}
 	id, ok := s.testCalendar()
 	if !ok {

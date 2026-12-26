@@ -12,7 +12,7 @@
 // Every Backend invocation goes through internal/runner: a runner.Host
 // with a closed list of commands (Allowed), one call Session per invocation, the
 // read kind for reads. The first recording (Run) uses no other kind: it records nothing
-// that writes, not even a dry run. The write stages (RunWrites, TestRecordCreateFixtures; RunUpdates, TestRecordUpdateFixtures; RunDeletes, TestRecordDeleteFixtures)
+// that writes, not even a dry run. The one dry run the live tier runs is that of `calendar events update`, in the drop stage, which records the `removed_exceptions` of an update. The write stages (RunWrites, TestRecordCreateFixtures; RunUpdates, TestRecordUpdateFixtures; RunDeletes, TestRecordDeleteFixtures; RunDrops, TestRecordDropFixtures)
 // are a second, separate opt-in: PROTON_CALENDAR_MCP_LIVE_WRITE=1 and a configuration
 // in read-write mode. They run only on the dev Profile and in the test Calendar, create a
 // few synthetic Events (titles starting pcm-live-), change them, read them back, and delete every

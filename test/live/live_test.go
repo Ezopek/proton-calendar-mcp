@@ -233,3 +233,55 @@ func TestRecordDeleteFixtures(t *testing.T) {
 	}
 	t.Logf("done: scrubbed fixtures are in testdata/backend/%s/delete/fixtures; review them (git diff) before anything is committed", lock.Tag)
 }
+
+// TestRecordDropFixtures records the drop stage (RunDrops): Series are created in
+// the MCP Test Calendar of the dev Profile, changed with --dry-run and for real, and deleted. It runs only
+// with the build tag live and PROTON_CALENDAR_MCP_LIVE_WRITE=1, and otherwise
+// needs what TestRecordFirstFixtures needs. The configuration it reads is the
+// Operator's own copy of the dev Profile's, with mode read-write and backend_path set.
+func TestRecordDropFixtures(t *testing.T) {
+	if os.Getenv("PROTON_CALENDAR_MCP_LIVE_WRITE") != "1" {
+		t.Skip("the live write stage is opt-in: set PROTON_CALENDAR_MCP_LIVE_WRITE=1 as well as the variables of TestRecordFirstFixtures, with a configuration whose mode is read-write")
+	}
+	path := os.Getenv("PROTON_CALENDAR_MCP_LIVE_CONFIG")
+	if !filepath.IsAbs(path) {
+		t.Fatal("PROTON_CALENDAR_MCP_LIVE_CONFIG must be the absolute path of the Server configuration; nothing was run")
+	}
+	cfg, err := config.Load(config.Options{Path: path})
+	if err != nil {
+		t.Fatalf("%v; nothing was run", err)
+	}
+	if cfg.Mode != config.ReadWrite {
+		t.Fatal("the configuration's mode is not read-write: the Server would refuse these writes, and so does this test; nothing was run")
+	}
+	s := SettingsFrom(cfg, runtime.GOOS, os.Getenv("PROTON_CALENDAR_MCP_LIVE_CALENDAR"))
+	s.Writes = true
+	if err := Refuse(s); err != nil {
+		t.Fatalf("refusing to start; nothing was run:\n%v", err)
+	}
+	lock, err := backendlock.Embedded()
+	if err != nil {
+		t.Fatal("the embedded lock is unusable; nothing was run")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	gate := backendlock.Gate{Lock: lock, Probe: protoncli.GateProbe{}}
+	res, err := gate.Check(ctx, s.BackendPath)
+	if err != nil || !res.OK {
+		t.Fatalf("the Backend is not the locked build (%s); nothing was recorded", res.Reason)
+	}
+	host := &runner.Host{
+		Profile: s.Profile, StateDir: s.StateDir, BackendPath: s.BackendPath,
+		Gate: gate, Accepted: res, Allowed: WriteAllowed(), Reads: reads, AllowWrites: true,
+	}
+	t.Cleanup(func() {
+		wctx, wcancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer wcancel()
+		_ = host.Wait(wctx)
+	})
+	out := filepath.Join("..", "..", "testdata", "backend", lock.Tag, "drop", "fixtures")
+	if err := RunDrops(ctx, Options{Settings: s, Backend: HostBackend{host}, OutDir: out, Now: time.Now(), Log: testLog{t}}); err != nil {
+		t.Fatalf("the drop stage stopped: %v", err)
+	}
+	t.Logf("done: scrubbed fixtures are in testdata/backend/%s/drop/fixtures; review them (git diff) before anything is committed", lock.Tag)
+}

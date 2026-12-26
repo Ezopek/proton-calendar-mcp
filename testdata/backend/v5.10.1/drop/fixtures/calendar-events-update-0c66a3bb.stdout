@@ -1,0 +1,17 @@
+{
+  "action": "updated",
+  "count": 1,
+  "dry_run": false,
+  "ids": [
+    "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/e9xN60jmpZ74wOETVVSv6lL2rLg17Jvd-TV2NKjXW7UZB-_3RNvD6veQcR33SMZdCDzx3j_pz-KltHU9jab0hp=="
+  ],
+  "kind": "event",
+  "name": "ezt-iosg-e-xay-3",
+  "occurrences": 2,
+  "removed_exceptions": [
+    {
+      "occurrence": "2028-02-16T09:00",
+      "change": "edited"
+    }
+  ]
+}
