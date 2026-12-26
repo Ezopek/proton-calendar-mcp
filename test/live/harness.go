@@ -53,6 +53,8 @@ func kindFlags(k runner.Kind) []string {
 		return []string{"--confirm=mutations=deny"}
 	case runner.KindExecution:
 		return []string{"--confirm=default", "--yes"}
+	case runner.KindPreviewDryRun:
+		return []string{"--dry-run"}
 	}
 	return nil
 }

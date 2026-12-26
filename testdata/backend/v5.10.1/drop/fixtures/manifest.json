@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=dak-btrw-c-srg",
+        "--start=2028-01-05T09:00:00+01:00",
+        "--end=2028-01-05T10:00:00+01:00",
+        "--rrule=FREQ=WEEKLY;COUNT=4",
+        "--remind=10m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-b0614425.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "create",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--title=gwm-tfvg-q-lqm",
+        "--start=2028-02-02T09:00:00+01:00",
+        "--end=2028-02-02T10:00:00+01:00",
+        "--rrule=FREQ=WEEKLY;COUNT=4",
+        "--remind=10m",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-create-6ddade83.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==@2028-01-19T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-7e7cff33.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "delete",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/fcnaj8dlhoudvt2cMBZtVxY3Lni9rPwht2mLRdOAVKFRvcW3fPCcPGFjGZlgl3H8YFfJoZ1PV4Og6l7oqJ2xMM==@2028-02-23T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-delete-c4a47028.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--after=2028-02-09",
+        "--before=2028-02-09",
+        "--limit=0",
+        "--page=0",
+        "--calendar=12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-list-39d9a81a.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--start=2028-01-05T11:00:00+01:00",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-b25e9c2a.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--start=2028-01-05T11:00:00+01:00",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-4db5ac55.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--title=wqy-wpmr-o-wcq-8",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-20a8d626.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==@2028-01-12T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--title=ret-hrfv-e-spb-ck",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-d5fac782.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/fcnaj8dlhoudvt2cMBZtVxY3Lni9rPwht2mLRdOAVKFRvcW3fPCcPGFjGZlgl3H8YFfJoZ1PV4Og6l7oqJ2xMM==@2028-02-09T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--title=ezt-iosg-e-xay-3",
+        "--onwards=true",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-0c66a3bb.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/fcnaj8dlhoudvt2cMBZtVxY3Lni9rPwht2mLRdOAVKFRvcW3fPCcPGFjGZlgl3H8YFfJoZ1PV4Og6l7oqJ2xMM==@2028-02-09T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--title=ezt-iosg-e-xay-3",
+        "--onwards=true",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-7112f965.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "events",
+        "update",
+        "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==/fcnaj8dlhoudvt2cMBZtVxY3Lni9rPwht2mLRdOAVKFRvcW3fPCcPGFjGZlgl3H8YFfJoZ1PV4Og6l7oqJ2xMM==@2028-02-16T08:00:00Z",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--title=rud-gopt-s-wyq-yr",
+        "--confirm=default",
+        "--yes"
+      ],
+      "exit": 0,
+      "stdout": "calendar-events-update-892f0ab0.stdout"
+    },
+    {
+      "argv": [
+        "calendar",
+        "settings",
+        "calendars",
+        "list",
+        "--output=json",
+        "--quiet=true",
+        "--no-input=true",
+        "--no-log=true",
+        "--zone=Europe/Warsaw",
+        "--limit=0",
+        "--confirm=mutations=deny"
+      ],
+      "exit": 0,
+      "stdout": "calendar-settings-calendars-list-5ab4dfdc.stdout"
+    }
+  ],
+  "placeholders": {
+    "id": [
+      "12AK_Jc7rPkh93dfmFCtFcSxIxi4OIVX3g31vMam-qcs2ZASLlThRPsg9nSlL_Y4qWhD6COM9GoEsCnI-PsD5l==",
+      "CalDjltQEPnY0CRTjBQfp_ng8fKY8sqcVXADLXOrH0lUcfBMCWm_0NsrkjeG7oyu_La6vQvxpnjaX1kJhRhuqN==",
+      "bhyz5QEibirj6KQcsGnzG1DSuTkDF3vtjp4R6EjIBYfPwHrb972HT6_BBYtxlqhQTCg_jWTBCUn0G8uGtdLcTN==",
+      "e9xN60jmpZ74wOETVVSv6lL2rLg17Jvd-TV2NKjXW7UZB-_3RNvD6veQcR33SMZdCDzx3j_pz-KltHU9jab0hp==",
+      "fcnaj8dlhoudvt2cMBZtVxY3Lni9rPwht2mLRdOAVKFRvcW3fPCcPGFjGZlgl3H8YFfJoZ1PV4Og6l7oqJ2xMM=="
+    ],
+    "name": [
+      "Lkeualfgc tyeoqofv",
+      "XOH Cngq",
+      "dak-btrw-c-srg",
+      "ezt-iosg-e-xay-3",
+      "gwm-tfvg-q-lqm",
+      "ret-hrfv-e-spb-ck",
+      "rud-gopt-s-wyq-yr",
+      "wqy-wpmr-o-wcq-8"
+    ],
+    "uid": [
+      "ONHNB1Y1FGBEEUR5RX6SGP9TQU_R20280209T090000@ubyros-ppa"
+    ]
+  }
+}
