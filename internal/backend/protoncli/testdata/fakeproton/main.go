@@ -20,6 +20,9 @@
 //	                dryrun | two | other-calendar | bad-id | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.update    for calendar events update: ok (default; the target as it was given, the split-off Series with --onwards) |
 //	                dryrun | two | other-event | new-series | new-series-occurrence | notjson | empty | huge | exit:N | sleep:MS
+//	<exe>.preview   for calendar events update --dry-run: ok (default; nothing to drop, no removed_exceptions) |
+//	                removed (an edited and a cancelled Occurrence) | empty-list | bad-change | no-occurrence |
+//	                not-dry | two | notjson | exit:N
 //	<exe>.delete    for calendar events delete: ok (default; the target as it was given) |
 //	                dryrun | two | other-event | notjson | empty | huge | exit:N | sleep:MS
 //	<exe>.fixtures  the path of a fixture set written by tools/fixturerecord. When it is
@@ -268,6 +271,10 @@ func update(exe string, args []string) {
 			title = v
 		}
 	}
+	if slices.Contains(args, "--dry-run") {
+		preview(exe, target, title)
+		return
+	}
 	mode := read(exe+".update", "ok")
 	out := func(dry bool, count int, ids ...string) {
 		b, _ := json.Marshal(map[string]any{"action": "updated", "count": count, "dry_run": dry, "ids": ids, "kind": "event", "name": title})
@@ -305,6 +312,41 @@ func update(exe string, args []string) {
 	default:
 		os.Exit(66)
 	}
+}
+
+// preview is `calendar events update --dry-run` (recorded on v5.10.1: the confirmation with
+// dry_run true and, when the change would drop changes made to single Occurrences, their
+// list as removed_exceptions).
+func preview(exe, target, title string) {
+	mode := read(exe+".preview", "ok")
+	m := map[string]any{"action": "updated", "count": 1, "dry_run": true, "ids": []string{target}, "kind": "event", "name": title, "occurrences": 3}
+	removed := []map[string]string{{"occurrence": "2028-01-12T09:00", "change": "edited"}, {"occurrence": "2028-01-19T09:00", "change": "cancelled"}}
+	switch {
+	case mode == "ok":
+	case mode == "removed":
+		m["removed_exceptions"] = removed
+	case mode == "empty-list":
+		m["removed_exceptions"] = []map[string]string{}
+	case mode == "bad-change":
+		m["removed_exceptions"] = []map[string]string{{"occurrence": "2028-01-12T09:00", "change": "moved"}}
+	case mode == "no-occurrence":
+		m["removed_exceptions"] = []map[string]string{{"change": "edited"}}
+	case mode == "not-dry":
+		m["dry_run"] = false
+	case mode == "two":
+		m["ids"] = []string{target, target}
+	case mode == "notjson":
+		fmt.Println("updated")
+		return
+	case strings.HasPrefix(mode, "exit:"):
+		n, _ := strconv.Atoi(strings.TrimPrefix(mode, "exit:"))
+		fmt.Fprintln(os.Stderr, "Error: the fake refused it (sk-0123456789abcdef)")
+		os.Exit(n)
+	default:
+		os.Exit(66)
+	}
+	b, _ := json.Marshal(m)
+	fmt.Println(string(b))
 }
 
 // del is `calendar events delete` as the Backend prints it on success (recorded from
