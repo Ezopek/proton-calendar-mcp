@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -188,19 +188,20 @@ func refuseDroppedChanges(ctx context.Context, sess backend.Session, up backend.
 		return nil
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "this change would drop %d change(s) made to single Occurrences, and nothing was changed: ", len(lost))
+	b.WriteString("this change would drop " + strconv.Itoa(len(lost)) + " change(s) made to single Occurrences, and nothing was changed: ")
 	for i, l := range lost {
 		if i == maxListedChanges {
-			fmt.Fprintf(&b, " and %d more", len(lost)-i)
+			b.WriteString(" and " + strconv.Itoa(len(lost)-i) + " more")
 			break
 		}
 		if i > 0 {
 			b.WriteString("; ")
 		}
+		b.WriteString(l.Occurrence)
 		if l.Change == backend.ChangeCancelled {
-			fmt.Fprintf(&b, "%s (cancelled, it will come back)", l.Occurrence)
+			b.WriteString(" (cancelled, it will come back)")
 		} else {
-			fmt.Fprintf(&b, "%s (edited)", l.Occurrence)
+			b.WriteString(" (edited)")
 		}
 	}
 	b.WriteString(". Tell the user which changes would be lost; only if they agree, repeat the call with drop_occurrence_changes true")

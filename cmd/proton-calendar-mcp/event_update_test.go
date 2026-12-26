@@ -210,7 +210,8 @@ func TestEventUpdateChangesOnlyWhatWasNamedAndEventGetReadsItBack(t *testing.T) 
 		"an Occurrence and every later one split the Series": {
 			create: weekly("xgs-ucqe-w-avd", "2027-07-07T09:00", "FREQ=WEEKLY;COUNT=4"),
 			target: func(t *testing.T, made string) string { return occRef(t, made, "20270721T070000Z") },
-			change: map[string]any{"scope": "following", "title": "vhz-vxxy-s-rao-0", "start": "2027-07-22T11:00"},
+			// the recordings of these two updates predate the dry run; the flag skips it, and nothing in them has Occurrence changes to drop
+			change: map[string]any{"scope": "following", "drop_occurrence_changes": true, "title": "vhz-vxxy-s-rao-0", "start": "2027-07-22T11:00"},
 			zone:   "Europe/Warsaw", flags: []string{"--title=vhz-vxxy-s-rao-0", "--start=2027-07-22T11:00:00+02:00", "--onwards=true"},
 			answer: func(t *testing.T, made, got string) {
 				r, e := domain.DecodeEventRef("ref", got)
@@ -240,7 +241,7 @@ func TestEventUpdateChangesOnlyWhatWasNamedAndEventGetReadsItBack(t *testing.T) 
 		"the whole Series, named by one of its Occurrences": {
 			create: weekly("whm-ccaj-h-ebm", "2027-08-04T09:00", "FREQ=WEEKLY;COUNT=3"),
 			target: func(t *testing.T, made string) string { return occRef(t, made, "20270804T070000Z") },
-			change: map[string]any{"scope": "series", "title": "vrl-sakx-t-qow-0", "rrule": "FREQ=WEEKLY;COUNT=2", "reminders": []any{map[string]any{"before": "PT20M"}}},
+			change: map[string]any{"scope": "series", "drop_occurrence_changes": true, "title": "vrl-sakx-t-qow-0", "rrule": "FREQ=WEEKLY;COUNT=2", "reminders": []any{map[string]any{"before": "PT20M"}}},
 			zone:   "Europe/Warsaw", flags: []string{"--title=vrl-sakx-t-qow-0", "--rrule=FREQ=WEEKLY;COUNT=2", "--remind=20m"},
 			answer: func(t *testing.T, made, got string) {
 				if got != made {
