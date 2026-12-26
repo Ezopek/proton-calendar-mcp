@@ -120,6 +120,21 @@ type EventUpdate struct {
 	Reminders *[]Reminder
 }
 
+// RemovedChange is a change to a single Occurrence that an update of a Series would
+// drop: the Occurrence's start as the Backend reports it, and Change, which is
+// ChangeEdited (its own content goes) or ChangeCancelled (it was removed from the
+// Series and comes back).
+type RemovedChange struct {
+	Occurrence string
+	Change     string
+}
+
+// The kinds of a RemovedChange.
+const (
+	ChangeEdited    = "edited"
+	ChangeCancelled = "cancelled"
+)
+
 // EventUpdated is what the Backend confirmed: the reference the change was made
 // to, which for a change to a Series and later Occurrences may no longer name an
 // Event the listing shows (the Backend gives the later Occurrences a Series of

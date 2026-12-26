@@ -7,6 +7,7 @@ import (
 
 	port "github.com/Ezopek/proton-calendar-mcp/internal/backend"
 	"github.com/Ezopek/proton-calendar-mcp/internal/domain"
+	"github.com/Ezopek/proton-calendar-mcp/internal/runner"
 )
 
 // The change of an Event: one execution invocation of `calendar events update` that
@@ -36,6 +37,52 @@ func (s *session) UpdateEvent(ctx context.Context, u port.EventUpdate) (port.Eve
 		return port.EventUpdated{}, s.writeFailure(res, err, updateWords)
 	}
 	return decodeUpdated(res.Stdout, target, u)
+}
+
+// PreviewUpdate runs the change as a dry run, which writes nothing, and reads the changes
+// to single Occurrences it would drop (`removed_exceptions`). Its failures are those of a
+// read; an answer that is not the dry run of one Event, or whose list is not in the known
+// shape, is a contract failure. A missing list is an empty one.
+func (s *session) PreviewUpdate(ctx context.Context, u port.EventUpdate) ([]port.RemovedChange, error) {
+	target, tail, err := updateArgs(u)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.run(ctx, runner.KindPreviewDryRun, eventUpdateCommand, target, u.Zone, tail...)
+	if err != nil {
+		return nil, s.readFailure(res, err)
+	}
+	return decodePreview(res.Stdout)
+}
+
+type wirePreview struct {
+	wireWrite
+	Removed *[]struct {
+		Occurrence *string `json:"occurrence"`
+		Change     *string `json:"change"`
+	} `json:"removed_exceptions"`
+}
+
+const previewShape = "the Backend's dry run of the change did not match the expected shape"
+
+func decodePreview(out []byte, opts ...json.Options) ([]port.RemovedChange, error) {
+	var w wirePreview
+	if err := json.Unmarshal(out, &w, opts...); err != nil || w.Action == nil || *w.Action != "updated" ||
+		w.DryRun == nil || !*w.DryRun || w.Count == nil || *w.Count != 1 || w.IDs == nil || len(*w.IDs) != 1 ||
+		w.Kind == nil || *w.Kind != "event" {
+		return nil, contractError(previewShape)
+	}
+	var list []port.RemovedChange
+	if w.Removed != nil {
+		for _, r := range *w.Removed {
+			if r.Occurrence == nil || *r.Occurrence == "" || r.Change == nil ||
+				*r.Change != port.ChangeEdited && *r.Change != port.ChangeCancelled {
+				return nil, contractError(previewShape)
+			}
+			list = append(list, port.RemovedChange{Occurrence: *r.Occurrence, Change: *r.Change})
+		}
+	}
+	return list, nil
 }
 
 // updateArgs are the target and the flags of the change, in a fixed order (a recorded

@@ -3,6 +3,7 @@ package protoncli
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -204,14 +205,79 @@ func TestAnOnwardsChangeAnswersWithTheSeriesItSplitOff(t *testing.T) {
 	}
 }
 
+// preview runs PreviewUpdate against the fake Backend in the given mode.
+func (r *rig) preview(t *testing.T, mode string, u port.EventUpdate) ([]port.RemovedChange, error) {
+	t.Helper()
+	if err := os.WriteFile(r.exe+".preview", []byte(mode), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := r.adapter.Begin(context.Background(), port.CallSpec{Tool: "event_update", Budget: 6, Deadline: 30 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	return s.PreviewUpdate(context.Background(), u)
+}
+
+func TestAPreviewIsADryRunThatReadsWhatAnUpdateWouldDrop(t *testing.T) {
+	r := newRig(t, "ok").withWrites(t)
+	u := port.EventUpdate{CalendarID: "cal-1", ID: "FakeId==", Zone: "Europe/Warsaw", Key: "20261201", Following: true, Title: sp("T")}
+	want := []port.RemovedChange{{Occurrence: "2028-01-12T09:00", Change: "edited"}, {Occurrence: "2028-01-19T09:00", Change: "cancelled"}}
+	for mode, w := range map[string][]port.RemovedChange{"ok": nil, "empty-list": nil, "removed": want} {
+		got, err := r.preview(t, mode, u)
+		if err != nil || !slices.Equal(got, w) {
+			t.Errorf("%s: %+v %v", mode, got, err)
+		}
+	}
+	all := r.updates(t)
+	if len(all) != 3 {
+		t.Fatalf("%v", all)
+	}
+	g := strings.Join(all[0], " ")
+	if !strings.HasSuffix(g, " --title=T --onwards=true --dry-run") || strings.Contains(g, "--yes") || strings.Contains(g, "--confirm") {
+		t.Errorf("argv %q", g)
+	}
+}
+
+func TestAPreviewOfAnUnknownShapeIsAContractFailureAndAFailedOneIsAReadFailure(t *testing.T) {
+	r := newRig(t, "ok").withWrites(t)
+	u := port.EventUpdate{CalendarID: "cal-1", ID: "FakeId==", Zone: "Europe/Warsaw", Title: sp("T")}
+	for _, mode := range []string{"bad-change", "no-occurrence", "not-dry", "two", "notjson"} {
+		_, err := r.preview(t, mode, u)
+		if f := failure(t, err); f.Code != string(domain.CodeBackendContract) || f.Retryable || strings.Contains(f.Message, "fake") {
+			t.Errorf("%s: %+v", mode, f)
+		}
+	}
+	for mode, code := range map[string]domain.ErrorCode{"exit:1": domain.CodeBackendError, "exit:2": domain.CodeAuthRequired} {
+		_, err := r.preview(t, mode, u)
+		if f := failure(t, err); f.Code != string(code) || strings.Contains(f.Message, "sk-0123456789abcdef") {
+			t.Errorf("%s: %+v", mode, f)
+		}
+	}
+}
+
 // v5.9.0 adds removed_exceptions to the answer of a change that drops changes made to
 // single Occurrences; v5.9.0's --onwards adds occurrences. Neither is read, neither fails.
 func TestAnAnswerWithTheMembersOfV590IsStillTheConfirmation(t *testing.T) {
 	target := "cal-1/FakeId=="
 	answer := `{"action":"updated","count":1,"dry_run":false,"ids":["` + target + `"],"kind":"event","name":"T",` +
-		`"removed_exceptions":[{"occurrence":"2026-12-01T09:00:00Z","what":"moved"}],"occurrences":3}`
+		`"removed_exceptions":[{"occurrence":"2026-12-01T09:00","change":"edited"},{"occurrence":"2026-12-08T09:00","change":"cancelled"}],"occurrences":3}`
 	got, err := decodeUpdated([]byte(answer), target, port.EventUpdate{CalendarID: "cal-1", ID: "FakeId=="})
 	if err != nil || got.CalendarID != "cal-1" {
 		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+// The dry runs recorded on v5.10.1 (testdata/backend/v5.10.1/drop) are read as they are.
+func TestTheRecordedDryRunsAreRead(t *testing.T) {
+	for file, want := range map[string]int{"20a8d626": 0, "4db5ac55": 2, "7112f965": 1} {
+		out, err := os.ReadFile("../../../testdata/backend/v5.10.1/drop/fixtures/calendar-events-update-" + file + ".stdout")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := decodePreview(out)
+		if err != nil || len(got) != want {
+			t.Errorf("%s: %+v %v", file, got, err)
+		}
 	}
 }

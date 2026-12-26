@@ -57,6 +57,11 @@ type Session interface {
 	// after one. It is one Backend invocation and is never repeated. Its failure
 	// either says nothing was changed or is outcome_unknown.
 	UpdateEvent(ctx context.Context, u EventUpdate) (EventUpdated, error)
+	// PreviewUpdate asks the Backend what UpdateEvent would do and changes nothing: it
+	// returns the changes to single Occurrences the update would drop, none for an
+	// empty list. It is one Backend invocation. An answer of a shape the Server does
+	// not know is a *Failure with the code backend_contract.
+	PreviewUpdate(ctx context.Context, u EventUpdate) ([]RemovedChange, error)
 	// DeleteEvent deletes one Event, one Occurrence, a Series, or an Occurrence and every
 	// later one. It is one Backend invocation and is never repeated. Its failure either
 	// says nothing was deleted or is outcome_unknown.
