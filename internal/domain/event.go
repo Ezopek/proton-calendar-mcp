@@ -37,10 +37,33 @@ type AttendeeText struct {
 	Email string `json:"email"`
 }
 
-// Attendee is a participant of an Event, with the optional flag.
+// Attendee is a participant of an Event, with the optional flag and the answer
+// given to the invitation: accepted, tentative, declined or pending.
 type Attendee struct {
 	Optional  bool         `json:"optional"`
+	Answer    string       `json:"answer"`
 	Untrusted AttendeeText `json:"untrusted"`
+}
+
+// The three states of an Event's video call.
+const (
+	VideoCallPresent     = "present"      // the Event has a call: provider and link are set
+	VideoCallNone        = "none"         // the Event has no call
+	VideoCallNotReported = "not_reported" // the Backend's listing does not say; event_get does
+)
+
+// VideoCallText is the free text of a video call: its link, as the Event's author
+// wrote it. It is only ever served inside VideoCall.Untrusted.
+type VideoCallText struct {
+	URL *string `json:"url"`
+}
+
+// VideoCall is the call of an Event. Provider is proton-meet, zoom or other, and
+// is null unless State is present.
+type VideoCall struct {
+	State     string        `json:"state"`
+	Provider  *string       `json:"provider"`
+	Untrusted VideoCallText `json:"untrusted"`
 }
 
 // EventText is the Proton free text of an Event, and of its Calendar's name. It
@@ -76,5 +99,6 @@ type Event struct {
 	Status           EventStatus      `json:"status"`
 	Colour           *Colour          `json:"colour"`
 	Signature        *SignatureStatus `json:"signature"`
+	VideoCall        VideoCall        `json:"video_call"`
 	Untrusted        EventText        `json:"untrusted"`
 }

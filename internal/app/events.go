@@ -451,7 +451,16 @@ func eventOf(b backend.Event, zone string, calendars map[string]string) domain.E
 		e.Signature = &s
 	}
 	for i, a := range b.Attendees {
-		e.Attendees[i] = domain.Attendee{Optional: a.Optional, Untrusted: domain.AttendeeText{Email: a.Email}}
+		e.Attendees[i] = domain.Attendee{Optional: a.Optional, Answer: a.Answer, Untrusted: domain.AttendeeText{Email: a.Email}}
+	}
+	switch {
+	case !b.VideoCallReported:
+		e.VideoCall.State = domain.VideoCallNotReported
+	case b.VideoCall == nil:
+		e.VideoCall.State = domain.VideoCallNone
+	default:
+		provider, url := b.VideoCall.Provider, b.VideoCall.URL
+		e.VideoCall = domain.VideoCall{State: domain.VideoCallPresent, Provider: &provider, Untrusted: domain.VideoCallText{URL: &url}}
 	}
 	return e
 }

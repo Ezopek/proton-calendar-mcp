@@ -52,12 +52,26 @@ type Event struct {
 	Status                string
 	Organizer, Colour     *string
 	Signature             *string
+	// VideoCall is the call of the Event, nil when there is none. It is meaningful
+	// only when VideoCallReported: the Backend's listing does not report the call,
+	// so a row from it says nothing either way.
+	VideoCall         *VideoCall
+	VideoCallReported bool
 }
 
-// Attendee is a participant: the address as written, and whether attendance is optional.
+// VideoCall is the call of an Event: the provider word the Backend uses
+// (`proton-meet`, `zoom` or `other`) and the link as written.
+type VideoCall struct {
+	Provider, URL string
+}
+
+// Attendee is a participant: the address as written, whether attendance is
+// optional, and the answer to the invitation (`accepted`, `tentative`,
+// `declined` or `pending`).
 type Attendee struct {
 	Email    string
 	Optional bool
+	Answer   string
 }
 
 // EventQuery is one read of a single Event: the Calendar that holds it, the

@@ -27,6 +27,9 @@ var (
 // attendeeAnswers are the words the Backend uses for an invitation's answer.
 var attendeeAnswers = []string{"accepted", "tentative", "declined", "pending"}
 
+// callProviders are the words the Backend uses for the provider of a video call.
+var callProviders = []string{"proton-meet", "zoom", "other"}
+
 const (
 	eventsShape = "the Backend's Event listing did not match the expected shape"
 	eventShape  = "the Backend's Event did not match the expected shape"
@@ -67,13 +70,22 @@ type wireEvent struct {
 	Organizer   *string         `json:"organizer"`
 	Color       *string         `json:"color"`
 	Signature   *string         `json:"signature"`
+	VideoCall   *wireCall       `json:"video_call"` // `events get` only; omitted when the Event has no call
+}
+
+// wireCall is the `video_call` member of an Event (type VideoCall in the same
+// file): the provider and the link of the call, whose join instructions the
+// Backend has cut out of the description.
+type wireCall struct {
+	Provider *string `json:"provider"`
+	URL      *string `json:"url"`
 }
 
 // wireAttendee is one participant as v5.5.0 prints it (type Attendee in the same
 // file): an address, a role and the answer given to the invitation. Before v5.4.0
 // an attendee was a string, `address` or `address:optional`. The members are
 // pointers so that a missing one is seen. The answer is checked against its
-// closed set but not reported: the Server's Attendee has no place for it.
+// closed set and reported.
 type wireAttendee struct {
 	Answer *string `json:"answer"`
 	Email  *string `json:"email"`
@@ -208,7 +220,7 @@ func decodeEvents(out []byte, q port.EventsQuery, zone *time.Location, opts ...j
 	}
 	events := make([]port.Event, 0, len(*w.Events))
 	for _, raw := range *w.Events {
-		e, err := normalizeEvent(raw, zone)
+		e, err := normalizeEvent(raw, zone, false)
 		if err != nil {
 			return port.EventsPage{}, err
 		}
@@ -224,14 +236,16 @@ func decodeEvent(out []byte, zone *time.Location, opts ...json.Options) (port.Ev
 	if err := json.Unmarshal(out, &w, opts...); err != nil {
 		return port.Event{}, contractError(eventShape)
 	}
-	return normalizeEvent(w, zone)
+	return normalizeEvent(w, zone, true)
 }
 
 // normalizeEvent is the one function that builds the Server's Event record from
 // a Backend row, for every Tool: times in the request zone, the reference
 // from occurrenceRef, closed words checked, and a missing always-present member
-// refused with nothing guessed.
-func normalizeEvent(w wireEvent, zone *time.Location) (port.Event, error) {
+// refused with nothing guessed. detail is true for `events get`, the only read
+// that reports the video call: from a listing row the call is left as not reported,
+// so that "no call" is never claimed for an Event whose call was not looked at.
+func normalizeEvent(w wireEvent, zone *time.Location, detail bool) (port.Event, error) {
 	bad := contractError(eventShape)
 	if w.ID == nil || w.CalendarID == nil || *w.CalendarID == "" || w.Title == nil || w.Start == nil || w.End == nil ||
 		w.AllDay == nil || w.Reminders == nil || w.Attendees == nil || w.Status == nil {
@@ -254,6 +268,16 @@ func normalizeEvent(w wireEvent, zone *time.Location) (port.Event, error) {
 		Description: w.Description, Location: w.Location, EventZone: w.Zone, RRule: w.RRule,
 		OccurrenceNumber: w.Number, OccurrenceCount: w.Count, Status: *w.Status,
 		Organizer: w.Organizer, Colour: w.Color, Signature: w.Signature,
+	}
+	if detail {
+		e.VideoCallReported = true
+		if w.VideoCall != nil {
+			c := w.VideoCall
+			if c.Provider == nil || !slices.Contains(callProviders, *c.Provider) || c.URL == nil || *c.URL == "" {
+				return port.Event{}, bad
+			}
+			e.VideoCall = &port.VideoCall{Provider: *c.Provider, URL: *c.URL}
+		}
 	}
 	if *w.AllDay {
 		// A date, not an instant: it has no zone of its own, its end is exclusive in the
@@ -281,7 +305,7 @@ func normalizeEvent(w wireEvent, zone *time.Location) (port.Event, error) {
 			(*a.Role != "required" && *a.Role != "optional") || !slices.Contains(attendeeAnswers, *a.Answer) {
 			return port.Event{}, bad
 		}
-		e.Attendees = append(e.Attendees, port.Attendee{Email: *a.Email, Optional: *a.Role == "optional"})
+		e.Attendees = append(e.Attendees, port.Attendee{Email: *a.Email, Optional: *a.Role == "optional", Answer: *a.Answer})
 	}
 	return e, nil
 }
