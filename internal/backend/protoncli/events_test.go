@@ -296,7 +296,8 @@ func TestASingleEventIsDecodedLikeAListingRow(t *testing.T) {
 	}
 	got, err := decodeEvent(b, zone(t, "Europe/Warsaw"))
 	want, werr := decodeOne(t, ev, "Europe/Warsaw")
-	if err != nil || werr != nil || !reflect.DeepEqual(got, want) || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test", Optional: true}}) {
+	want.VideoCallReported = true // only `events get` looks at the call
+	if err != nil || werr != nil || !reflect.DeepEqual(got, want) || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test", Optional: true, Answer: "pending"}}) {
 		t.Fatalf("%+v %v, listing row %+v %v", got, err, want, werr)
 	}
 	for name, bad := range map[string]string{
@@ -364,8 +365,40 @@ func TestAMovedExceptionReadWithEventsGetKeepsTheKeyOfItsOriginalStart(t *testin
 func TestEveryAnswerWordIsAccepted(t *testing.T) {
 	for _, answer := range []string{"accepted", "tentative", "declined", "pending"} {
 		got, err := decodeOne(t, edit(base(), "attendees", []map[string]any{attendee("a@example.test", "required", answer)}), "Europe/Warsaw")
-		if err != nil || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test"}}) {
+		if err != nil || !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test", Answer: answer}}) {
 			t.Errorf("%s: %+v %v", answer, got.Attendees, err)
+		}
+	}
+}
+
+// Only `events get` reports the call: Proton Meet, Zoom, another provider and none
+// are told apart there, and a listing row never claims "no call".
+func TestTheVideoCallIsReadFromEventsGetOnly(t *testing.T) {
+	for _, provider := range []string{"proton-meet", "zoom", "other"} {
+		ev := edit(base(), "video_call", map[string]any{"provider": provider, "url": "https://call.example.test/" + provider})
+		got, err := decodeEvent(mustJSON(t, ev), zone(t, "Europe/Warsaw"))
+		if err != nil || !got.VideoCallReported || got.VideoCall == nil || *got.VideoCall != (port.VideoCall{Provider: provider, URL: "https://call.example.test/" + provider}) {
+			t.Errorf("%s: %+v %v", provider, got.VideoCall, err)
+		}
+		listed, err := decodeOne(t, ev, "Europe/Warsaw")
+		if err != nil || listed.VideoCallReported || listed.VideoCall != nil {
+			t.Errorf("%s in a listing: %+v %v", provider, listed.VideoCall, err)
+		}
+	}
+	none, err := decodeEvent(mustJSON(t, base()), zone(t, "Europe/Warsaw"))
+	if err != nil || !none.VideoCallReported || none.VideoCall != nil {
+		t.Errorf("no call: %+v %v", none.VideoCall, err)
+	}
+	for name, call := range map[string]any{
+		"a provider outside three": map[string]any{"provider": "webex", "url": "https://call.example.test/"},
+		"no provider":              map[string]any{"url": "https://call.example.test/"},
+		"no link":                  map[string]any{"provider": "zoom"},
+		"an empty link":            map[string]any{"provider": "zoom", "url": ""},
+	} {
+		if got, err := decodeEvent(mustJSON(t, edit(base(), "video_call", call)), zone(t, "Europe/Warsaw")); err == nil {
+			t.Errorf("%s: accepted as %+v", name, got.VideoCall)
+		} else {
+			contractFailure(t, err)
 		}
 	}
 }
@@ -381,7 +414,7 @@ func TestRemindersAttendeesAndTheOptionalMembers(t *testing.T) {
 	if !slices.Equal(got.Reminders, []port.Reminder{{Channel: "email", Before: "PT1H"}, {Channel: "push", Before: "PT30M"}}) {
 		t.Errorf("reminders: %+v", got.Reminders)
 	}
-	if !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test"}, {Email: "b@example.test", Optional: true}}) {
+	if !slices.Equal(got.Attendees, []port.Attendee{{Email: "a@example.test", Answer: "accepted"}, {Email: "b@example.test", Optional: true, Answer: "declined"}}) {
 		t.Errorf("attendees: %+v", got.Attendees)
 	}
 	if *got.Organizer != "o@example.test" || *got.Colour != "#FF0000" || *got.Location != "Room 1" || *got.Description != "Agenda" ||

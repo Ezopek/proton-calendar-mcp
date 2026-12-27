@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -196,5 +197,47 @@ func TestEventGetOfAOneOffEventAndAllDayOccurrenceReadTheListingOnlyWhenNeeded(t
 	okGet(t, e, EventGetInput{Ref: allDay.Ref, Calendar: "Home"})
 	if len(p.queries) != 1 || p.queries[0].After != "2026-11-12" {
 		t.Fatalf("%+v", p.queries)
+	}
+}
+
+// event_get tells a call of each provider, no call, and (in a listing) a call that
+// was not looked at; each attendee keeps the answer given.
+func TestEventGetReportsTheVideoCallAndTheAnswersAndTheListingDoesNotClaimNoCall(t *testing.T) {
+	var rows []backend.Event
+	for id, call := range map[string]*backend.VideoCall{
+		"meet": {Provider: "proton-meet", URL: "https://meet.example.test/a"},
+		"zoom": {Provider: "zoom", URL: "https://zoom.example.test/j/1"},
+		"none": nil,
+	} {
+		r := row(id, "2026-11-09T10:00")
+		r.VideoCall, r.VideoCallReported = call, true
+		for _, answer := range []string{"accepted", "tentative", "declined", "pending"} {
+			r.Attendees = append(r.Attendees, backend.Attendee{Email: answer + "@example.test", Answer: answer})
+		}
+		rows = append(rows, r)
+	}
+	e := newEvents(&evPort{rows: rows}, nowMonday)
+	for id, want := range map[string]domain.VideoCall{
+		"meet": {State: domain.VideoCallPresent, Provider: sp("proton-meet"), Untrusted: domain.VideoCallText{URL: sp("https://meet.example.test/a")}},
+		"zoom": {State: domain.VideoCallPresent, Provider: sp("zoom"), Untrusted: domain.VideoCallText{URL: sp("https://zoom.example.test/j/1")}},
+		"none": {State: domain.VideoCallNone},
+	} {
+		got := okGet(t, e, EventGetInput{Ref: R(id), Calendar: "Home"})
+		if !reflect.DeepEqual(got.VideoCall, want) {
+			t.Errorf("%s: %+v, want %+v", id, got.VideoCall, want)
+		}
+		answers := []string{}
+		for _, a := range got.Attendees {
+			answers = append(answers, a.Answer)
+		}
+		if !slices.Equal(answers, []string{"accepted", "tentative", "declined", "pending"}) {
+			t.Errorf("%s: answers %v", id, answers)
+		}
+	}
+	// a row the listing produced did not look at the call
+	unlooked := row("u", "2026-11-09T09:00")
+	listed := okList(t, newEvents(&evPort{rows: []backend.Event{unlooked}}, nowMonday), EventsListInput{})
+	if got := listed.Events[0].VideoCall; got.State != domain.VideoCallNotReported || got.Provider != nil || got.Untrusted.URL != nil {
+		t.Errorf("a listing row: %+v", got)
 	}
 }
