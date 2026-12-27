@@ -14,11 +14,18 @@ There is no preview and no confirmation: a call that passes its checks creates t
 
 `event_delete` deletes one Event per call, by the reference `events_list` or `event_get` returned: the Server never looks an Event up by title, and the Calendar is chosen by the same rule as for the other Tools. A repeating Event needs the same explicit `scope` as for `event_update`: `occurrence` deletes only the Occurrence the reference names and the rest of the Series stays, `following` deletes that Occurrence and every later one (the first Occurrence cannot be deleted this way; the Backend refuses it and nothing is deleted, so use `series`), and `series` deletes every Occurrence, from the reference of the Series or of any Occurrence; an Event that does not repeat takes no scope, or `series`. The Event is read first, so an Event that is gone already, or an Occurrence that was cancelled already, answers `not_found` and not a success: the Backend itself answers a second deletion of a cancelled Occurrence as a success, and the Server does not pass that on as a deletion that happened now. A deletion cannot be undone by this Server. Like the other writes it is one attempt that is never repeated; `outcome_unknown` means: read the Event with `event_get` (a `not_found` then means it is gone) before trying again.
 
-Event titles, descriptions and attendee addresses come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
+Event titles, descriptions, attendee addresses and video call links come from Proton and from other people; the Server returns them inside an `untrusted` field so that a client can treat them as data.
+
+## What reads report about attendees and video calls
+
+- Every attendee of an Event, in `events_list` and `event_get`, has `answer`: `accepted`, `tentative`, `declined` or `pending`.
+- `event_get` has `video_call`: `state` is `present` (with `provider`, one of `proton-meet`, `zoom` or `other`, and the link in `untrusted.url`) or `none`.
+- The Backend's listing does not report a call, so every `events_list` row has `video_call.state` `not_reported`: it does not mean the Event has no call. Read the Event with `event_get` to learn it.
+- These are reads only; see the limits below for what is not offered as a write.
 
 ## Known limits of the writes
 
-- Not offered: attendees, Meet links, a colour of its own, moving an Event to another Calendar and respond.
+- Not offered as writes: attendees, Meet links, a colour of its own, moving an Event to another Calendar and respond (answering an invitation). Reads do report them; see above.
 - A write is a single attempt, never repeated and not idempotent. `outcome_unknown` (a deadline, a killed Backend or an unreadable answer) cannot be provoked on a live account, so it is covered by the fake-Backend tests and not by the live acceptance.
 - The Backend rewrites a reminder offset that is not in canonical form (`PT60M` reads back as `PT1H`), and lists reminders in an order of its own. The Server takes only canonical offsets, and a client should compare reminders as a set. A reminder at a clock time on an all-day Event is not offered.
 - A local time that a daylight-saving change skips or repeats is refused, also with an offset: the Backend stores a zoned time without one.

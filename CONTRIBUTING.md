@@ -27,7 +27,7 @@ This server gives an MCP client access to a Proton Calendar through the pinned `
 
 It deliberately does not offer:
 
-- attendees, Meet links, a colour of its own for an Event, moving an Event to another Calendar, or answering an invitation;
+- attendees, Meet links, a colour of its own for an Event, moving an Event to another Calendar, or answering an invitation as writes (reads do report attendees' answers and the video call);
 - a preview or confirmation step for writes;
 - a Backend other than the pinned one;
 - Linux arm64 or Windows arm64 builds.
