@@ -32,6 +32,7 @@ Unit and integration tests use a fake Backend and recorded, scrubbed fixtures (`
 
 ## Deferred
 
+- Reads report more than writes offer. `event_get` reports an Event's video call (its `provider` and link, or that there is none), and `event_get` and `events_list` report each attendee's `answer`; `events_list` marks the call `not_reported`, because the Backend's listing does not carry it. Changing attendees, adding a Meet link and answering an invitation are not offered as writes.
 - Respond (answering an invitation) is not delivered. When it is, it will be a write Tool in `read-write` mode like `event_create`, `event_update` and `event_delete`.
 - Moving an Event to another Calendar is deferred.
 - A reminder at a clock time on an all-day Event is deferred. An offset before 00:00 of the first day works (`P1D`, `PT15H`) and reads back as written.
