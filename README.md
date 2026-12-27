@@ -23,7 +23,7 @@ The Server is read-only unless you say otherwise.
 - **Read** (the default): list your Calendars and the Events in a date range, and read one Event. These Tools never change anything.
 - **Write** (opt in with `mode = "read-write"`): create, edit, reschedule and delete Events, including one Occurrence or a whole Series of a repeating Event. There is no preview or confirmation step, except that a change to a whole Series or to an Occurrence and the later ones that would drop single-Occurrence changes is refused until the call confirms it with `drop_occurrence_changes`; otherwise a call that passes its checks is carried out.
 
-It deliberately does not offer attendees, Meet links, colours of its own, moving an Event to another Calendar, or answering an invitation. Event titles and descriptions come from Proton and from other people, so the Server returns them in a field marked `untrusted`, for the client to treat as data.
+Reads report each attendee's answer to an invitation and, in `event_get`, the link and provider of an Event's video call. It deliberately does not offer attendees, Meet links, colours of its own, moving an Event to another Calendar, or answering an invitation as writes. Event titles, descriptions and call links come from Proton and from other people, so the Server returns them in a field marked `untrusted`, for the client to treat as data.
 
 The Tools, their arguments and the limits of the writes are in [docs/tools.md](docs/tools.md).
 
